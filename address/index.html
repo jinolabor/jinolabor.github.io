@@ -740,7 +740,7 @@ function renderAll(){
   if(!list.length){box.innerHTML='<div class="empty">조건에 맞는 회사가 없습니다. 검색어나 필터를 바꿔 보세요.</div>';return}
   box.innerHTML='<div class="tablewrap"><table><thead><tr><th>연번</th><th>상태</th><th>회사명</th><th>사업자번호</th><th>업종</th><th>우리 담당</th><th>비고</th><th>실무 담당자</th><th>이메일</th><th class="refh"><button type="button" class="reftog" id="ref-tog" aria-expanded="'+(REF_OPEN?'true':'false')+'" title="'+(REF_OPEN?'참고 칸 접기':'참고 칸 펼치기 (이메일 메모)')+'">참고 '+(REF_OPEN?'◂ 접기':'▸')+'</button></th><th>휴대폰</th><th>회사 전화</th><th>주소</th></tr></thead><tbody>'+
     list.map(function(c,ix){
-      var cs=c.contacts||[];var ps=cs.filter(activeContact).concat(cs.filter(function(p){return !activeContact(p)}));
+      var cs=c.contacts||[];var ps=cs.filter(activeContact).concat(cs.filter(function(p){return !activeContact(p)}));if(gr==='send'||gr==='send-c'||gr==='send-n'){var okp=sendContacts(c);ps=ps.filter(function(p){return okp.indexOf(p)>=0})}else if(gr==='x'){var cxp=cutContacts(c);ps=ps.filter(function(p){return cxp.indexOf(p)>=0})}
       var cls=function(p){return activeContact(p)?'':' class="gone"'};
       var cuts=cutContacts(c);var cut=function(p){return cuts.indexOf(p)>=0?' <span class="chip end" title="'+esc(cutReason(c,p))+'">발송 제외</span>':''};
       return '<tr class="click" data-edit="'+esc(c.id)+'"><td class="no mono">'+(ix+1)+'</td><td class="c">'+statusChip(c)+'</td><td class="nowrap"><b>'+esc(c.name)+'</b>'+recentChip(c.id)+editChip(c.id)+'</td><td class="nowrap mono">'+esc(c.bizno||'')+'</td><td>'+(isConstruction(c)?'<span class="chip line">건설</span>':'<span class="chip info">비건설</span>')+'</td><td class="nowrap">'+esc(ownerKey(c.owner))+'</td><td class="note">'+esc(c.note)+'</td>'+
