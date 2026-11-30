@@ -263,6 +263,10 @@ body.t-jc .jc-cover .jc-ph{color:#cf9c7c}
 .form .fwarn{grid-column:1/-1;padding:7px 12px;background:#fff6e0;color:#7a5200;font-size:14px;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule)}
 .form .fwarn[hidden]{display:none}
 .form textarea{min-height:76px;resize:vertical}
+.sortsel{display:inline-flex;align-items:center;gap:6px;font-size:14.5px;color:var(--muted);margin-left:14px}
+.sortsel select{min-height:34px;padding:4px 8px;width:auto}
+td.ctr{font-size:14px;color:#334155}
+.ct-tab{width:100%;border-collapse:collapse}.ct-tab td{padding:5px 8px;border-bottom:1px solid var(--rule);font-size:14px;vertical-align:middle}.ct-tab select{width:100%;min-height:32px;font-size:13.5px}.ct-tab select.new{color:var(--bad)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link rel="stylesheet" href="../community/jino-comm.css">
@@ -273,9 +277,9 @@ body.t-jc .jc-cover .jc-ph{color:#cf9c7c}
   <span class="emblem">지노</span>
   <h1>거래처 주소록 관리대장</h1>
   <span class="sub">노무그룹지노 · 자문회사</span>
-  <span class="savebox" id="savebox"><span id="savetext"></span><b id="who" style="color:#fff"></b><button class="btn sm" id="lv-btn-pend" hidden>연차 승인 대기<b id="lv-pend-n" class="cnt" hidden></b></button><button class="btn sm" id="btn-changes">최근 30일 변경<b id="chg-n" class="cnt" hidden></b></button><button class="btn sm" id="btn-history">수정이력</button><button class="btn sm" id="btn-trash">휴지통<b id="trash-n" class="cnt" style="background:#6b7a8f" hidden></b></button><button class="btn sm" id="btn-backup" hidden>백업</button><button class="btn sm" id="btn-admin" hidden>관리</button><button class="btn sm" id="btn-bizno" hidden>사업자번호 넣기</button><button class="btn sm" id="btn-import" hidden>주소록 가져오기</button><button class="btn sm" id="btn-refresh">새로고침</button><button class="btn primary sm" id="btn-lock">잠그기</button></span>
+  <span class="savebox" id="savebox"><span id="savetext"></span><b id="who" style="color:#fff"></b><button class="btn sm" id="lv-btn-pend" hidden>연차 승인 대기<b id="lv-pend-n" class="cnt" hidden></b></button><button class="btn sm" id="btn-changes">최근 30일 변경<b id="chg-n" class="cnt" hidden></b></button><button class="btn sm" id="btn-history">수정이력</button><button class="btn sm" id="btn-trash">휴지통<b id="trash-n" class="cnt" style="background:#6b7a8f" hidden></b></button><button class="btn sm" id="btn-backup" hidden>백업</button><button class="btn sm" id="btn-admin" hidden>관리</button><button class="btn sm" id="btn-bizno" hidden>사업자번호 넣기</button><button class="btn sm" id="btn-contract" hidden>계약 정보 넣기</button><button class="btn sm" id="btn-import" hidden>주소록 가져오기</button><button class="btn sm" id="btn-refresh">새로고침</button><button class="btn primary sm" id="btn-lock">잠그기</button></span>
 </div></header>
-<input type="file" id="bizno-file" accept=".xlsx,.xls,.csv" hidden>
+<input type="file" id="bizno-file" accept=".xlsx,.xls,.csv" hidden><input type="file" id="contract-file" accept=".xlsx,.xls" hidden>
 <input type="file" id="lv-file" accept=".xlsx,.xls" hidden>
 <input type="file" id="cs-file" accept=".xlsx,.xls" hidden>
 <input type="file" id="import-file" accept=".xlsx,.xls,.html,.htm" hidden>
@@ -294,6 +298,7 @@ body.t-jc .jc-cover .jc-ph{color:#cf9c7c}
   </div>
   <div class="toolbar">
     <span id="count" style="color:var(--muted);font-size:14.5px"></span>
+    <label class="sortsel">정렬 <select id="f-sort" aria-label="정렬"><option value="c">계약순 (오래된 계약부터)</option><option value="r">최근 계약순</option><option value="n">회사명 ㄱㄴㄷ순</option></select></label>
     <span style="flex:1"></span>
     <button class="btn" id="btn-xlsx" hidden>엑셀로 내보내기</button>
     <button class="btn" id="btn-mail">안내메일 주소 복사</button>
@@ -471,7 +476,7 @@ async function addrEnter(hit){
     ME=who;AKEY=await addrKey(hit.k);JC_K=hit.k;
     if(window.JinoLeave)window.JinoLeave.start(TOKEN,hit.k);
     $('#login').hidden=true;$('#who').textContent=ME.name+' 님';
-    $('#btn-admin').hidden=!ME.is_master;$('#btn-backup').hidden=!ME.is_master;$('#btn-import').hidden=!ME.is_master;$('#btn-bizno').hidden=!ME.is_master;$('#btn-xlsx').hidden=!ME.can_export;
+    $('#btn-admin').hidden=!ME.is_master;$('#btn-backup').hidden=!ME.is_master;$('#btn-import').hidden=!ME.is_master;$('#btn-bizno').hidden=!ME.is_master;$('#btn-contract').hidden=!ME.is_master;$('#btn-xlsx').hidden=!ME.can_export;
     status('불러오는 중…');await load();
     showChanges(true);pollEditing();
     try{var _t=/^#(leave|lv)/.test(location.hash)?'lv':/^#(community|jc)/.test(location.hash)?'jc':/^#cs/.test(location.hash)?'cs':/^#addr/.test(location.hash)?'addr':localStorage.getItem('jino-addr-tab');if(_t==='cs'||_t==='lv'||_t==='jc')setTab(_t);else setTab('addr')}catch(e){}
@@ -539,7 +544,7 @@ function fromRows(aoa){
   var out=[],byKey={};
   for(var r=1;r<aoa.length;r++){var row=aoa[r];if(!row||!g(row,'회사명'))continue;
     var k=(g(row,'연번')||'')+'|'+g(row,'회사명');var c=byKey[k];
-    if(!c){c=byKey[k]={status:g(row,'상태')||'자문중',name:g(row,'회사명'),bizno:bizFmt(g(row,'사업자번호'))||g(row,'사업자번호'),industry:g(row,'업종')||'건설',owner:g(row,'우리담당'),mailGroup:g(row,'메일그룹'),note:g(row,'비고'),ceo:g(row,'대표자'),tel:g(row,'회사전화'),fax:g(row,'팩스'),address:g(row,'주소'),memo:g(row,'메모'),contacts:[]};out.push(c)}
+    if(!c){c=byKey[k]={status:g(row,'상태')||'자문중',name:g(row,'회사명'),bizno:bizFmt(g(row,'사업자번호'))||g(row,'사업자번호'),industry:g(row,'업종')||'건설',owner:g(row,'우리담당'),mailGroup:g(row,'메일그룹'),note:g(row,'비고'),ceo:g(row,'대표자'),tel:g(row,'회사전화'),fax:g(row,'팩스'),address:g(row,'주소'),memo:g(row,'메모'),cno:+g(row,'계약순번')||null,cym:ymNorm(String(g(row,'자문계약년월')).replace(/이전/,''))||'',cpre:/이전/.test(g(row,'자문계약년월')),cend:ymNorm(g(row,'종료년월'))||'',chist:g(row,'이전계약'),contacts:[]};out.push(c)}
     if(g(row,'담당자')||g(row,'이메일')||g(row,'휴대폰')||g(row,'직함')||g(row,'담당업무')||g(row,'이메일메모'))c.contacts.push({title:g(row,'직함'),name:g(row,'담당자'),role:g(row,'담당업무'),email:g(row,'이메일'),emailNote:g(row,'이메일메모'),phone:g(row,'휴대폰'),status:g(row,'재직상태')||'재직'});
   }
   return out;
@@ -676,6 +681,91 @@ $('#btn-bizno').onclick=function(){
     toast('회사 목록이 들어간 양식을 내려받았습니다. 사업자번호 칸만 채워서 올려 주세요.');
   };
 };
+
+/* ---------- 계약 정보 넣기 (대표 전용) — 자문비용 정산리스트에서 만든 「주소록_계약정보.xlsx」 ---------- */
+$('#btn-contract').onclick=function(){
+  var ov=modal('<h2>계약 정보 넣기 (대표 전용)</h2>'+
+    '<p class="note-p">첫 줄에 <b>회사명 · 사업자번호 · 상태 · 계약 년월</b> 제목이 있는 엑셀(예: 주소록_계약정보.xlsx)을 고르세요. <b>종료 년월 · 계약순번 · 이전 계약 · 대표자 · 업태 · 2018년 1월 이전 계약</b> 칸이 있으면 함께 넣습니다.</p>'+
+    '<p class="note-p">사업자번호로 주소록 거래처와 맞추고, 번호가 없으면 회사명으로 맞춥니다. 넣기 전에 결과를 먼저 보여 드립니다.</p>'+
+    '<div class="act"><button class="btn" id="ct-x">닫기</button><button class="btn primary" id="ct-pick">엑셀 파일 고르기</button></div>');
+  ov.querySelector('#ct-x').onclick=closeModal;
+  ov.querySelector('#ct-pick').onclick=function(){$('#contract-file').value='';$('#contract-file').click()};
+};
+$('#contract-file').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f||!ME||!ME.is_master)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var aoa;
+    try{var wb=XLSX.read(new Uint8Array(rd.result),{type:'array'});aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:false,defval:''})}catch(err){toast('파일을 읽지 못했습니다.');return}
+    var H=(aoa[0]||[]).map(function(x){return String(x||'').replace(/\s/g,'')});
+    var col=function(re){return H.findIndex(function(x){return re.test(x)})};
+    var I={name:col(/회사명|상호/),biz:col(/사업자/),st:col(/^상태$/),cym:col(/^(자문)?계약년월$/),pre:col(/2018/),end:col(/종료년월/),no:col(/계약순번|연번/),hist:col(/^이전계약$/),ceo:col(/대표자/),ind:col(/업태|업종/),mail:col(/세금계산서메일/)};
+    if(I.name<0||I.cym<0||I.st<0){toast('첫 줄에 회사명 · 상태 · 계약 년월 제목이 있어야 합니다.');return}
+    var gv=function(r,k){return I[k]<0?'':String(r[I[k]]==null?'':r[I[k]]).trim()};
+    var byBiz={},byName={};data.companies.forEach(function(c){var b=(c.bizno||'').replace(/\D/g,'');if(b)(byBiz[b]=byBiz[b]||[]).push(c);var k=normCo(c.name);(byName[k]=byName[k]||[]).push(c)});
+    var upd=[],same=[],stDiff=[],add=[],dupHit=[],bad=[],used={};
+    for(var j=1;j<aoa.length;j++){var r=aoa[j]||[];var nm=gv(r,'name');if(!nm)continue;
+      var cym=ymNorm(gv(r,'cym')),cend=ymNorm(gv(r,'end'));if(cym===null||cend===null){bad.push(nm);continue}
+      var info={cym:cym||'',cpre:/^(예|y|o|1|true)$/i.test(gv(r,'pre')),cend:cend||'',cno:+gv(r,'no')||null,chist:gv(r,'hist')};
+      var st=/종료|해지|폐업/.test(gv(r,'st'))?'종료':'자문중';
+      var b=gv(r,'biz').replace(/\D/g,''),hit=(b.length===10&&byBiz[b])||byName[normCo(nm)]||[];
+      if(hit.length>1){var hb=hit.filter(function(c){return normCo(c.name)===normCo(nm)});hit=hb.length===1?hb:hit}
+      if(hit.length>1){dupHit.push(nm);continue}
+      if(!hit.length){add.push({nm:nm,b:bizFmt(b),st:st,info:info,ceo:gv(r,'ceo'),ind:/건설/.test(gv(r,'ind'))?'건설':'비건설',mail:gv(r,'mail')});continue}
+      var c=hit[0];if(used[c.id])continue;used[c.id]=1;
+      var it={c:c,info:info,st:st,b:bizFmt(b)};
+      var ch=['cym','cpre','cend','cno','chist'].some(function(k){return (c[k]||'')!==(info[k]||'')})||(!c.bizno&&it.b);
+      (ch?upd:same).push(it);
+      if((st==='종료')!==(c.status!=='자문중'))stDiff.push(it);
+    }
+    var notIn=data.companies.filter(function(c){return !used[c.id]});
+    var bg=function(t){var o={};for(var q=0;q<t.length-1;q++)o[t.substr(q,2)]=1;return o};
+    var dice=function(a,b){a=normCo(a);b=normCo(b);if(!a||!b)return 0;if(a===b)return 1;if(a.length>2&&b.length>2&&(a.indexOf(b)>=0||b.indexOf(a)>=0))return 0.8;var A=bg(a),B=bg(b),n=0,na=Object.keys(A).length,nb=Object.keys(B).length;for(var k in A)if(B[k])n++;return na+nb?2*n/(na+nb):0};
+    add.forEach(function(x,ix){x.ix=ix;x.cands=notIn.map(function(c){return {c:c,sc:dice(x.nm,c.name)}}).filter(function(o){return o.sc>=0.35}).sort(function(a,b){return b.sc-a.sc}).slice(0,6);
+      x.pick=x.cands.length&&x.cands[0].sc>=0.6?x.cands[0].c.id:'+'});
+    var addEnd=add.filter(function(x){return x.st==='종료'}),addAct=add.filter(function(x){return x.st!=='종료'});
+    var selHtml=function(x){return '<tr><td>'+esc(x.nm)+'<br><small style="color:var(--muted)">'+esc(x.b||'사업자번호 없음')+' · '+esc(contractTxt(x.info))+'</small></td><td><select data-ix="'+x.ix+'" class="ct-sel'+(x.pick==='+'?' new':'')+'"><option value="+"'+(x.pick==='+'?' selected':'')+'>새로 추가 ('+x.st+')</option><option value="">넣지 않음</option>'+
+      x.cands.map(function(o){return '<option value="'+esc(o.c.id)+'"'+(x.pick===o.c.id?' selected':'')+'>→ '+esc(o.c.name)+' ('+esc(o.c.status)+(o.c.bizno?' · '+esc(o.c.bizno):'')+') '+Math.round(o.sc*100)+'%</option>'}).join('')+'</select></td></tr>'};
+    var selBox=function(arr){return arr.length?'<div style="max-height:260px;overflow:auto;border:1px solid var(--rule);margin-top:6px"><table class="ct-tab"><tbody>'+arr.map(selHtml).join('')+'</tbody></table></div>':''};
+    var li=function(arr,fmt){return arr.length?'<div style="max-height:140px;overflow:auto;font-size:14px;border:1px solid var(--rule);padding:6px 10px;margin-top:4px">'+arr.map(fmt).join('<br>')+'</div>':''};
+    var ov=modal('<h2>계약 정보 넣기 (대표 전용)</h2>'+
+      '<p class="note-p"><b>'+esc(f.name)+'</b>을 주소록과 맞춰 보았습니다.</p>'+
+      '<table><tbody>'+
+      '<tr><th>계약 정보 넣음</th><td><b>'+upd.length+'</b>곳 (이미 같은 곳 '+same.length+'곳)</td></tr>'+
+      '<tr><th>상태가 다름</th><td><b>'+stDiff.length+'</b>곳 <label style="display:inline-flex;gap:6px;align-items:center;margin-left:8px"><input type="checkbox" id="ct-st" style="width:auto;min-height:0"> 파일의 상태(자문중/종료)로 바꾸기</label>'+li(stDiff,function(x){return esc(x.c.name)+' : 주소록 '+esc(x.c.status)+' → 파일 <b>'+x.st+'</b>'+(x.info.cend?' ('+ymDot(x.info.cend)+' 종료)':'')})+'</td></tr>'+
+      '<tr><th>짝을 못 찾음 · 자문중</th><td><b>'+addAct.length+'</b>곳 — 이름이 비슷한 주소록 회사가 있으면 골라 두었습니다(→). 다른 회사면 바꿔 주세요.'+selBox(addAct)+'</td></tr>'+
+      '<tr><th>짝을 못 찾음 · 종료</th><td><b>'+addEnd.length+'</b>곳 — 고른 회사가 없으면 종료 거래처로 새로 추가합니다.'+selBox(addEnd)+'</td></tr>'+
+      '<tr><th>파일에 없는 주소록 회사</th><td>'+notIn.length+'곳 (그대로 둡니다 — 계약 년월은 수정 창에서 직접 넣어 주세요)'+li(notIn,function(c){return esc(c.name)+' · '+esc(c.status)})+'</td></tr>'+
+      (dupHit.length?'<tr><th>이름이 겹침</th><td>'+dupHit.length+'곳 (직접 넣어 주세요)'+li(dupHit,esc)+'</td></tr>':'')+
+      (bad.length?'<tr><th>년월 형식 오류</th><td>'+bad.length+'곳'+li(bad,esc)+'</td></tr>':'')+
+      '</tbody></table>'+
+      '<div id="ct-prog" class="note-p" hidden></div>'+
+      '<div class="act"><button class="btn" id="ct-cancel">닫기</button><button class="btn primary" id="ct-go">넣기</button></div>');
+    ov.querySelector('#ct-cancel').onclick=closeModal;ov.querySelectorAll('.ct-sel').forEach(function(sl){sl.onchange=function(){sl.classList.toggle('new',sl.value==='+')}});
+    ov.querySelector('#ct-go').onclick=async function(){
+      var doSt=ov.querySelector('#ct-st').checked,adds=[],fz=[],taken={};
+      ov.querySelectorAll('.ct-sel').forEach(function(sl){var x=add[+sl.dataset.ix];if(sl.value==='+')adds.push(x);else if(sl.value){if(taken[sl.value]){return}taken[sl.value]=1;var c=data.companies.find(function(z){return z.id===sl.value});if(c)fz.push({c:c,info:x.info,st:x.st,b:x.b})}});
+      var stIds={};if(doSt)stDiff.forEach(function(x){stIds[x.c.id]=x.st});
+      if(doSt)fz.forEach(function(x){if((x.st==='종료')!==(x.c.status!=='자문중'))stIds[x.c.id]=x.st});
+      var list=upd.concat(same.filter(function(x){return stIds[x.c.id]})).concat(fz);
+      if(!list.length&&!adds.length){toast('넣을 내용이 없습니다.');return}
+      var go=this;go.disabled=true;busy=true;var prog=ov.querySelector('#ct-prog');prog.hidden=false;var ok=0,okAdd=0,fail=[],tot=list.length+adds.length;
+      for(var k=0;k<list.length;k++){var it=list[k],cur=docs[it.c.id];prog.textContent='저장 중… '+(k+1)+' / '+tot;
+        try{if(!cur)throw new Error('없음');var body=clone(cur.c);delete body.id;Object.assign(body,it.info);if(!body.bizno&&it.b)body.bizno=it.b;
+          if(stIds[it.c.id])body.status=stIds[it.c.id]==='종료'?'종료':'자문중';body._why='계약 정보 일괄 넣기';var e2=await enc(body);
+          var res=await rpc('addr_put',{p_key:it.c.id,p_expected_rev:cur.rev,p_iv:e2.iv,p_data:e2.data,p_deleted:false});
+          if(res&&res.conflict)fail.push(it.c.name+' (다른 구성원이 방금 고침)');else ok++;
+        }catch(err){fail.push(it.c.name+' ('+(err.message||'오류')+')');if(!ME)break}}
+      for(var a=0;a<adds.length;a++){var x=adds[a];prog.textContent='저장 중… '+(list.length+a+1)+' / '+tot;
+        try{var nb=Object.assign({name:x.nm,bizno:x.b,status:x.st,industry:x.ind,owner:'',mailGroup:'',ceo:x.ceo,tel:'',fax:'',address:'',note:'',memo:x.mail?'세금계산서 메일: '+x.mail:'',contacts:[],_why:'계약 정보 넣기로 추가 (정산표)'},x.info);
+          var e3=await enc(nb);var r3=await rpc('addr_put',{p_key:newKey(),p_expected_rev:0,p_iv:e3.iv,p_data:e3.data,p_deleted:false});if(r3&&r3.conflict)fail.push(x.nm);else okAdd++;
+        }catch(err){fail.push(x.nm+' ('+(err.message||'오류')+')');if(!ME)break}}
+      busy=false;closeModal();await load();
+      toast('계약 정보를 '+ok+'곳에 넣고, '+okAdd+'곳을 새로 추가했습니다.'+(fail.length?' 못 넣은 곳 '+fail.length+'곳: '+fail.slice(0,5).join(', '):''));
+    };
+  };
+  rd.readAsArrayBuffer(f);
+});
 function normCo(n){return String(n||'').replace(/\(주\)|㈜|주식회사|\(유\)|\(합\)|\s|\(구.*?\)/g,'').toLowerCase()}
 function isConstruction(c){return /^건설/.test(c.industry||'')}
 function activeContact(p){return !p.status||p.status==='재직'}
@@ -698,6 +788,18 @@ function cutReason(c,p){
 }
 function cutContacts(c){if(c.status!=='자문중')return [];var ok=sendContacts(c);return (c.contacts||[]).filter(function(p){return activeContact(p)&&emailsOf(p).length&&ok.indexOf(p)<0})}
 function companies(){return data.companies.slice().sort(function(a,b){return normCo(a.name).localeCompare(normCo(b.name),'ko')})}
+/* 자문계약: cym 'YYYY-MM'(계약 달) · cpre 2018.01 이전 · cend 종료 달 · cno 정산표 연번 · chist 이전 계약 기간 */
+function ymNorm(v){v=String(v==null?'':v).trim();if(!v)return '';var m=v.match(/^(\d{2}|\d{4})\s*[-.\/년]\s*(\d{1,2})/)||v.match(/^(\d{4})(\d{2})$/);if(!m)return null;var y=+m[1];if(y<100)y+=2000;var mo=+m[2];if(mo<1||mo>12||y<1990||y>2100)return null;return y+'-'+String(mo).padStart(2,'0')}
+function ymDot(v){return v?String(v).replace('-','.'):''}
+function contractTxt(c){if(!c.cym)return '';return (c.cpre?'~':'')+ymDot(c.cym)+(c.cend?' ~ '+ymDot(c.cend):'')}
+var SORT='c';try{SORT=localStorage.getItem('jino-addr-sort')||'c'}catch(e){}
+function sortList(list){
+  var byName=function(a,b){return normCo(a.name).localeCompare(normCo(b.name),'ko')};
+  if(SORT==='n')return list.sort(byName);
+  var d=SORT==='r'?-1:1;
+  return list.sort(function(a,b){if(!a.cym!==!b.cym)return a.cym?-1:1;if(!a.cym)return byName(a,b);
+    if(a.cym!==b.cym)return a.cym<b.cym?-d:d;var x=a.cno||0,y=b.cno||0;if(x!==y)return (x-y)*d;return byName(a,b)});
+}
 function statusChip(c){return c.status==='자문중'?'<span class="chip ok">자문중</span>':'<span class="chip end">'+esc(c.status||'-')+'</span>'}
 
 /* ---------- 목록 ---------- */
@@ -733,17 +835,17 @@ function renderAll(){
   var cell=function(l,n,u){return '<div><span>'+l+'</span><span><b>'+n+'</b><small>'+u+'</small></span></div>'};
   $('#stats').innerHTML=cell('자문중',active.length,'개소')+cell('실무 담당자',people,'명')+cell('건설',active.filter(isConstruction).length,'개소')+cell('비건설',active.filter(function(c){return !isConstruction(c)}).length,'개소')+cell('종료·해지',all.length-active.length,'개소');
   $('#ref').textContent=data.at?'조회일: '+fmtDate(data.at):'';
-  $('#count').textContent='총 '+list.length+'건';
+  sortList(list);$('#count').textContent='총 '+list.length+'건';
   var box=$('#list');
   if(loadErr){box.innerHTML='<div class="empty"><b style="color:var(--bad)">주소록을 불러오지 못했습니다.</b><br>'+esc(loadErr)+'</div>';return}
   if(!all.length){box.innerHTML='<div class="empty">'+(!ME?'비밀번호를 넣으면 주소록이 열립니다.':loaded?'등록된 거래처가 없습니다. 대표님이 오른쪽 위 <b>주소록 가져오기</b>로 기존 주소록을 옮겨 주세요.':'주소록을 불러오는 중입니다…')+'</div>';return}
   if(!list.length){box.innerHTML='<div class="empty">조건에 맞는 회사가 없습니다. 검색어나 필터를 바꿔 보세요.</div>';return}
-  box.innerHTML='<div class="tablewrap"><table><thead><tr><th>연번</th><th>상태</th><th>회사명</th><th>사업자번호</th><th>업종</th><th>우리 담당</th><th>비고</th><th>실무 담당자</th><th>이메일</th><th class="refh"><button type="button" class="reftog" id="ref-tog" aria-expanded="'+(REF_OPEN?'true':'false')+'" title="'+(REF_OPEN?'참고 칸 접기':'참고 칸 펼치기 (이메일 메모)')+'">참고 '+(REF_OPEN?'◂ 접기':'▸')+'</button></th><th>휴대폰</th><th>회사 전화</th><th>주소</th></tr></thead><tbody>'+
+  box.innerHTML='<div class="tablewrap"><table><thead><tr><th>연번</th><th>상태</th><th>자문계약</th><th>회사명</th><th>사업자번호</th><th>업종</th><th>우리 담당</th><th>비고</th><th>실무 담당자</th><th>이메일</th><th class="refh"><button type="button" class="reftog" id="ref-tog" aria-expanded="'+(REF_OPEN?'true':'false')+'" title="'+(REF_OPEN?'참고 칸 접기':'참고 칸 펼치기 (이메일 메모)')+'">참고 '+(REF_OPEN?'◂ 접기':'▸')+'</button></th><th>휴대폰</th><th>회사 전화</th><th>주소</th></tr></thead><tbody>'+
     list.map(function(c,ix){
       var cs=c.contacts||[];var ps=cs.filter(activeContact).concat(cs.filter(function(p){return !activeContact(p)}));if(gr==='send'||gr==='send-c'||gr==='send-n'){var okp=sendContacts(c);ps=ps.filter(function(p){return okp.indexOf(p)>=0})}else if(gr==='x'){var cxp=cutContacts(c);ps=ps.filter(function(p){return cxp.indexOf(p)>=0})}
       var cls=function(p){return activeContact(p)?'':' class="gone"'};
       var cuts=cutContacts(c);var cut=function(p){return cuts.indexOf(p)>=0?' <span class="chip end" title="'+esc(cutReason(c,p))+'">발송 제외</span>':''};
-      return '<tr class="click" data-edit="'+esc(c.id)+'"><td class="no mono">'+(ix+1)+'</td><td class="c">'+statusChip(c)+'</td><td class="nowrap"><b>'+esc(c.name)+'</b>'+recentChip(c.id)+editChip(c.id)+'</td><td class="nowrap mono">'+esc(c.bizno||'')+'</td><td>'+(isConstruction(c)?'<span class="chip line">건설</span>':'<span class="chip info">비건설</span>')+'</td><td class="nowrap">'+esc(ownerKey(c.owner))+'</td><td class="note">'+esc(c.note)+'</td>'+
+      return '<tr class="click" data-edit="'+esc(c.id)+'"><td class="no mono">'+(ix+1)+'</td><td class="c">'+statusChip(c)+'</td><td class="nowrap mono ctr"'+(c.chist?' title="이전 계약: '+esc(c.chist)+'"':'')+'>'+esc(contractTxt(c))+(c.chist?' <span class="chip info">재계약</span>':'')+'</td><td class="nowrap"><b>'+esc(c.name)+'</b>'+recentChip(c.id)+editChip(c.id)+'</td><td class="nowrap mono">'+esc(c.bizno||'')+'</td><td>'+(isConstruction(c)?'<span class="chip line">건설</span>':'<span class="chip info">비건설</span>')+'</td><td class="nowrap">'+esc(ownerKey(c.owner))+'</td><td class="note">'+esc(c.note)+'</td>'+
         '<td class="stack">'+ps.map(function(p){return '<div'+cls(p)+'><span class="nm">'+esc(p.name||'-')+'</span> <span style="color:var(--muted)">'+esc((p.title||'').replace(/\n/g,' '))+'</span>'+(activeContact(p)?'':' <span class="chip '+(p.status==='퇴사'?'end':'warn')+'">'+esc(p.status)+'</span>')+'</div>'}).join('')+'</td>'+
         '<td class="stack">'+ps.map(function(p){return '<div'+cls(p)+'>'+esc(emailsOf(p).join(', '))+cut(p)+'</div>'}).join('')+'</td>'+
         '<td class="stack ref'+(REF_OPEN?'':' shut')+'">'+ps.map(function(p){var n=(p.emailNote||'').replace(/\s*\n\s*/g,' ').trim();return '<div'+cls(p)+(n?' title="'+esc(n)+'"':'')+'>'+(REF_OPEN?esc(n):(n?'●':''))+'</div>'}).join('')+'</td>'+
@@ -752,6 +854,7 @@ function renderAll(){
     }).join('')+'</tbody></table></div>';
 }
 ['#q','#f-status','#f-owner','#f-group','#f-ind'].forEach(function(s){$(s).addEventListener(s==='#q'?'input':'change',renderAll)});
+$('#f-sort').value=SORT;$('#f-sort').addEventListener('change',function(){SORT=this.value;try{localStorage.setItem('jino-addr-sort',SORT)}catch(e){}renderAll()});
 $('#list').addEventListener('click',function(e){if(e.target.closest('#ref-tog')){REF_OPEN=!REF_OPEN;try{localStorage.setItem('jino-addr-ref',REF_OPEN?'1':'0')}catch(x){}renderAll();var b=document.getElementById('ref-tog');if(b)b.focus();return}var t=e.target.closest('[data-edit]');if(t)openCompany(data.companies.find(function(c){return c.id===t.dataset.edit}))});
 $('#btn-add').onclick=function(){openCompany(null)};
 /* ---------- 수정 중 표시 ---------- */
@@ -838,7 +941,7 @@ async function showChanges(auto){
 $('#btn-changes').onclick=function(){showChanges(false)};
 
 /* ---------- 수정이력 (TEAM JINO 누구나) ---------- */
-var FLD=[['name','회사명'],['bizno','사업자번호'],['status','상태'],['owner','우리 담당'],['mailGroup','메일 그룹'],['industry','업종'],['ceo','대표자'],['tel','회사 전화'],['fax','팩스'],['address','주소'],['note','비고'],['memo','메모']];
+var FLD=[['name','회사명'],['bizno','사업자번호'],['status','상태'],['owner','우리 담당'],['mailGroup','메일 그룹'],['industry','업종'],['ceo','대표자'],['tel','회사 전화'],['fax','팩스'],['address','주소'],['note','비고'],['memo','메모'],['cno','계약 순번'],['cym','계약 년월'],['cend','종료 년월'],['chist','이전 계약']];
 function short(v){v=String(v==null?'':v).replace(/\s+/g,' ');return v.length>40?v.slice(0,40)+'…':v}
 function pname(p){return (p.name||p.email||p.title||'이름 없음')}
 function diffList(a,b,del,prevDel){
@@ -976,7 +1079,7 @@ function contactRow(p){
 }
 function openCompany(c){
   var isNew=!c;
-  c=c?clone(c):{id:'',status:'자문중',owner:'',mailGroup:'',industry:'건설',name:'',ceo:'',tel:'',fax:'',address:'',note:'',memo:'',contacts:[{status:'재직'}]};
+  c=c?clone(c):{id:'',cym:today().slice(0,7),status:'자문중',owner:'',mailGroup:'',industry:'건설',name:'',ceo:'',tel:'',fax:'',address:'',note:'',memo:'',contacts:[{status:'재직'}]};
   var f=function(k,l,v,cls,ph){return '<label class="'+(cls||'')+'"><span>'+l+'</span><input id="m-'+k+'" value="'+esc(v)+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>'};
   var opt=function(list,cur,blank){return list.map(function(s){return '<option value="'+s+'"'+(s===cur?' selected':'')+'>'+(s||blank)+'</option>'}).join('')};
   var ov=modal('<h2>'+(isNew?'거래처 추가':esc(c.name)+' 수정')+'</h2>'+
@@ -994,6 +1097,10 @@ function openCompany(c){
     '<div class="form">'+
       f('owner','우리 담당',c.owner,'','예: 유재경')+
       '<label><span>메일 그룹</span><select id="m-mailGroup">'+opt(['','유','다애','비건설'],c.mailGroup,'미지정')+'</select></label>'+
+      '<label><span>자문계약 년월</span><input id="m-cym" value="'+esc(c.cym?ymDot(c.cym)+(c.cpre?' 이전':''):'')+'" placeholder="예: 2024.05"></label>'+
+      f('cend','종료 년월',ymDot(c.cend),'','종료했으면 예: 2026.04')+
+      f('cno','계약 순번',c.cno==null?'':c.cno,'','정산표 연번')+
+      f('chist','이전 계약',c.chist,'','다시 계약한 경우 예: 2018.07~2021.02')+
       f('note','비고',c.note,'full','목록에 함께 보이는 짧은 메모 (예: 12월 계약 갱신 · \'메일X\'라고 적으면 메일 발송에서 빠집니다)')+
       '<label class="full"><span>메모</span><textarea id="m-memo" rows="3" placeholder="구성원끼리 알아 둘 내용 (목록에는 보이지 않습니다)">'+esc(c.memo)+'</textarea></label>'+
     '</div>'+
@@ -1028,10 +1135,13 @@ function openCompany(c){
     var v=function(k){return ov.querySelector('#m-'+k).value.trim()};
     if(!v('name')){ov.querySelector('#m-name').focus();toast('회사명을 입력해 주세요.');return}
     var contacts=[].slice.call(cbox.querySelectorAll('.crow')).map(function(r){var o={};r.querySelectorAll('[data-k]').forEach(function(i){o[i.dataset.k]=i.value.trim()});return o}).filter(function(p){return p.name||p.email||p.phone||p.title});
+    var cymRaw=v('cym'),cym=ymNorm(cymRaw.replace(/이전/,'')),cend=ymNorm(v('cend')),cno=v('cno').replace(/\D/g,'');
+    if(cym===null){ov.querySelector('#m-cym').focus();toast('자문계약 년월은 2024.05 처럼 적어 주세요.');return}
+    if(cend===null){ov.querySelector('#m-cend').focus();toast('종료 년월은 2026.04 처럼 적어 주세요.');return}
     var bz=bizFmt(v('bizno'));
     if(v('bizno')&&!bz){ov.querySelector('#m-bizno').focus();toast('사업자번호는 숫자 10자리입니다 (예: 123-45-67890).');return}
     if(bz&&!bizOk(bz))toast('사업자번호 검증 숫자가 맞지 않습니다. 저장은 하지만 번호를 한 번 더 확인해 주세요.');
-    var out={id:c.id,name:v('name'),bizno:bz,status:v('status'),owner:v('owner'),mailGroup:v('mailGroup'),industry:v('industry'),ceo:v('ceo'),tel:v('tel'),fax:v('fax'),address:v('address'),note:v('note'),memo:v('memo'),contacts:contacts,_why:v('why')};
+    var out={id:c.id,name:v('name'),bizno:bz,status:v('status'),owner:v('owner'),mailGroup:v('mailGroup'),industry:v('industry'),ceo:v('ceo'),tel:v('tel'),fax:v('fax'),address:v('address'),note:v('note'),memo:v('memo'),cym:cym,cpre:!!cym&&/이전/.test(cymRaw),cend:cend,cno:cno?+cno:null,chist:v('chist'),contacts:contacts,_why:v('why')};
     saveCompany(out,'저장했습니다. TEAM JINO 모두의 화면에 반영됩니다.');
   };
 }
@@ -1053,11 +1163,12 @@ $('#btn-xlsx').onclick=function(){
   }
   function rows(){
     var gone=ov.querySelector('#x-gone').checked,out=[];
-    pick().forEach(function(c,i){
+    sortList(pick()).forEach(function(c,i){
       var base=[i+1,c.status,c.name,c.bizno||'',isConstruction(c)?'건설':'비건설',ownerKey(c.owner),c.mailGroup,c.note,c.ceo,c.tel,c.fax,c.address];
       var ps=(c.contacts||[]).filter(function(p){return gone||activeContact(p)});
-      if(!ps.length)out.push(base.concat(['','','','','','','',c.memo]));
-      ps.forEach(function(p){out.push(base.concat([p.title,p.name,p.role,p.email,p.emailNote,p.phone,p.status||'재직',c.memo]))});
+      var ct=[c.cno==null?'':c.cno,c.cym?ymDot(c.cym)+(c.cpre?' 이전':''):'',ymDot(c.cend),c.chist||''];
+      if(!ps.length)out.push(base.concat(['','','','','','','',c.memo]).concat(ct));
+      ps.forEach(function(p){out.push(base.concat([p.title,p.name,p.role,p.email,p.emailNote,p.phone,p.status||'재직',c.memo]).concat(ct))});
     });
     return out;
   }
@@ -1067,12 +1178,12 @@ $('#btn-xlsx').onclick=function(){
   ov.querySelector('#x-cancel').onclick=closeModal;
   ov.querySelector('#x-go').onclick=function(){
     if(typeof XLSX==='undefined'){toast('엑셀 기능을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.');return}
-    var head=['연번','상태','회사명','사업자번호','업종','우리담당','메일그룹','비고','대표자','회사전화','팩스','주소','직함','담당자','담당업무','이메일','이메일메모','휴대폰','재직상태','메모'];
+    var head=['연번','상태','회사명','사업자번호','업종','우리담당','메일그룹','비고','대표자','회사전화','팩스','주소','직함','담당자','담당업무','이메일','이메일메모','휴대폰','재직상태','메모','계약순번','자문계약년월','종료년월','이전계약'];
     var body=rows().map(function(r){return r.map(function(v){return v==null?'':v})});
     var go=this;go.disabled=true;
     rpc('addr_export_begin',{p_scope:{view:'지금 보이는 목록',active:'자문중 전체',all:'종료·해지 포함 전체'}[scope]+(ov.querySelector('#x-gone').checked?' (퇴사 포함)':''),p_rows:body.length}).then(function(){
     var ws=XLSX.utils.aoa_to_sheet([head].concat(body));
-    ws['!cols']=[6,8,26,14,8,14,9,18,10,15,15,40,12,10,14,30,22,15,9,30].map(function(w){return {wch:w}});
+    ws['!cols']=[6,8,26,14,8,14,9,18,10,15,15,40,12,10,14,30,22,15,9,30,8,12,10,22].map(function(w){return {wch:w}});
     ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:body.length,c:head.length-1}})};
     var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'거래처주소록');
     var d=new Date(),ymd=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
