@@ -110,7 +110,7 @@ async function enter(j,K,eid,fresh){
   try{sessionStorage.setItem(SK,JSON.stringify({k:btoa(String.fromCharCode(...new Uint8Array(K))),eid,mt:window.__mt||''}))}catch(x){}
   const cfg=JSON.stringify({url:KEY_URL,kid:j.kid,eid,multi:Array.isArray(j.entries),name,web:true,mt:window.__mt||'',k:btoa(String.fromCharCode(...new Uint8Array(K)))});
   html=html.split('__OFFCFG__').join(cfg);
-  document.open();document.write(html);document.close();
+  var _ni=html.lastIndexOf('</body>');if(_ni>0)html=html.slice(0,_ni)+'<script src="/jino-nav.js"><\/script>'+html.slice(_ni);else html+='<script src="/jino-nav.js"><\/script>';document.open();document.write(html);document.close();
 }
 // 이미 로그인한 창이면: 열쇠 파일에 아직 내 줄이 있는지 확인한 뒤 바로 들어감
 (async()=>{

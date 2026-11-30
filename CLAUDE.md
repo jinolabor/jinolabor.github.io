@@ -33,3 +33,7 @@
 
 ## 용어
 사무소 구성원은 '직원'이 아니라 'TEAM JINO'(구성원)로 씁니다.
+7. **왼쪽 이동 막대(`/jino-nav.js`)를 지우지 않습니다.** 모든 프로그램 왼쪽에 다른 프로그램으로 가는 막대가 붙습니다(첫 화면·근로계약서·페이롤·보험료정산·중처법·문서작성·개정법 안내·주소록·연차·커뮤니티, 로그아웃).
+   - 로그인 포장본(contract, forms, settlement, payroll)은 로더 스크립트에서 풀린 본문 끝에 `<script src="/jino-nav.js">` 를 넣습니다. 넣는 코드: 근로계약서 원본 저장소 `tools/sso.py` 의 `nav(html)` — 포장본을 다시 만들 때 `sso.nav(sso.patch(html, SK))` 로 함께 넣습니다.
+   - 주소록·중처법(`address/`, `safety/`)은 맨 끝 `</body>` 앞에 `<script src="/jino-nav.js"></script>` 한 줄을 둡니다.
+   - 프로그램을 새로 추가하면 `jino-nav.js` 의 목록에도 넣습니다.
