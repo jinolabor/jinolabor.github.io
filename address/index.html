@@ -835,7 +835,7 @@ function renderAll(){
   var cell=function(l,n,u){return '<div><span>'+l+'</span><span><b>'+n+'</b><small>'+u+'</small></span></div>'};
   $('#stats').innerHTML=cell('자문중',active.length,'개소')+cell('실무 담당자',people,'명')+cell('건설',active.filter(isConstruction).length,'개소')+cell('비건설',active.filter(function(c){return !isConstruction(c)}).length,'개소')+cell('종료·해지',all.length-active.length,'개소');
   $('#ref').textContent=data.at?'조회일: '+fmtDate(data.at):'';
-  sortList(list);$('#count').textContent='총 '+list.length+'건';
+  sortList(list);var noC=list.filter(function(c){return !c.cym}).length;$('#count').innerHTML='총 '+list.length+'건'+(SORT!=='n'&&noC?' <span style="color:var(--warn);font-weight:600">· 자문계약 년월이 없는 '+noC+'곳은 맨 뒤(회사명순)'+(noC===list.length&&ME&&ME.is_master?' — 위쪽 「계약 정보 넣기」로 넣어 주세요':'')+'</span>':'');
   var box=$('#list');
   if(loadErr){box.innerHTML='<div class="empty"><b style="color:var(--bad)">주소록을 불러오지 못했습니다.</b><br>'+esc(loadErr)+'</div>';return}
   if(!all.length){box.innerHTML='<div class="empty">'+(!ME?'비밀번호를 넣으면 주소록이 열립니다.':loaded?'등록된 거래처가 없습니다. 대표님이 오른쪽 위 <b>주소록 가져오기</b>로 기존 주소록을 옮겨 주세요.':'주소록을 불러오는 중입니다…')+'</div>';return}
