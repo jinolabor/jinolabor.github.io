@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TEAM JINO 업무 시스템</title>
+<style>
+  :root{--navy:#1f3a5f;--line:#dde3ea;--bg:#f4f6f9;--muted:#6b7280;--accent:#1f6feb}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Pretendard','Malgun Gothic','맑은 고딕',system-ui,sans-serif;background:var(--bg);color:#1f2933}
+  .test{background:#fff4d6;color:#8a5a00;text-align:center;padding:7px 12px;font-size:13.5px;border-bottom:1px solid #f1dc9c}
+  header{background:#fff;border-bottom:1px solid var(--line)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+  .top{display:flex;align-items:center;gap:14px;height:64px}
+  .logo{font-weight:800;color:var(--navy);font-size:19px;letter-spacing:-.3px}
+  .logo span{font-weight:500;color:var(--muted);font-size:15px;margin-left:8px}
+  .sp{flex:1}
+  .who{font-size:14px;color:var(--muted)}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px;font:inherit;font-size:14px;cursor:pointer}
+  .btn.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+  main{padding:28px 0 50px}
+  h1{font-size:24px;margin:0 0 6px;color:var(--navy)}
+  .sub{color:var(--muted);margin:0 0 22px;font-size:14.5px;line-height:1.6}
+  .sec{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.5px;margin:26px 0 10px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+  a.card{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;text-decoration:none;color:inherit;transition:.15s;position:relative}
+  a.card:hover{border-color:#9fb4d6;box-shadow:0 6px 18px rgba(31,58,95,.10);transform:translateY(-1px)}
+  .ic{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:23px;flex:none}
+  .t{font-weight:800;font-size:16.5px;margin:1px 0 4px}
+  .d{font-size:13.5px;color:var(--muted);line-height:1.5}
+  .tag{position:absolute;top:12px;right:12px;font-size:11.5px;padding:2px 8px;border-radius:10px;background:#eef2f8;color:var(--navy)}
+  .note{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:13.5px;color:#444;line-height:1.7;margin-top:30px}
+  .note b{color:var(--navy)}
+  /* 로그인 */
+  .login{max-width:420px;margin:60px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:28px}
+  .login h2{margin:0 0 6px;color:var(--navy)}
+  .login p{color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.6}
+  .login select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;margin-bottom:12px}
+  .login .btn{width:100%;padding:11px;font-size:15px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="logo">노무그룹지노<span>TEAM JINO 업무 시스템</span></div>
+  <div class="sp"></div>
+  <div class="who" id="who"></div>
+  <button class="btn hidden" id="out">로그아웃</button>
+</div></header>
+
+<section id="loginView">
+  <div class="login">
+    <h2>로그인</h2>
+    <p>본인 비밀번호로 한 번 로그인하면 <b>12시간</b> 동안 아래 TEAM JINO 프로그램을 비밀번호 없이 엽니다.<br>공용 컴퓨터에서는 다 쓰고 <b>로그아웃</b>해 주세요.</p>
+    <input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password" autofocus style="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;margin-bottom:10px">
+    <button class="btn pri" id="go">로그인</button>
+    <div id="err" style="min-height:20px;margin-top:10px;font-size:13.5px;color:#c0392b"></div>
+  </div>
+</section>
+
+<main id="mainView" class="hidden"><div class="wrap">
+  <h1 id="hello">안녕하세요</h1>
+  <p class="sub">사용할 업무를 고르세요. 카드를 누르면 새 탭에서 열립니다.</p>
+
+  <div class="sec">회사 업무</div>
+  <div class="grid">
+    <a class="card" href="https://jinolabor.github.io/contract/" target="_blank" rel="noopener"><div class="ic" style="background:#e8f1ff">📑</div><div><div class="t">근로계약서 · 인사서류</div><div class="d">회사 일괄 작성(급여테이블·계약서·연차대장), 개별·일용직 계약서, 수시 요청 처리, 각종 서식</div></div></a>
+    <a class="card" href="https://jinolabor.github.io/payroll/" target="_blank" rel="noopener"><div class="ic" style="background:#eaf7ee">💰</div><div><div class="t">페이롤</div><div class="d">급여 대행 — 기초사항, 네트 계산, 급여명세서</div></div></a>
+    <a class="card" href="https://jinolabor.github.io/settlement/" target="_blank" rel="noopener"><span class="tag">매년 3월</span><div class="ic" style="background:#fff4e5">🧾</div><div><div class="t">보험료 정산</div><div class="d">건설회사 고용·산재보험료 정산, 외주비업체 리스트</div></div></a>
+    <a class="card" href="https://jinolabor.github.io/safety/" target="_blank" rel="noopener"><div class="ic" style="background:#fdecec">🦺</div><div><div class="t">중처법 이행관리</div><div class="d">중대재해처벌법 안전보건 통합관리, TBM·점검표</div></div></a>
+    <a class="card" href="https://jinolabor.github.io/forms/" target="_blank" rel="noopener"><div class="ic" style="background:#f1ecff">✍️</div><div><div class="t">스마트지노 문서작성</div><div class="d">견적서·위임장·위임약정서·합의서 작성</div></div></a>
+    <a class="card" href="https://jino-member.com" target="_blank" rel="noopener"><div class="ic" style="background:#e9f6f8">📢</div><div><div class="t">개정법 안내</div><div class="d">노동관계법령 개정 안내 (회원사용 사이트)</div></div></a>
+  </div>
+
+  <div class="sec">사무소</div>
+  <div class="grid">
+    <a class="card" href="https://jinolabor.github.io/address/" target="_blank" rel="noopener"><div class="ic" style="background:#eef2f8">📇</div><div><div class="t">거래처 주소록</div><div class="d">자문회사 주소록, 경협자문실적</div></div></a>
+    <a class="card" href="https://jinolabor.github.io/address/#leave" target="_blank" rel="noopener"><div class="ic" style="background:#eef2f8">🗓️</div><div><div class="t">연차 · 팀달력</div><div class="d">구성원 연차 신청·사용대장, 팀 일정</div></div></a>
+    <a class="card" href="https://jinolabor.github.io/address/#community" target="_blank" rel="noopener"><div class="ic" style="background:#eef2f8">💬</div><div><div class="t">TEAM JINO 커뮤니티</div><div class="d">함께 했던 시간, 오늘의 한마디</div></div></a>
+  </div>
+
+  <div class="note">
+    <b>알아 두세요</b><br>
+    · 로그인은 <b><span id="until"></span></b>까지 유지됩니다. 그 안에는 어느 프로그램을 열어도 비밀번호를 묻지 않습니다.<br>
+    · 로그아웃하면 모든 프로그램에서 함께 풀립니다. 이미 열어 둔 프로그램 창은 닫아 주세요.<br>
+    · 중처법 이행관리와 개정법 안내는 따로 로그인합니다.<br>
+    · 프로그램을 열 때마다 열쇠 파일을 확인하므로, 사용이 중지된 비밀번호는 바로 막힙니다.
+  </div>
+</div></main>
+
+<script>
+(function(){
+const KEY_URLS=["https://raw.githubusercontent.com/jinolabor/config-files/main/key.json","https://raw.githubusercontent.com/dhkim0629-ops/config-files/main/key.json"];
+const $=(s)=>document.querySelector(s);
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const say=(t)=>{$('#err').textContent=t};
+
+// TEAM JINO 공용 로그인: 한 곳에서 로그인하면 정해진 시간(12시간) 동안 이 컴퓨터에 남겨, 첫 화면·다른 TEAM JINO 프로그램도 비밀번호 없이 엶.
+// 열 때마다 열쇠 파일에 내 줄이 있는지 확인하므로 퇴사자는 바로 막힘. 로그아웃하면 모든 프로그램에서 함께 풀림.
+const PK='jinoPortal',PK_H=12;
+function jpGet(){try{const p=JSON.parse(localStorage.getItem(PK)||'null');if(p&&p.k&&p.eid&&p.exp>Date.now())return p;localStorage.removeItem(PK)}catch(x){}return null}
+function jpSet(K,eid,mt){try{localStorage.setItem(PK,JSON.stringify({k:btoa(String.fromCharCode(...new Uint8Array(K))),eid,mt:mt||'',exp:Date.now()+PK_H*3600e3}))}catch(x){}}
+function jpOff(){try{localStorage.removeItem(PK)}catch(x){}}
+
+async function getKey(){let last;for(const u of KEY_URLS){try{const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);const j=await r.json();if(!j||!Array.isArray(j.entries))throw new Error('bad');return j}catch(e){last=e}}throw last||new Error('no key')}
+async function mtok(id,pw){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('jino-payroll-member|'+id+'|'+pw)));return btoa(String.fromCharCode(...h))}
+async function nameOf(j,K,eid){const e=(j.entries||[]).find(x=>x.id===eid);if(e&&e.n){try{const key=await crypto.subtle.importKey('raw',K,'AES-GCM',false,['decrypt']);return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.n.iv)},key,b64(e.n.ct)))}catch(x){}}return eid==='master'?'대표':'구성원'}
+const hm=(t)=>{const d=new Date(t);return `${d.getMonth()+1}월 ${d.getDate()}일 ${d.getHours()}시 ${String(d.getMinutes()).padStart(2,'0')}분`};
+function show(name,exp){
+  const on=!!name;
+  $('#loginView').classList.toggle('hidden',on);$('#mainView').classList.toggle('hidden',!on);$('#out').classList.toggle('hidden',!on);
+  $('#who').textContent=on?`${name}님 로그인 중`:'';$('#hello').textContent=on?`${name}님, 안녕하세요`:'';
+  if(on)$('#until').textContent=hm(exp); else setTimeout(()=>$('#pw').focus(),50);
+}
+async function login(){
+  const pw=$('#pw').value;if(!pw){$('#pw').focus();return}
+  if(!window.crypto||!crypto.subtle){say('이 브라우저에서는 열 수 없습니다. 최신 Chrome이나 Edge로 열어 주세요.');return}
+  $('#go').disabled=true;say('확인 중…');
+  try{
+    let j;try{j=await getKey()}catch(e){say('열쇠 파일을 확인하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.');return}
+    const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+    let r;try{r=await Promise.any(j.entries.map(async e=>{const wk=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.iter||j.iter||150000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);return {k:await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},wk,b64(e.wk)),id:e.id}}))}
+    catch(e){say('비밀번호가 맞지 않거나 사용이 중지된 비밀번호입니다.');$('#pw').select();return}
+    jpSet(r.k,r.id,await mtok(r.id,pw));
+    const name=await nameOf(j,r.k,r.id);try{localStorage.setItem('jinoPortalName',name)}catch(x){}
+    $('#pw').value='';say('');show(name,jpGet().exp);
+  }finally{$('#go').disabled=false}
+}
+$('#go').onclick=login;$('#pw').onkeydown=e=>{if(e.key==='Enter')login()};
+$('#out').onclick=()=>{jpOff();try{['jinoSession','jinoContractSession','jinoFormsSession'].forEach(k=>{sessionStorage.removeItem(k);sessionStorage.removeItem(k+'_on')})}catch(x){}show('')};
+// 이미 로그인(12시간 안)했으면: 열쇠 파일에 내 줄이 있는지 확인 후 바로 첫 화면
+(async()=>{
+  const p=jpGet();if(!p){show('');return}
+  try{const j=await getKey();if(!j.entries.some(e=>e.id===p.eid)){jpOff();say('다시 로그인해 주세요.');show('');return}
+    show(await nameOf(j,b64(p.k),p.eid),p.exp);
+  }catch(e){let n='';try{n=localStorage.getItem('jinoPortalName')||''}catch(x){}show(n||'구성원',p.exp)}
+})();
+})();
+</script>
+</body>
+</html>

@@ -4,6 +4,7 @@
 
 | 폴더 | 프로그램 | 예전 위치 (더 이상 고치지 않음) |
 |---|---|---|
+| (맨 앞) `index.html` | **TEAM JINO 업무 시스템 첫 화면** — 공용 로그인 + 프로그램 카드 (https://jinolabor.github.io/) | 없음 (새로 만듦) |
 | `address/` | 거래처 주소록 | dhkim0629-ops/dhkim0629-ops.github.io `address/` |
 | `law/` | **옮김 → https://jino-member.com** (저장소 `jinolabor/jino-member`). 여기에는 이동 화면만 둡니다 | dhkim0629-ops/dhkim0629-ops.github.io `law/` |
 | `contract/` | 근로계약서 작성 | dhkim0629-ops/config-files `contract/` |
@@ -25,6 +26,10 @@
    `jinolabor/config-files`는 JINO 열쇠 관리가 그 위치에 저장하도록 바뀐 뒤에만 만듭니다. 그 전에 복사본을 두면 퇴사자를 지워도 막히지 않습니다.
 4. **로그인으로 잠긴 프로그램(contract, forms)은 잠긴 포장본만 올립니다.** 잠금 없는 원본을 올리지 않습니다. 원본은 각 비공개 원본 저장소(jino-○○-src 등)에 보관합니다.
 5. 비밀번호, 마스터키, 고객사 데이터는 절대 올리지 않습니다. 이 저장소는 공개입니다.
+6. **공용 로그인(jinoPortal)을 지우지 말고 유지합니다.** 첫 화면·근로계약서·문서작성·주소록·보험료정산·페이롤은 한 곳에서 로그인하면 12시간 동안 함께 열립니다(브라우저 `localStorage` 의 `jinoPortal` = {k, eid, mt, exp}).
+   - 로그인 포장본(contract, forms, settlement)을 다시 만들 때 로그인 화면 스크립트에 `const PK='jinoPortal'` 부분(jpGet·jpSet·jpOff, 복원 때 공용 로그인 쓰기, `SK+'_on'` 로그아웃 표시)이 남아 있어야 합니다. 넣는 코드: 근로계약서 원본 저장소 `tools/sso.py` 의 `patch(html, SK)`.
+   - 주소록(`address/`)은 `addrEnter`·공용 로그인 복원, 페이롤은 로그인 화면의 공용 로그인 복원 부분을 유지합니다.
+   - 열 때마다 열쇠 파일에 내 줄이 있는지 확인하고, 없으면 `jpOff()` 로 공용 로그인을 지웁니다(퇴사자 차단).
 
 ## 용어
 사무소 구성원은 '직원'이 아니라 'TEAM JINO'(구성원)로 씁니다.

@@ -412,6 +412,13 @@ function copyText(text,el){
 var SB_URL='https://vsbddasoslqmcvoppvuj.supabase.co', SB_KEY='sb_publishable__6dfg59E_kmUEO9nkLNA_Q_gxt1jidT';
 var KEY_URL='https://raw.githubusercontent.com/jinolabor/config-files/main/key.json', KEY_URLS=[KEY_URL,'https://raw.githubusercontent.com/dhkim0629-ops/config-files/main/key.json'], RECHECK=10*60*1000;
 var ME=null,TOKEN='',AKEY=null,docs={},watchT=null,TRASH=[],EDITING={},EDITKEY='',editBeat=null;
+// TEAM JINO 공용 로그인: 한 곳에서 로그인하면 정해진 시간(12시간) 동안 이 컴퓨터에 남겨, 첫 화면·다른 TEAM JINO 프로그램도 비밀번호 없이 엶.
+// 열 때마다 열쇠 파일에 내 줄이 있는지 확인하므로 퇴사자는 바로 막힘. 로그아웃하면 모든 프로그램에서 함께 풀림.
+var PK='jinoPortal',PK_H=12;
+function jpGet(){try{var p=JSON.parse(localStorage.getItem(PK)||'null');if(p&&p.k&&p.eid&&p.exp>Date.now())return p;localStorage.removeItem(PK)}catch(x){}return null}
+function jpSet(K,eid,mt){try{localStorage.setItem(PK,JSON.stringify({k:btoa(String.fromCharCode(...new Uint8Array(K))),eid,mt:mt||'',exp:Date.now()+PK_H*3600e3}))}catch(x){}}
+function jpOff(){try{localStorage.removeItem(PK)}catch(x){}}
+
 var unb64=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})};
 function b64(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
 async function fetchKeys(){var last=null;for(var i=0;i<KEY_URLS.length;i++){try{var r=await fetch(KEY_URLS[i]+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('열쇠 파일을 불러오지 못했습니다 (HTTP '+r.status+')');return await r.json()}catch(e){last=e}}throw last||new Error('열쇠 파일을 불러오지 못했습니다')}
@@ -453,8 +460,14 @@ $('#lform').onsubmit=async function(ev){
     for(var i=0;i<list.length&&!hit;i++){try{hit={id:list[i].id,k:await unwrap(pw,list[i])}}catch(e){}}
     if(!hit){say('비밀번호가 맞지 않거나 사용이 중지된 비밀번호입니다.',true);return}
     TOKEN=await mtoken(hit.id,pw);
+    if(await addrEnter(hit))jpSet(hit.k,hit.id,TOKEN);
+  }catch(e){say('열지 못했습니다: '+(e&&e.message||e),true)}
+  finally{$('#lgo').disabled=false}
+};
+// 로그인 뒤 공통: 구성원 확인 → 주소록 열기 (비밀번호 로그인·공용 로그인 모두)
+async function addrEnter(hit){
     var who=await rpc('addr_whoami');
-    if(!who||who.status!=='active'){TOKEN='';say(who&&who.status==='pending'?'아직 승인되지 않았습니다. 대표님께 승인을 요청해 주세요.':who&&who.status==='revoked'?'사용이 중지된 비밀번호입니다.':'구성원 명단에 없습니다. 급여대행 프로그램에서 먼저 한 번 로그인해 등록해 주세요.',true);return}
+    if(!who||who.status!=='active'){TOKEN='';say(who&&who.status==='pending'?'아직 승인되지 않았습니다. 대표님께 승인을 요청해 주세요.':who&&who.status==='revoked'?'사용이 중지된 비밀번호입니다.':'구성원 명단에 없습니다. 급여대행 프로그램에서 먼저 한 번 로그인해 등록해 주세요.',true);return false}
     ME=who;AKEY=await addrKey(hit.k);JC_K=hit.k;
     if(window.JinoLeave)window.JinoLeave.start(TOKEN,hit.k);
     $('#login').hidden=true;$('#who').textContent=ME.name+' 님';
@@ -462,11 +475,19 @@ $('#lform').onsubmit=async function(ev){
     status('불러오는 중…');await load();
     showChanges(true);pollEditing();
     try{var _t=/^#(leave|lv)/.test(location.hash)?'lv':/^#(community|jc)/.test(location.hash)?'jc':/^#cs/.test(location.hash)?'cs':/^#addr/.test(location.hash)?'addr':localStorage.getItem('jino-addr-tab');if(_t==='cs'||_t==='lv'||_t==='jc')setTab(_t);else setTab('addr')}catch(e){}
-    watchT=setInterval(async function(){try{var k=await fetchKeys();if(!(k.entries||[]).some(function(e){return e.id===hit.id}))lockOut('이 비밀번호는 더 이상 쓸 수 없습니다.')}catch(e){}},RECHECK);
+    watchT=setInterval(async function(){try{var k=await fetchKeys();if(!(k.entries||[]).some(function(e){return e.id===hit.id})){jpOff();lockOut('이 비밀번호는 더 이상 쓸 수 없습니다.')}}catch(e){}},RECHECK);
+    return true;
+}
+// 공용 로그인(첫 화면·다른 프로그램에서 12시간 안에 로그인함)이 있으면 비밀번호 없이 엶 — 열쇠 파일에 내 줄이 있는지 먼저 확인
+(async function(){
+  var p=jpGet();if(!p||!p.mt)return;$('#lgo').disabled=true;say('로그인 확인 중…');
+  try{var d=await fetchKeys();if(!(d.entries||[]).some(function(e){return e.id===p.eid})){jpOff();say('다시 로그인해 주세요.');return}
+    TOKEN=p.mt;await addrEnter({id:p.eid,k:unb64(p.k)});
   }catch(e){say('열지 못했습니다: '+(e&&e.message||e),true)}
   finally{$('#lgo').disabled=false}
-};
-$('#btn-lock').onclick=function(){lockOut('')};
+})();
+// 로그아웃: 모든 TEAM JINO 프로그램에서 함께 풀림
+$('#btn-lock').onclick=function(){jpOff();lockOut('')};
 /* 첫 화면: 항목을 누르면 로그인 뒤 그 화면부터 엽니다 */
 function lgMark(){var t='addr';try{t=/^#(leave|lv)/.test(location.hash)?'lv':/^#(community|jc)/.test(location.hash)?'jc':/^#cs/.test(location.hash)?'cs':/^#addr/.test(location.hash)?'addr':(localStorage.getItem('jino-addr-tab')||'addr')}catch(e){}
   document.querySelectorAll('.lg-list [data-go]').forEach(function(b){b.classList.toggle('on',b.dataset.go===t)})}
