@@ -83,6 +83,11 @@ table.t thead th{font-size:12px;line-height:1.35}
 .exr select{flex:1;min-width:0}
 .exr .x{width:26px;height:30px;border:0;background:none;color:#9a2a1f;font-size:18px;border-radius:4px;cursor:pointer}
 .exr .x:hover{background:#fdecea}
+.feat{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px}
+.feat>span{color:var(--muted);font-size:12.5px}
+.feat .fg{display:grid;grid-template-columns:repeat(2,1fr);gap:7px 14px;margin-top:8px}
+.feat .chk{align-items:flex-start}.feat .chk input{margin-top:2px;flex:none}
+.feat small{color:var(--muted);font-size:12px;font-weight:400}
 details.help{margin-top:10px;font-size:13px;color:var(--sub)}
 details.help summary{cursor:pointer;font-weight:700;color:var(--primary)}
 details.help table{margin-top:8px}
@@ -281,7 +286,8 @@ var SevCalc=(function(){
     var ordM=num(c.ordM),ordH=num(c.ordH)||209,dayH=num(c.dayH)||8,ord=ordM>0?roundAvg(ordM/ordH*dayH,o.rAvg):0;
     var mode=c.ordMode||o.ordMode||'auto';if(mode!=='avg'&&mode!=='ord')mode='auto';
     var applied=mode==='avg'?avg:mode==='ord'?(ord>0?ord:avg):Math.max(avg,ord),useOrd=ord>0&&(mode==='ord'||(mode==='auto'&&ord>avg));
-    var mm=c.midMode||(num(c.mid)?'void':'');if(mm!=='valid'&&mm!=='void')mm='';
+    var fMid=o.fMid!==false,fEx=o.fEx!==false,fInt=o.fInt!==false,exP=fEx?c.exP:[];
+    var mm=fMid?(c.midMode||(num(c.mid)?'void':'')):'';if(mm!=='valid'&&mm!=='void')mm='';
     var midD=pd(c.midDate),startStr=(mm==='valid'&&midD)?fd(addDays(midD,1)):(c.start||c.hire||'');
     var S=pd(startStr),H=pd(c.hire)||S,L=pd(c.last),total=0,excl=Math.max(0,num(c.excl)),svc=0,span={y:0,m:0,d:0};
     if(S&&L&&L>=S){total=diffDays(S,L)+1;svc=Math.max(0,total-excl);span=ymd(S,addDays(L,1))}
@@ -296,9 +302,9 @@ var SevCalc=(function(){
       if(c.taxSum){taxMode='sum';tx=txSum;due=dueSum;ty=tyS}}
     var m30=Math.round(applied*30+1e-9),p1=Math.min(pay,m30),p2=Math.min(pay-p1,m30),p3=Math.min(pay-p1-p2,m30);
     // 지연이자: 지급기한(퇴직 후 14일)이 지난 다음 날부터 지급하는 날까지 연 20% (근로기준법 제37조)
-    var payD=pd(c.payDate),intS=pd(c.intStart)||(L?addDays(L,15):null),intDays=0,interest=0;
+    var payD=fInt?pd(c.payDate):null,intS=pd(c.intStart)||(L?addDays(L,15):null),intDays=0,interest=0;
     if(payD&&intS&&payD>=intS){intDays=diffDays(intS,payD)+1;interest=Math.floor(pay*.2*intDays/365+1e-7)}
-    var W=win(c.last,c.exP),exs=exOf(c.exP).map(function(x){var n=0;W.rows.forEach(function(p){for(var d=pd(p.from),e=pd(p.to);d<=e;d=addDays(d,1))if(d>=x.a&&d<=x.b)n++});return {reason:x.reason,from:x.from,to:x.to,days:n}});
+    var W=win(c.last,exP),exs=exOf(exP).map(function(x){var n=0;W.rows.forEach(function(p){for(var d=pd(p.from),e=pd(p.to);d<=e;d=addDays(d,1))if(d>=x.a&&d<=x.b)n++});return {reason:x.reason,from:x.from,to:x.to,days:n}});
     if(!L)w.push('마지막 근무일을 넣어 주세요.');
     if(!S)w.push(mm==='valid'?'중간정산 기준일을 넣어 주세요.':'입사일(퇴직금 기산일)을 넣어 주세요.');
     if(S&&L&&L<S)w.push('마지막 근무일이 기산일보다 빠릅니다.');
@@ -308,11 +314,14 @@ var SevCalc=(function(){
     if(mode==='avg'&&ord>avg)w.push('1일 통상임금('+ord.toLocaleString('ko-KR')+'원)이 평균임금보다 많지만, 선택에 따라 평균임금으로 산정했습니다. 근로기준법 제2조 제2항은 이 경우 통상임금을 평균임금으로 하도록 정하고 있어 법정 퇴직금에 못 미칠 수 있습니다.');
     if(mode==='ord'&&!ord)w.push('통상임금 적용을 골랐지만 월 통상임금이 비어 있어 평균임금으로 산정했습니다.');
     if(mode==='ord'&&ord>0&&avg>ord)w.push('1일 평균임금('+avg.toLocaleString('ko-KR')+'원)이 통상임금보다 많지만, 선택에 따라 통상임금으로 산정했습니다. 법정 퇴직금(평균임금 기준)에 못 미칠 수 있습니다.');
-    if(mm==='void'&&pd(c.start)&&pd(c.hire)&&pd(c.start)>pd(c.hire))w.push('기산일이 입사일보다 늦은데 중간정산금도 빼고 있습니다. 중간정산 기간이 두 번 빠지지 않는지 확인해 주세요. 유효한 중간정산이면 ⑤에서 「유효한 중간정산」을 고르면 됩니다.');
+    if(mm==='void'&&pd(c.start)&&pd(c.hire)&&pd(c.start)>pd(c.hire))w.push('기산일이 입사일보다 늦은데 중간정산금도 빼고 있습니다. 중간정산 기간이 두 번 빠지지 않는지 확인해 주세요. 유효한 중간정산이면 중간정산 칸에서 「유효한 중간정산」을 고르면 됩니다.');
     if(mm==='valid'&&midD&&H&&midD<H)w.push('중간정산 기준일이 입사일보다 빠릅니다.');
     if(taxMode==='sum'&&due.over)w.push('중간정산 때 낸 세액이 합산해 계산한 세액보다 많습니다. 차감 세액을 0원으로 두었으니 환급 여부는 세무 쪽에서 확인해 주세요.');
     if(W.shifted)w.push('퇴직 전 3개월이 모두 제외기간이어서 그 직전 3개월('+W.ref+'까지)로 산정기간을 옮겼습니다.');
     if(payD&&intS&&payD<intS)w.push('지급일이 지연이자 기산일보다 빨라 지연이자가 없습니다.');
+    if(!fMid&&(c.midMode||num(c.mid)))w.push('중간정산 자료가 들어 있지만 회사 설정에서 「중간정산」 기능이 꺼져 있어 반영하지 않았습니다.');
+    if(!fEx&&exOf(c.exP).length)w.push('제외기간 자료가 들어 있지만 회사 설정에서 「평균임금 제외기간」 기능이 꺼져 있어 반영하지 않았습니다.');
+    if(!fInt&&pd(c.payDate))w.push('지급일이 들어 있지만 회사 설정에서 「지연이자」 기능이 꺼져 있어 계산하지 않았습니다.');
     if(ded>sev&&sev>0)w.push('이미 지급된 금액(퇴직연금·중간정산·기지급)이 퇴직금보다 많습니다.');
     return {rows:rows,items:items,wages:wages,days:days,bonus:bonus,leave:leave,bonusAdd:bonusAdd,leaveAdd:leaveAdd,sum:sum,avg:avg,ordM:ordM,ordH:ordH,dayH:dayH,ordHour:ordM>0?ordM/ordH:0,ord:ord,mode:mode,applied:applied,useOrd:useOrd,
       start:startStr,totalDays:total,excl:excl,svcDays:svc,span:span,raw:raw,sev:sev,pension:pension,mid:mid,midDed:midDed,midMode:mm,midDate:midD?c.midDate:'',midTax:midTax,prepaid:prepaid,ded:ded,pay:pay,prio:[p1,p2,p3],eligible:eligible,event:L?fd(addDays(L,1)):'',
@@ -476,7 +485,7 @@ function newCase(o){
 // 마지막 근무일이 바뀌면 산정기간 줄을 다시 만듦 (같은 기간에 넣어 둔 금액은 그대로 둠)
 function syncRows(c,force){
   var old={};(c.rows||[]).forEach(function(r){old[r.from+'~'+r.to]=r});
-  c.rows=C.win(c.last,c.exP).rows.map(function(p){var o=old[p.from+'~'+p.to];
+  c.rows=C.win(c.last,CO&&CO.opts&&CO.opts.fEx===false?[]:c.exP).rows.map(function(p){var o=old[p.from+'~'+p.to];
     if(o){if(force||num(o.ex)!==p.ex)o.days=p.days;o.ex=p.ex;return o}
     return {from:p.from,to:p.to,days:p.days,ex:p.ex,src:''}});
 }
@@ -492,7 +501,7 @@ $('#co-list').onclick=function(e){var b=e.target.closest('[data-co]');if(b)openC
 $('#case-list').onclick=function(e){var b=e.target.closest('[data-case]');if(!b)return;CUR=CO.cases.find(function(c){return c.id===b.dataset.case});renderSide();renderMid()};
 $('#co-new').onclick=async function(){
   var name=(prompt('회사 이름')||'').trim();if(!name)return;await flush();
-  CO={key:uid('sv'),rev:0,name:name,opts:{rAvg:'f0',rSev:'r10',ordMode:'auto',prio:false},cases:[]};CUR=null;dirty=true;await flush();renderSide();renderMid();
+  CO={key:uid('sv'),rev:0,name:name,opts:{rAvg:'f0',rSev:'r10',ordMode:'auto',prio:false,tax:true,fMid:false,fEx:false,fInt:false},cases:[]};CUR=null;dirty=true;await flush();renderSide();renderMid();
 };
 $('#case-new').onclick=function(){var c=newCase();CO.cases.push(c);CUR=c;touch();renderSide();renderMid();var i=$('[data-f="name"]');if(i)i.focus()};
 
@@ -502,7 +511,7 @@ function fld(label,key,o){o=o||{};var v=CUR[key];
 var AVG_OPT=[['f0','원 미만 버림'],['w','원 단위 반올림'],['r2','소수 둘째 자리까지 (반올림)'],['f2','소수 둘째 자리까지 (버림)']],SEV_OPT=[['r10','10원 단위 반올림'],['ceil','원 미만 올림'],['round','원 미만 반올림'],['floor','원 미만 버림']];
 var ORD_OPT=[['auto','평균임금이 적으면 통상임금 적용 (법정 기준)'],['avg','평균임금으로만 산정'],['ord','통상임금으로만 산정']],ORD_TXT={auto:'평균임금과 통상임금 중 많은 금액',avg:'평균임금 적용 (선택)',ord:'통상임금 적용 (선택)'};
 function opts(list,v){return list.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+x[1]+'</option>'}).join('')}
-function coOpts(){var o=CO.opts=CO.opts||{};o.rAvg=o.rAvg||'r2';o.rSev=o.rSev||'ceil';o.ordMode=o.ordMode||'auto';o.prio=!!o.prio;o.tax=o.tax!==false;return o}
+function coOpts(){var o=CO.opts=CO.opts||{};o.rAvg=o.rAvg||'r2';o.rSev=o.rSev||'ceil';o.ordMode=o.ordMode||'auto';o.prio=!!o.prio;o.tax=o.tax!==false;o.fMid=!!o.fMid;o.fEx=!!o.fEx;o.fInt=!!o.fInt;return o}
 var EX_OPT=['수습 기간 (3개월 이내)','사용자 귀책 휴업','출산전후휴가·유산사산휴가','업무상 부상·질병 요양','육아휴직','쟁의행위 기간','병역·예비군·민방위 (임금 미지급)','업무 외 부상·질병 등 승인받은 휴업','기타'];
 var MID_OPT=[['','중간정산 없음'],['valid','유효한 중간정산 — 기준일 다음 날부터 산정 (중간정산금은 빼지 않음)'],['void','전체 기간으로 산정하고 중간정산금을 뺌']];
 function midOf(c){return c.midMode||(num(c.mid)?'void':'')}
@@ -522,43 +531,45 @@ function renderMid(){
     +'<label class="f">1일 평균임금 끝수<select id="o-avg">'+opts(AVG_OPT,o.rAvg)+'</select></label>'
     +'<label class="f">퇴직금 끝수<select id="o-sev">'+opts(SEV_OPT,o.rSev)+'</select></label></div>'
     +'<div class="grid two" style="margin-top:10px"><label class="f">평균임금 · 통상임금 적용 기준<select id="o-ord">'+opts(ORD_OPT,o.ordMode)+'</select></label>'
-    +'<label class="chk" style="align-self:end;height:36px"><input type="checkbox" id="o-prio"'+(o.prio?' checked':'')+'> 최우선변제분(최종 3년분) 표시</label></div>'
-    +'<label class="chk" style="margin-top:10px"><input type="checkbox" id="o-tax"'+(o.tax?' checked':'')+'> 퇴직소득세 표 넣기 <span style="color:var(--muted);font-size:12.5px">— 끄면 산정내역·엑셀·총괄표에 세금 표가 빠지고 차인지급액까지만 나옵니다</span></label>'
-    +'<p class="note">통상임금 비교는 근로자별 ④에 월 통상임금을 넣어야 이루어집니다. 근로자마다 다르게 하려면 ④에서 따로 고를 수 있습니다.</p></div>';
+    +'</div>'
+    +'<div class="feat"><b>쓸 기능 고르기</b> <span>켠 기능만 입력 칸과 산정내역에 나옵니다</span><div class="fg">'
+    +[['fMid','중간정산','기산일 자동, 중간정산금 공제 방식, 세액 합산 정산'],['fEx','평균임금 제외기간','수습·휴업·육아휴직 등의 일수를 자동으로 뺌'],['fInt','지연이자','퇴직 후 14일이 지난 뒤 연 20%'],['prio','최우선변제분','최종 3년분 표시'],['tax','퇴직소득세 표','끄면 차인지급액까지만 나옴']].map(function(x){return '<label class="chk"><input type="checkbox" data-feat="'+x[0]+'"'+(o[x[0]]?' checked':'')+'> <span><b>'+x[1]+'</b> <small>'+x[2]+'</small></span></label>'}).join('')
+    +'</div></div>'
+    +'<p class="note">통상임금 비교는 근로자별 「통상임금」 칸에 월 통상임금을 넣어야 이루어집니다. 근로자마다 다르게 하려면 그 칸에서 따로 고를 수 있습니다.</p></div>';
   if(!CUR){m.innerHTML=h+'<div class="welcome" style="margin-top:30px"><p><b>[+ 근로자]</b>로 한 명씩 넣거나, 아래 <b>페이롤에서 불러오기</b>·<b>명단 엑셀 올리기</b>로 여러 명을 한꺼번에 넣으세요.</p></div>';bindCo();$('#right').hidden=true;return}
-  ensureItems(CUR);CUR.midMode=midOf(CUR);var mm=CUR.midMode,r0=res(CUR);
+  ensureItems(CUR);CUR.midMode=midOf(CUR);var mm=o.fMid?CUR.midMode:'',r0=res(CUR),NO=0,no=function(){return '①②③④⑤⑥⑦⑧'[NO++]+' '};
   h+='<div id="warns"></div>'
-   +'<div class="card"><h3>① 근로자<span class="sp"></span><button class="btn sm red" id="case-del">이 근로자 삭제</button></h3>'+(CUR.src?'<p class="note" style="margin:0 0 8px">'+esc(CUR.src)+'</p>':'')+'<div class="grid">'
+   +'<div class="card"><h3>'+no()+'근로자<span class="sp"></span><button class="btn sm red" id="case-del">이 근로자 삭제</button></h3>'+(CUR.src?'<p class="note" style="margin:0 0 8px">'+esc(CUR.src)+'</p>':'')+'<div class="grid">'
    +fld('성명','name')+fld('생년월일','birth',{type:'date'})+fld('입사일','hire',{type:'date'})
    +(mm==='valid'?'<label class="f">퇴직금 기산일 <span class="h">중간정산 기준일 다음 날 (자동)</span><input type="date" id="start-auto" value="'+esc(r0.start)+'" disabled></label>':fld('퇴직금 기산일','start',{type:'date',h:'비우면 입사일'}))+fld('마지막 근무일','last',{type:'date',h:'퇴직일 전날'})+fld('근속기간 제외일수','excl',{num:1,h:'없으면 0'})
    +'</div><div style="margin-top:10px">'+fld('주소','addr',{h:'산정내역에 인쇄 (비워도 됨)'})+'</div>'
-   +'<p class="note">재직일수는 기산일부터 마지막 근무일까지입니다. 중간정산을 했으면 ⑤에서 고르면 기산일이 자동으로 정해집니다.</p></div>'
-   +'<div class="card"><h3>② 평균임금 산정기간 임금 <small>마지막 근무일 다음 날(산정사유 발생일) 이전 3개월</small></h3><div id="rows"></div>'
-   +'<p class="note">임금 항목 이름은 눌러서 고칠 수 있고, <b>[+ 수당 추가]</b>와 <b>×</b>로 더하고 뺍니다. 노란 칸에 그 기간에 지급된 임금을 넣습니다(세전).</p><div id="exbox"></div></div>'
-   +'<div class="card"><h3>③ 상여금 · 연차수당 <small>3/12만 평균임금에 넣습니다</small></h3><div class="grid two">'
+   +'<p class="note">재직일수는 기산일부터 마지막 근무일까지입니다. '+(o.fMid?'중간정산을 했으면 아래 중간정산 칸에서 고르면 기산일이 자동으로 정해집니다.':'중간정산을 했으면 기산일을 정산기준일 다음 날로 넣습니다. (회사 설정에서 「중간정산」 기능을 켜면 자동으로 처리됩니다.)')+'</p></div>'
+   +'<div class="card"><h3>'+no()+'평균임금 산정기간 임금 <small>마지막 근무일 다음 날(산정사유 발생일) 이전 3개월</small></h3><div id="rows"></div>'
+   +'<p class="note">임금 항목 이름은 눌러서 고칠 수 있고, <b>[+ 수당 추가]</b>와 <b>×</b>로 더하고 뺍니다. 노란 칸에 그 기간에 지급된 임금을 넣습니다(세전).'+(o.fEx?'':' 수습·휴업·출산휴가·육아휴직 등 평균임금 산정에서 빼는 기간이 있으면 그 일수와 임금을 빼고 넣습니다(근로기준법 시행령 제2조).')+'</p>'+(o.fEx?'<div id="exbox"></div>':'')+'</div>'
+   +'<div class="card"><h3>'+no()+'상여금 · 연차수당 <small>3/12만 평균임금에 넣습니다</small></h3><div class="grid two">'
    +fld('퇴직 전 1년간 받은 상여금 합계','bonus',{num:1})+fld('연차수당','leave',{num:1,h:'퇴직 전 1년 안에 받은 미사용수당'})
    +'</div><p class="note">퇴직으로 비로소 생기는 연차수당(퇴직 연도에 쓰지 못한 연차)은 평균임금에 넣지 않습니다.</p></div>'
-   +'<div class="card"><h3>④ 통상임금 <small>평균임금과 비교합니다</small></h3><div class="grid">'
+   +'<div class="card"><h3>'+no()+'통상임금 <small>평균임금과 비교합니다</small></h3><div class="grid">'
    +fld('월 통상임금','ordM',{num:1,h:'비우면 비교 안 함'})+fld('월 소정근로시간','ordH',{num:1})+fld('1일 소정근로시간','dayH',{num:1})
    +'</div><div style="margin-top:10px"><label class="f">이 근로자의 적용 기준<select data-f="ordMode">'+opts([['','회사 설정을 따름']].concat(ORD_OPT),CUR.ordMode||'')+'</select></label></div></div>'
-   +'<div class="card"><h3>⑤ 중간정산 · 이미 지급된 퇴직급여</h3>'
-   +'<label class="f">퇴직금 중간정산<select data-f="midMode">'+opts(MID_OPT,mm)+'</select></label>'
+   +'<div class="card"><h3>'+no()+(o.fMid?'중간정산 · ':'')+'이미 지급된 퇴직급여 <small>퇴직금에서 빼고 차인지급액을 냅니다</small></h3>'
+   +(o.fMid?'<label class="f">퇴직금 중간정산<select data-f="midMode">'+opts(MID_OPT,mm)+'</select></label>':'')
    +(mm?'<div class="grid" style="margin-top:10px">'+fld('중간정산 기준일','midDate',{type:'date',h:mm==='valid'?'이날까지 정산함':'참고용'})+fld('중간정산금','mid',{num:1,h:mm==='valid'?'빼지 않음 (참고·세금용)':'퇴직금에서 뺌'})
       +(mm==='valid'?fld('중간정산 때 낸 퇴직소득세','midTax',{num:1,h:'합산 정산할 때만'}):'')+'</div>':'')
    +(mm==='valid'&&o.tax?'<label class="chk" style="margin-top:10px"><input type="checkbox" data-f="taxSum"'+(CUR.taxSum?' checked':'')+'> 퇴직소득세를 중간정산분과 합산해 정산 (세액정산 특례, 소득세법 제148조)</label>'
       +'<div class="grid two" style="margin-top:8px">'+fld('중간정산 대상기간 시작일','midStart',{type:'date',h:'비우면 입사일'})+'<div class="note" id="mid-cmp" style="align-self:end;margin:0"></div></div>'
       +'<p class="note">합산 정산은 근로자가 중간정산 때의 퇴직소득 원천징수영수증을 낸 경우에 씁니다. 근속연수를 처음 기간부터 세어 다시 계산한 뒤 이미 낸 세액을 뺍니다.</p>':'')
    +(mm==='valid'?'<p class="note">유효한 중간정산이면 그 기간의 퇴직금은 이미 끝났으므로 기준일 다음 날부터만 산정합니다. 남은 기간이 1년이 안 되어도 입사일부터 1년 이상이면 퇴직금이 발생합니다.</p>':mm==='void'?'<p class="note">중간정산이 무효이거나 법정 사유 없이 미리 준 경우처럼, 입사일부터 전체 기간으로 산정한 뒤 준 금액을 뺄 때 고릅니다.</p>':'')
-   +'<div class="grid two" style="margin-top:12px">'+fld('퇴직연금','pension',{num:1,h:'DB·DC 지급분 — 퇴직금에서 뺌'})+fld('기지급퇴직금','prepaid',{num:1,h:'퇴직금에서 뺌'})+'</div></div>'
-   +'<div class="card"><h3>⑥ 지연이자 <small>퇴직 후 14일이 지나면 연 20% (근로기준법 제37조)</small></h3><div class="grid two">'
+   +'<div class="grid two"'+(o.fMid?' style="margin-top:12px"':'')+'>'+fld('퇴직연금','pension',{num:1,h:'DB·DC 지급분 — 퇴직금에서 뺌'})+fld('기지급퇴직금','prepaid',{num:1,h:'퇴직금에서 뺌'})+'</div></div>'
+   +(o.fInt?'<div class="card"><h3>'+no()+'지연이자 <small>퇴직 후 14일이 지나면 연 20% (근로기준법 제37조)</small></h3><div class="grid two">'
    +fld('실제 지급일 (예정일)','payDate',{type:'date',h:'비우면 계산 안 함'})+fld('지연이자 기산일','intStart',{type:'date',h:'비우면 마지막 근무일 + 15일'})
-   +'</div><p class="note">차인지급액 × 20% × 지연일수 ÷ 365 (원 미만 버림). 지연일수는 기산일부터 지급일까지입니다. 당사자 합의로 지급기일을 늦췄거나 지연이자 적용 제외 사유가 있으면 기산일을 고치거나 지급일을 비워 두세요.</p></div>'
-   +'<div class="card"><h3>⑦ 퇴직소득세 <small>차인지급액 기준</small></h3>'
+   +'</div><p class="note">차인지급액 × 20% × 지연일수 ÷ 365 (원 미만 버림). 지연일수는 기산일부터 지급일까지입니다. 당사자 합의로 지급기일을 늦췄거나 지연이자 적용 제외 사유가 있으면 기산일을 고치거나 지급일을 비워 두세요.</p></div>':'')
+   +'<div class="card"><h3>'+no()+'퇴직소득세 <small>차인지급액 기준</small></h3>'
    +(o.tax?'<label class="chk"><input type="checkbox" data-f="irp"'+(CUR.irp?' checked':'')+'> IRP·퇴직연금 계좌로 받음 (과세이연 — 회사가 세금을 떼지 않음)</label>'
      +'<details class="help"><summary>퇴직소득세 표 보는 법</summary><p style="margin:8px 0 0">회사가 퇴직금을 지급할 때 떼는(원천징수하는) 세금의 계산 과정입니다. 기존 엑셀 서식에는 없던 표이며, 회사에 보내는 산정내역에 필요 없으면 위 회사 설정에서 <b>퇴직소득세 표 넣기</b>를 끄면 됩니다.</p>'
      +'<table class="t"><tbody>'
      +[['근속연수공제','오래 근무할수록 커지는 공제. 5년 이하는 근속연수 × 100만 원, 10년 이하는 500만 원 + 5년 초과 1년마다 200만 원, 20년 이하는 1,500만 원 + 10년 초과 1년마다 250만 원, 20년 초과는 4,000만 원 + 20년 초과 1년마다 300만 원'],['환산급여','(차인지급액 − 근속연수공제) × 12 ÷ 근속연수 — 1년치로 환산한 금액'],['환산급여공제','환산급여 구간에 따른 공제 (800만 원까지 전액, 그 위는 60%·55%·45%·35%)'],['과세표준','환산급여 − 환산급여공제'],['환산산출세액','과세표준 × 기본세율(6~45%)'],['산출세액','환산산출세액 × 근속연수 ÷ 12 — 다시 근속연수만큼으로 되돌린 세액'],['퇴직소득세','산출세액에서 10원 미만을 버린 금액'],['지방소득세','퇴직소득세의 10%'],['세후 지급액','차인지급액 − 퇴직소득세 − 지방소득세 — 근로자가 실제로 받는 금액']].map(function(x){return '<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>'}).join('')
-     +'</tbody></table><p style="margin:8px 0 0">근속연수는 기산일부터 마지막 근무일까지이며 1년 미만은 1년으로 올립니다. IRP·퇴직연금 계좌로 받으면 이 세액을 떼지 않고 과세가 이연되며, 표에는 「IRP 계좌 입금액」으로 나옵니다. 중간정산분과 합산해 정산하려면 ⑤에서 고릅니다. 비과세 소득과 임원 퇴직소득 한도는 반영하지 않습니다.</p></details>'
+     +'</tbody></table><p style="margin:8px 0 0">근속연수는 기산일부터 마지막 근무일까지이며 1년 미만은 1년으로 올립니다. IRP·퇴직연금 계좌로 받으면 이 세액을 떼지 않고 과세가 이연되며, 표에는 「IRP 계좌 입금액」으로 나옵니다. 중간정산분과 합산해 정산하려면 회사 설정에서 「중간정산」 기능을 켠 뒤 중간정산 칸에서 고릅니다. 비과세 소득과 임원 퇴직소득 한도는 반영하지 않습니다.</p></details>'
      :'<p class="note" style="margin:0">회사 설정에서 <b>퇴직소득세 표 넣기</b>가 꺼져 있어 세금은 계산해 넣지 않습니다. 산정내역은 차인지급액까지만 나옵니다.</p>')
    +'<label class="f" style="margin-top:10px">메모 <span class="h">산정내역 아래에 인쇄됩니다</span><textarea data-f="memo">'+esc(CUR.memo||'')+'</textarea></label></div>';
   m.innerHTML=h;bindCo();renderRows();renderEx();refresh();
@@ -566,7 +577,7 @@ function renderMid(){
 }
 function bindCo(){
   var set=function(id,k,chk){$(id).onchange=function(){CO.opts[k]=chk?this.checked:this.value;touch();refresh();renderLists()}};
-  set('#o-avg','rAvg');set('#o-sev','rSev');set('#o-ord','ordMode');set('#o-prio','prio',1);$('#o-tax').onchange=function(){CO.opts.tax=this.checked;touch();renderMid()};
+  set('#o-avg','rAvg');set('#o-sev','rSev');set('#o-ord','ordMode');$$('[data-feat]').forEach(function(el){el.onchange=function(){var k=this.dataset.feat;CO.opts[k]=this.checked;if(k==='fEx')CO.cases.forEach(function(c){syncRows(c,true)});touch();renderMid();renderLists()}});
   $('#co-name').onchange=function(){var v=this.value.trim();if(!v){this.value=CO.name;return}CO.name=v;touch();renderLists();refresh()};
   $('#co-del').onclick=async function(){
     if(!confirm('「'+CO.name+'」 회사와 근로자 '+CO.cases.length+'명의 산정 내역을 삭제할까요?'))return;
@@ -874,6 +885,7 @@ $('#file').onchange=async function(){
         CO.cases.push(c);add++;CUR=c;
       }}
     if(!add)throw new Error('가져올 근로자가 없습니다.');
+    if(!CO.opts.fMid&&CO.cases.some(function(c){return num(c.mid)})){CO.opts.fMid=true;toast('중간정산금이 있어 「중간정산」 기능을 켰습니다.')}
     touch();renderSide();renderMid();toast(add+'명을 넣었습니다. 기간별 임금을 확인해 주세요.');
   }catch(e){toast(e.message||'파일을 읽지 못했습니다.')}
 };
