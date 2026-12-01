@@ -674,7 +674,7 @@ function renderMid(){
       +'<div class="grid" style="margin-top:10px"><label class="f">1주의 구분<select data-d="weekBase">'+opts(WB_OPT,o.d.weekBase||'mon')+'</select></label><label class="f">기준 시간 미만인 주<select data-d="under15">'+opts(U15_OPT,o.d.under15||'exclude')+'</select></label><label class="f">첫 주 · 마지막 주<select data-d="partWeek">'+opts(PW_OPT,o.d.partWeek||'clip')+'</select></label></div></div>':'')
     +'<p class="note">통상임금 비교는 근로자별 「통상임금」 칸에 월 통상임금을 넣어야 이루어집니다. 근로자마다 다르게 하려면 그 칸에서 따로 고를 수 있습니다.</p></div>';
   if(!CUR){m.innerHTML=h+'<div class="welcome" style="margin-top:30px"><p>'+(TAB==='daily'?'왼쪽 아래 <b>일용직 노임내역 올리기</b>로 노무비명세서(노임내역) 엑셀을 올리면 일용근로자가 들어옵니다. 여러 달 파일을 한꺼번에 올릴 수 있습니다.':'<b>[+ 근로자]</b>로 한 명씩 넣거나, 아래 <b>페이롤에서 불러오기</b>·<b>명단 엑셀 올리기</b>로 여러 명을 한꺼번에 넣으세요.')+'</p></div>';bindCo();$('#right').hidden=true;return}
-  ensureItems(CUR);CUR.midMode=midOf(CUR);var mm=o.fMid?CUR.midMode:'',r0=res(CUR),NO=0,no=function(){return '①②③④⑤⑥⑦⑧'[NO++]+' '};
+  ensureItems(CUR);CUR.midMode=midOf(CUR);var mm=o.fMid?CUR.midMode:'',r0=res(CUR),NO=0,no=function(){return ('①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮'[NO++]||'')+' '};
   var h0=h;
   h+='<div id="warns"></div>'
    +'<div class="card"><h3>'+no()+'근로자<span class="sp"></span><button class="btn sm red" id="case-del">이 근로자 삭제</button></h3>'+(CUR.src?'<p class="note" style="margin:0 0 8px">'+esc(CUR.src)+'</p>':'')+'<div class="grid">'
