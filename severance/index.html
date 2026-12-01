@@ -560,7 +560,22 @@ async function enter(hit){
   $('#login').hidden=true;$('#app').hidden=false;$('#who').textContent=ME.name+' 님';
   if(watchT)clearInterval(watchT);
   watchT=setInterval(async function(){try{var d=await fetchKeys();if(!(d.entries||[]).some(function(e){return e.id===ME.eid})){jpOff();lockOut('이 비밀번호는 더 이상 쓸 수 없습니다.')}}catch(e){}},RECHECK);
-  await loadList();return true;
+  await loadList();monthlyNotice();return true;
+}
+// 매월 공지: 이 프로그램의 계산 기준(공휴일 표·퇴직소득세)은 파일 안에 들어 있어 자동으로 바뀌지 않음 — 달마다 처음 열 때 한 번 알림 (이 컴퓨터 기준)
+// 기준을 다시 확인하거나 고치면 BASIS 의 날짜·범위를 함께 고칩니다.
+var BASIS={checked:'2026. 12. 1.',hol:'2019 ~ 2027년',tax:'2023. 1. 1. 이후 퇴직분'};
+function monthlyNotice(){
+  try{var n=new Date(),ym=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'),k='jinoSevNotice';if(localStorage.getItem(k)===ym)return;
+    modal('<h3>'+(n.getMonth()+1)+'월 공지 — 계산 기준 확인</h3>'
+      +'<p style="margin:0 0 8px">이 프로그램의 계산 기준은 자동으로 바뀌지 않습니다. 아래 기준이 지금 법령과 맞는지 확인하고 사용해 주세요.</p>'
+      +'<table class="t"><tbody><tr><th style="width:34%">관공서 공휴일 표</th><td>'+BASIS.hol+' (임시공휴일은 지정될 때마다 넣어야 합니다)</td></tr>'
+      +'<tr><th>퇴직소득세</th><td>'+BASIS.tax+' 기준</td></tr>'
+      +'<tr><th>마지막 확인일</th><td>'+BASIS.checked+'</td></tr></tbody></table>'
+      +'<p class="note">새 임시공휴일이 지정되었거나 세법·노동관계법이 바뀐 것을 알게 되면 관리자(김동환 010-8959-8558)에게 알려 주세요. 이 공지는 달마다 처음 열 때 한 번 나옵니다.</p>'
+      +'<div class="act"><button class="btn pri" id="nt-ok">확인했습니다</button></div>');
+    $('#nt-ok').onclick=function(){try{localStorage.setItem(k,ym)}catch(x){}closeModal()};
+  }catch(x){}
 }
 // 공용 로그인(첫 화면·다른 프로그램에서 12시간 안에 로그인함)이 있으면 비밀번호 없이 엶 — 열쇠 파일에 내 줄이 있는지 먼저 확인
 (async function(){
