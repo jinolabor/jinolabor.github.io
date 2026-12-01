@@ -10,7 +10,7 @@
 | `contract/` | 근로계약서 작성 | dhkim0629-ops/config-files `contract/` |
 | `forms/` | 스마트지노 문서작성 | dhkim0629-ops/config-files `forms/` |
 | `safety/` | 지노 중처법 이행관리 (안전보건 통합관리) | dhkim0629-ops/jino-safety |
-| `severance/` | **스마트지노 퇴직금 산정 프로그램** — 평균임금·퇴직금·퇴직소득세 산정, 엑셀·PDF. 주소록처럼 잠금 없는 화면 + 공용 로그인(자료는 팀 열쇠로 암호화해 Supabase `sev_docs`, 서버 함수 `sev_list`·`sev_get`·`sev_put`). 계산식은 파일 안 `SevCalc`(ENGINE-START~END)에만 둡니다. 페이롤 자료는 읽기만 합니다(`payroll_list`·`payroll_get`) | 없음 (새로 만듦) |
+| `severance/` | **스마트지노 퇴직금 산정 프로그램** — 평균임금·퇴직금·퇴직소득세 산정, 엑셀·PDF. 주소록처럼 잠금 없는 화면 + 공용 로그인(자료는 팀 열쇠로 암호화해 Supabase `sev_docs`, 서버 함수 `sev_list`·`sev_get`·`sev_put`). 계산식은 파일 안 `SevCalc`(ENGINE-START~END)에만 둡니다. 페이롤 자료는 읽기만 합니다(`payroll_list`·`payroll_get`). 일용직은 노임내역(노무비명세서) 엑셀을 올려 날짜별 공수로 주 15시간을 판정합니다(`parseNoim`, 엔진 `daily`) — 주민등록번호는 저장하지 않고 생년월일만 씁니다 | 없음 (새로 만듦) |
 | `leave/` | **주소록으로 합침** → `address/` 의 「연차 · 팀달력」 탭 (`address/#leave`). 여기에는 이동 화면만 둡니다. 서버 함수 `leave_*`·`event_*`·`team_names`·`leave_seen` 그대로, 주소록 안에서는 별도 `<script>` 모듈 `window.JinoLeave`(start/stop/reload/notice)로 동작. 대표·팀장(`leave_managers`)은 연차 대상 아님 | 없음 |
 | `community/` | **주소록으로 합침** → `address/` 의 「TEAM JINO 커뮤니티」 탭 (`address/#community`). 모듈은 `community/jino-comm.js`·`jino-comm.css` 두 파일에만 있고 주소록이 불러 씁니다 — 커뮤니티를 고칠 때는 이 두 파일을 고칩니다. `community/index.html` 은 이동 화면만 둡니다. 서버 함수 `comm_*`, 화면 이름 `jc-`, 탭을 처음 열 때 `JinoComm.init`. 카카오 지도 키는 주소록의 `KAKAO_JS_KEY` | 없음 (새로 만듦) |
 
