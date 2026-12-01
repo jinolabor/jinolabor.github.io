@@ -88,13 +88,18 @@ table.t thead th{font-size:12px;line-height:1.35}
 .feat .fg{display:grid;grid-template-columns:repeat(2,1fr);gap:7px 14px;margin-top:8px}
 .feat .chk{align-items:flex-start}.feat .chk input{margin-top:2px;flex:none}
 .feat small{color:var(--muted);font-size:12px;font-weight:400}
-.li .tag{font-style:normal;font-size:11px;font-weight:700;color:#8a4b00;background:#fff4e0;border:1px solid #f1c27d;border-radius:3px;padding:0 4px;margin-left:3px}
+.li .tag{display:none;font-style:normal;font-size:11px;font-weight:700;color:#8a4b00;background:#fff4e0;border:1px solid #f1c27d;border-radius:3px;padding:0 4px;margin-left:3px}
 .dsum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:12px 0 8px;padding:9px 11px;background:#f3f6fb;border:1px solid #d5dfee;border-radius:5px;font-size:13px}
 .dsum .bad{color:#b42318}
 .wk{max-height:330px;overflow:auto;border:1px solid var(--line)}
-.wk table.t{font-size:12.5px}.wk table.t th{position:sticky;top:0}
+.wk table.t{font-size:12.5px}
 .wk tr.un td{background:#fff1ef}
 .rep.apx{margin-top:14px}
+.tabs{display:flex;gap:0;margin:10px 10px 0;border:1px solid #b7c3d4;border-radius:6px;overflow:hidden}
+.tab{flex:1;border:0;background:#f3f5f8;padding:8px 6px;font-weight:700;color:var(--sub);cursor:pointer}
+.tab+.tab{border-left:1px solid #b7c3d4}
+.tab span{font-weight:600;color:var(--muted);font-size:12px}
+.tab.on{background:var(--primary);color:#fff}.tab.on span{color:#cfdcf0}
 details.help{margin-top:10px;font-size:13px;color:var(--sub)}
 details.help summary{cursor:pointer;font-weight:700;color:var(--primary)}
 details.help table{margin-top:8px}
@@ -198,7 +203,8 @@ details.help td:first-child{white-space:nowrap;font-weight:600;background:#f7f8f
       <h2>회사<span class="sp"></span><button class="btn sm" id="co-new">+ 회사</button></h2>
       <div class="list" id="co-list"></div>
       <div id="case-box" hidden>
-        <h2>근로자<span class="sp"></span><button class="btn sm" id="case-new">+ 근로자</button></h2>
+        <div class="tabs" id="tabs" role="tablist"></div>
+        <h2><span id="list-h">근로자</span><span class="sp"></span><button class="btn sm" id="case-new">+ 근로자</button></h2>
         <div class="list" id="case-list"></div>
       </div>
       <div class="sidefoot" id="side-foot" hidden>
@@ -216,8 +222,8 @@ details.help td:first-child{white-space:nowrap;font-weight:600;background:#f7f8f
         <button class="btn grn sm" id="x-one">엑셀 (이 사람)</button>
         <button class="btn sm" id="p-one">PDF·인쇄 (이 사람)</button>
         <span class="sp"></span>
-        <button class="btn grn sm" id="x-all">엑셀 (회사 전체)</button>
-        <button class="btn sm" id="p-all">PDF·인쇄 (전체)</button>
+        <button class="btn grn sm" id="x-all">엑셀 (상용직 전체)</button>
+        <button class="btn sm" id="p-all">PDF·인쇄 (상용직 전체)</button>
       </div>
       <div id="rep"></div>
     </section>
@@ -289,12 +295,27 @@ var SevCalc=(function(){
   // 한 사람 산정. c: 근로자 자료, o: 회사 설정 {rAvg, rSev, ordMode, prio}
   // ordMode: auto = 평균임금이 통상임금보다 적으면 통상임금(근로기준법 제2조 제2항), avg = 평균임금만, ord = 통상임금만. 근로자별 설정이 회사 설정보다 먼저
   // midMode: valid = 유효한 중간정산(기준일 다음 날부터 산정, 중간정산금은 빼지 않음), void = 전체 기간으로 산정하고 중간정산금을 뺌
+  // 관공서의 공휴일(일요일 제외, 대체·임시공휴일·선거일 포함). 2026년부터 노동절(5/1)·제헌절(7/17)이 공휴일. 해마다 새 해를 덧붙임
+  var HOL={},HOL_Y={};
+  (function(){var T={
+    2019:'01-01:신정,02-04:설날 연휴,02-05:설날,02-06:설날 연휴,03-01:삼일절,05-05:어린이날,05-06:대체공휴일(어린이날),05-12:부처님오신날,06-06:현충일,08-15:광복절,09-12:추석 연휴,09-13:추석,09-14:추석 연휴,10-03:개천절,10-09:한글날,12-25:성탄절',
+    2020:'01-01:신정,01-24:설날 연휴,01-25:설날,01-26:설날 연휴,01-27:대체공휴일(설날),03-01:삼일절,04-15:국회의원선거일,04-30:부처님오신날,05-05:어린이날,06-06:현충일,08-15:광복절,08-17:임시공휴일,09-30:추석 연휴,10-01:추석,10-02:추석 연휴,10-03:개천절,10-09:한글날,12-25:성탄절',
+    2021:'01-01:신정,02-11:설날 연휴,02-12:설날,02-13:설날 연휴,03-01:삼일절,05-05:어린이날,05-19:부처님오신날,06-06:현충일,08-15:광복절,08-16:대체공휴일(광복절),09-20:추석 연휴,09-21:추석,09-22:추석 연휴,10-03:개천절,10-04:대체공휴일(개천절),10-09:한글날,10-11:대체공휴일(한글날),12-25:성탄절',
+    2022:'01-01:신정,01-31:설날 연휴,02-01:설날,02-02:설날 연휴,03-01:삼일절,03-09:대통령선거일,05-05:어린이날,05-08:부처님오신날,06-01:지방선거일,06-06:현충일,08-15:광복절,09-09:추석 연휴,09-10:추석,09-11:추석 연휴,09-12:대체공휴일(추석),10-03:개천절,10-09:한글날,10-10:대체공휴일(한글날),12-25:성탄절',
+    2023:'01-01:신정,01-21:설날 연휴,01-22:설날,01-23:설날 연휴,01-24:대체공휴일(설날),03-01:삼일절,05-05:어린이날,05-27:부처님오신날,05-29:대체공휴일(부처님오신날),06-06:현충일,08-15:광복절,09-28:추석 연휴,09-29:추석,09-30:추석 연휴,10-02:임시공휴일,10-03:개천절,10-09:한글날,12-25:성탄절',
+    2024:'01-01:신정,02-09:설날 연휴,02-10:설날,02-11:설날 연휴,02-12:대체공휴일(설날),03-01:삼일절,04-10:국회의원선거일,05-05:어린이날,05-06:대체공휴일(어린이날),05-15:부처님오신날,06-06:현충일,08-15:광복절,09-16:추석 연휴,09-17:추석,09-18:추석 연휴,10-01:임시공휴일(국군의 날),10-03:개천절,10-09:한글날,12-25:성탄절',
+    2025:'01-01:신정,01-27:임시공휴일,01-28:설날 연휴,01-29:설날,01-30:설날 연휴,03-01:삼일절,03-03:대체공휴일(삼일절),05-05:어린이날·부처님오신날,05-06:대체공휴일(부처님오신날),06-03:대통령선거일,06-06:현충일,08-15:광복절,10-03:개천절,10-05:추석 연휴,10-06:추석,10-07:추석 연휴,10-08:대체공휴일(추석),10-09:한글날,12-25:성탄절',
+    2026:'01-01:신정,02-16:설날 연휴,02-17:설날,02-18:설날 연휴,03-01:삼일절,03-02:대체공휴일(삼일절),05-01:노동절,05-05:어린이날,05-24:부처님오신날,05-25:대체공휴일(부처님오신날),06-03:지방선거일,06-06:현충일,07-17:제헌절,08-15:광복절,08-17:대체공휴일(광복절),09-24:추석 연휴,09-25:추석,09-26:추석 연휴,10-03:개천절,10-05:대체공휴일(개천절),10-09:한글날,12-25:성탄절',
+    2027:'01-01:신정,02-06:설날 연휴,02-07:설날,02-08:설날 연휴,02-09:대체공휴일(설날),03-01:삼일절,05-01:노동절,05-03:대체공휴일(노동절),05-05:어린이날,05-13:부처님오신날,06-06:현충일,07-17:제헌절,07-19:대체공휴일(제헌절),08-15:광복절,08-16:대체공휴일(광복절),09-14:추석 연휴,09-15:추석,09-16:추석 연휴,10-03:개천절,10-04:대체공휴일(개천절),10-09:한글날,10-11:대체공휴일(한글날),12-25:성탄절,12-27:대체공휴일(성탄절)'};
+    Object.keys(T).forEach(function(y){HOL_Y[y]=1;T[y].split(',').forEach(function(x){var i=x.indexOf(':');HOL[y+'-'+x.slice(0,i)]=x.slice(i+1)})})})();
+  // 날짜의 구분: hol 관공서 공휴일, lab 근로자의 날(2025년까지의 5월 1일 — 관공서 공휴일은 아니지만 유급휴일), sat, sun, wk 평일
+  function dayKind(k){var n=HOL[k];if(n)return {k:'hol',n:n};if(k.slice(5)==='05-01'&&+k.slice(0,4)<2026)return {k:'lab',n:'근로자의 날'};var w=pd(k).getUTCDay();return w===6?{k:'sat',n:'토요일'}:w===0?{k:'sun',n:'일요일'}:{k:'wk',n:'평일'}}
   // ---------- 일용직: 노임내역(노무비명세서)의 날짜별 공수로 주 15시간을 판정하고 재직일수·평균임금을 냄
   // 공수 → 시간: 1공수 이하는 공수 × h1, 1공수 초과분은 (1.5공수 시간 − 1공수 시간) ÷ 0.5 를 곱함 (기본 1공수 8시간, 1.5공수 10시간)
   function gHours(g,h1,h15){g=num(g);return g<=0?0:g<=1?g*h1:h1+(g-1)*(h15-h1)/0.5}
-  function daily(c,startOv,exP){
+  function daily(c,startOv,exP,d){d=d||{};
     var days=c.days||{},keys=Object.keys(days).filter(function(k){return num(days[k])>0&&pd(k)}).sort();
-    var h1=num(c.h1)||8,h15=num(c.h15)||10,th=num(c.th)||15,inc=c.under15==='include',full=c.partWeek==='full';
+    var h1=num(c.h1)||num(d.h1)||8,h15=num(c.h15)||num(d.h15)||10,th=num(c.th)||num(d.th)||15,inc=(c.under15||d.under15)==='include',full=(c.partWeek||d.partWeek)==='full',wb=(c.weekBase||d.weekBase)==='start'?'start':'mon';
     var first=keys[0]||'',lastWork=keys[keys.length-1]||'',S=pd(startOv)||pd(c.start)||pd(first),L=pd(c.last)||pd(lastWork);
     var mg={},months=[],mk={};keys.forEach(function(k){var m=k.slice(0,7);mg[m]=(mg[m]||0)+num(days[k]);if(!mk[m]){mk[m]={ym:m,wd:0,g:0};months.push(mk[m])}mk[m].wd++;mk[m].g+=num(days[k])});
     Object.keys(c.mpay||{}).forEach(function(m){if(!mk[m]&&/^\d{4}-\d{2}$/.test(m)){mk[m]={ym:m,wd:0,g:0};months.push(mk[m])}});
@@ -304,7 +325,13 @@ var SevCalc=(function(){
     if(!S||!L||L<S)return out;
     out.total=diffDays(S,L)+1;
     // 1주의 구분: 월요일~일요일(mon) 또는 최초 근무일부터 7일씩(start)
-    var ws=c.weekBase==='start'?S:addDays(S,-((S.getUTCDay()+6)%7));
+    out.wb=wb;
+    // 근무 현황: 근무기간의 평일·토요일·일요일·관공서 공휴일이 각각 며칠이고 그중 며칠 일했는지
+    var att={wk:{t:0,w:0,g:0},sat:{t:0,w:0,g:0},sun:{t:0,w:0,g:0},hol:{t:0,w:0,g:0},lab:{t:0,w:0,g:0},list:[],noTable:[]},ny={};
+    for(var dd=S;dd<=L;dd=addDays(dd,1)){var kk=fd(dd),K=dayKind(kk),vv=num(days[kk]),A=att[K.k];A.t++;if(vv>0){A.w++;A.g+=vv;if(K.k==='hol'||K.k==='lab')att.list.push({d:kk,n:K.n,g:vv,k:K.k})}
+      var yy=kk.slice(0,4);if(!HOL_Y[yy]&&!ny[yy]){ny[yy]=1;att.noTable.push(yy)}}
+    ['wk','sat','sun','hol','lab'].forEach(function(x){att[x].g=Math.round(att[x].g*100)/100});out.att=att;
+    var ws=wb==='start'?S:addDays(S,-((S.getUTCDay()+6)%7));
     for(;ws<=L;ws=addDays(ws,7)){
       var we=addDays(ws,6),a=ws<S?S:ws,b=we>L?L:we,real=diffDays(a,b)+1,n=full?7:real,g=0,wd=0,hr=0;
       for(var d=a;d<=b;d=addDays(d,1)){var v=num(days[fd(d)]);if(v>0){g+=v;wd++;hr+=gHours(v,h1,h15)}}
@@ -322,7 +349,7 @@ var SevCalc=(function(){
   }
   function calc(c,o){
     o=o||{};var isD=c.kind==='daily',fEx0=o.fEx!==false,fMid0=o.fMid!==false;
-    var mm0=fMid0?(c.midMode||(num(c.mid)?'void':'')):'',mD0=pd(c.midDate),D=isD?daily(c,(mm0==='valid'&&mD0)?fd(addDays(mD0,1)):'',fEx0?c.exP:[]):null,lastStr=isD?D.last:(c.last||'');
+    var mm0=fMid0?(c.midMode||(num(c.mid)?'void':'')):'',mD0=pd(c.midDate),D=isD?daily(c,(mm0==='valid'&&mD0)?fd(addDays(mD0,1)):'',fEx0?c.exP:[],o.d):null,lastStr=isD?D.last:(c.last||'');
     var w=[],its=isD?[{k:'base',n:'노임'}]:itemsOf(c),rows=(isD?D.rows:(c.rows||[])).map(function(r){var t=0,v={};its.forEach(function(it){v[it.k]=num(r[it.k]);t+=v[it.k]});return {from:r.from,to:r.to,days:num(r.days),ex:num(r.ex),v:v,total:t}});
     var items=its.map(function(it){var x=0;rows.forEach(function(r){x+=r.v[it.k]});return {k:it.k,n:it.n,sum:x}});
     var wages=0,days=0;rows.forEach(function(r){wages+=r.total;days+=r.days});
@@ -406,7 +433,7 @@ var SevCalc=(function(){
     if(L){var E=addDays(L,1);for(var i=0;i<12;i++){var d=subMonths(new Date(Date.UTC(E.getUTCFullYear(),E.getUTCMonth(),1)),i+(E.getUTCDate()===1?1:0));var pm=payMonth(co,emp,fd(d).slice(0,7));if(pm)bonus+=num(pm.bonus)}}
     return {rows:rows,bonus:bonus};
   }
-  return {num:num,pd:pd,fd:fd,periods:periods,ymd:ymd,DEF_ITEMS:DEF_ITEMS,itemsOf:itemsOf,win:win,daily:daily,gHours:gHours,calc:calc,tax:tax,taxYears:taxYears,fromPayroll:fromPayroll,payMonth:payMonth};
+  return {num:num,pd:pd,fd:fd,periods:periods,ymd:ymd,DEF_ITEMS:DEF_ITEMS,itemsOf:itemsOf,win:win,daily:daily,gHours:gHours,dayKind:dayKind,HOL:HOL,calc:calc,tax:tax,taxYears:taxYears,fromPayroll:fromPayroll,payMonth:payMonth};
 })();
 /*ENGINE-END*/
 if(typeof module!=='undefined')module.exports=SevCalc;
@@ -507,7 +534,7 @@ async function loadList(){
 async function openCo(key){
   await flush();
   try{var r=(await rpc('sev_get',{p_key:key}))[0];if(!r||r.deleted){toast('삭제된 회사입니다.');return loadList()}
-    var d=await dec(r.iv,r.data);CO={key:key,rev:r.rev,name:d.name||'',opts:d.opts||{rAvg:'r2',rSev:'ceil'},cases:d.cases||[]};CUR=CO.cases[0]||null;
+    var d=await dec(r.iv,r.data);CO={key:key,rev:r.rev,name:d.name||'',opts:d.opts||{rAvg:'r2',rSev:'ceil'},cases:d.cases||[]};TAB=CO.cases.length&&CO.cases.every(isDaily)?'daily':'reg';CUR=tabCases()[0]||null;
   }catch(e){toast('열지 못했습니다: '+e.message);return}
   renderSide();renderMid();
 }
@@ -540,16 +567,27 @@ function syncRows(c,force){
 var res=function(c){return C.calc(c,CO.opts)};
 
 /* ---------- 왼쪽 목록 ---------- */
-function renderSide(){renderLists();$('#case-box').hidden=!CO;$('#side-foot').hidden=!CO;$('#right').hidden=!(CO&&CUR)}
+// 회사 안에서 상용직과 일용직을 탭으로 나눔 (TAB). 목록·단추·회사 전체 내보내기가 탭을 따름
+var TAB='reg',isDaily=function(c){return c.kind==='daily'},tabCases=function(t){t=t||TAB;return CO?CO.cases.filter(function(c){return isDaily(c)===(t==='daily')}):[]},TAB_N={reg:'상용직',daily:'일용직'};
+function renderSide(){
+  if(CUR)TAB=isDaily(CUR)?'daily':'reg';
+  renderLists();$('#case-box').hidden=!CO;$('#side-foot').hidden=!CO;$('#right').hidden=!(CO&&CUR);
+  var d=TAB==='daily';$('#case-new').hidden=d;$('#imp-pay').hidden=d;$('#imp-xls').hidden=d;$('#tpl-xls').hidden=d;$('#imp-daily').hidden=!d;
+  $('#list-h').textContent=TAB_N[TAB]+' 근로자';$('#x-all').textContent='엑셀 ('+TAB_N[TAB]+' 전체)';$('#p-all').textContent='PDF·인쇄 ('+TAB_N[TAB]+' 전체)';
+}
 function renderLists(){
   $('#co-list').innerHTML=COS.length?COS.map(function(c){return '<button class="li'+(CO&&CO.key===c.key?' on':'')+'" data-co="'+c.key+'"><span class="n">'+esc(c.name)+'</span><span class="c">'+c.n+'명</span></button>'}).join(''):'<div class="empty">저장된 회사가 없습니다.<br>[+ 회사]로 시작하세요.</div>';
-  if(CO)$('#case-list').innerHTML=CO.cases.length?CO.cases.map(function(c){var r=res(c);return '<button class="li'+(CUR&&CUR.id===c.id?' on':'')+'" data-case="'+c.id+'"><span class="n">'+esc(c.name||'(이름 없음)')+(c.kind==='daily'?' <i class="tag">일용</i>':'')+'</span><span class="c">'+(r.sev?won(r.sev):'')+'</span></button>'}).join(''):'<div class="empty">근로자가 없습니다.</div>';
+  if(!CO)return;
+  $('#tabs').innerHTML=['reg','daily'].map(function(t){return '<button type="button" role="tab" aria-selected="'+(TAB===t)+'" class="tab'+(TAB===t?' on':'')+'" data-tab="'+t+'">'+TAB_N[t]+' <span>'+tabCases(t).length+'</span></button>'}).join('');
+  var L=tabCases();
+  $('#case-list').innerHTML=L.length?L.map(function(c){var r=res(c);return '<button class="li'+(CUR&&CUR.id===c.id?' on':'')+'" data-case="'+c.id+'"><span class="n">'+esc(c.name||'(이름 없음)')+'</span><span class="c">'+(r.sev?won(r.sev):'')+'</span></button>'}).join(''):'<div class="empty">'+(TAB==='daily'?'일용근로자가 없습니다.<br>아래 [일용직 노임내역 올리기]로 넣으세요.':'상용직 근로자가 없습니다.')+'</div>';
 }
+$('#tabs').onclick=function(e){var b=e.target.closest('[data-tab]');if(!b||b.dataset.tab===TAB)return;TAB=b.dataset.tab;CUR=tabCases()[0]||null;renderSide();renderMid()};
 $('#co-list').onclick=function(e){var b=e.target.closest('[data-co]');if(b)openCo(b.dataset.co)};
 $('#case-list').onclick=function(e){var b=e.target.closest('[data-case]');if(!b)return;CUR=CO.cases.find(function(c){return c.id===b.dataset.case});renderSide();renderMid()};
 $('#co-new').onclick=async function(){
   var name=(prompt('회사 이름')||'').trim();if(!name)return;await flush();
-  CO={key:uid('sv'),rev:0,name:name,opts:{rAvg:'f0',rSev:'r10',ordMode:'auto',prio:false,tax:true,fMid:false,fEx:false,fInt:false},cases:[]};CUR=null;dirty=true;await flush();renderSide();renderMid();
+  CO={key:uid('sv'),rev:0,name:name,opts:{rAvg:'f0',rSev:'r10',ordMode:'auto',prio:false,tax:true,fMid:false,fEx:false,fInt:false},cases:[]};CUR=null;TAB='reg';dirty=true;await flush();renderSide();renderMid();
 };
 $('#case-new').onclick=function(){var c=newCase();CO.cases.push(c);CUR=c;touch();renderSide();renderMid();var i=$('[data-f="name"]');if(i)i.focus()};
 
@@ -559,7 +597,8 @@ function fld(label,key,o){o=o||{};var v=CUR[key];
 var AVG_OPT=[['f0','원 미만 버림'],['w','원 단위 반올림'],['r2','소수 둘째 자리까지 (반올림)'],['f2','소수 둘째 자리까지 (버림)']],SEV_OPT=[['r10','10원 단위 반올림'],['ceil','원 미만 올림'],['round','원 미만 반올림'],['floor','원 미만 버림']];
 var ORD_OPT=[['auto','평균임금이 적으면 통상임금 적용 (법정 기준)'],['avg','평균임금으로만 산정'],['ord','통상임금으로만 산정']],ORD_TXT={auto:'평균임금과 통상임금 중 많은 금액',avg:'평균임금 적용 (선택)',ord:'통상임금 적용 (선택)'};
 function opts(list,v){return list.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+x[1]+'</option>'}).join('')}
-function coOpts(){var o=CO.opts=CO.opts||{};o.rAvg=o.rAvg||'r2';o.rSev=o.rSev||'ceil';o.ordMode=o.ordMode||'auto';o.prio=!!o.prio;o.tax=o.tax!==false;o.fMid=!!o.fMid;o.fEx=!!o.fEx;o.fInt=!!o.fInt;return o}
+var WB_OPT=[['mon','월요일 ~ 일요일'],['start','최초 근무일부터 7일씩']],U15_OPT=[['exclude','재직일수에서 뺌'],['include','재직일수에 넣음']],PW_OPT=[['clip','재직한 날만 셈'],['full','7일로 셈']],FOLLOW=[['','회사 설정을 따름']];
+function coOpts(){var o=CO.opts=CO.opts||{};o.rAvg=o.rAvg||'r2';o.rSev=o.rSev||'ceil';o.ordMode=o.ordMode||'auto';o.prio=!!o.prio;o.tax=o.tax!==false;o.fMid=!!o.fMid;o.fEx=!!o.fEx;o.fInt=!!o.fInt;o.d=o.d||{};return o}
 var EX_OPT=['수습 기간 (3개월 이내)','사용자 귀책 휴업','출산전후휴가·유산사산휴가','업무상 부상·질병 요양','육아휴직','쟁의행위 기간','병역·예비군·민방위 (임금 미지급)','업무 외 부상·질병 등 승인받은 휴업','기타'];
 var MID_OPT=[['','중간정산 없음'],['valid','유효한 중간정산 — 기준일 다음 날부터 산정 (중간정산금은 빼지 않음)'],['void','전체 기간으로 산정하고 중간정산금을 뺌']];
 function midOf(c){return c.midMode||(num(c.mid)?'void':'')}
@@ -583,8 +622,11 @@ function renderMid(){
     +'<div class="feat"><b>쓸 기능 고르기</b> <span>켠 기능만 입력 칸과 산정내역에 나옵니다</span><div class="fg">'
     +[['fMid','중간정산','기산일 자동, 중간정산금 공제 방식, 세액 합산 정산'],['fEx','평균임금 제외기간','수습·휴업·육아휴직 등의 일수를 자동으로 뺌'],['fInt','지연이자','퇴직 후 14일이 지난 뒤 연 20%'],['prio','최우선변제분','최종 3년분 표시'],['tax','퇴직소득세 표','끄면 차인지급액까지만 나옴']].map(function(x){return '<label class="chk"><input type="checkbox" data-feat="'+x[0]+'"'+(o[x[0]]?' checked':'')+'> <span><b>'+x[1]+'</b> <small>'+x[2]+'</small></span></label>'}).join('')
     +'</div></div>'
+    +(TAB==='daily'?'<div class="feat"><b>일용직 판정 기준</b> <span>이 회사 일용근로자의 기본값 — 사람별로 따로 바꿀 수 있습니다</span><div class="grid" style="margin-top:8px">'
+      +[['h1','1공수의 시간','8'],['h15','1.5공수의 시간','10'],['th','1주 기준 시간','15']].map(function(x){return '<label class="f">'+x[1]+'<input type="text" inputmode="numeric" class="num" data-d="'+x[0]+'" value="'+(num(o.d[x[0]])||'')+'" placeholder="'+x[2]+'"></label>'}).join('')+'</div>'
+      +'<div class="grid" style="margin-top:10px"><label class="f">1주의 구분<select data-d="weekBase">'+opts(WB_OPT,o.d.weekBase||'mon')+'</select></label><label class="f">기준 시간 미만인 주<select data-d="under15">'+opts(U15_OPT,o.d.under15||'exclude')+'</select></label><label class="f">첫 주 · 마지막 주<select data-d="partWeek">'+opts(PW_OPT,o.d.partWeek||'clip')+'</select></label></div></div>':'')
     +'<p class="note">통상임금 비교는 근로자별 「통상임금」 칸에 월 통상임금을 넣어야 이루어집니다. 근로자마다 다르게 하려면 그 칸에서 따로 고를 수 있습니다.</p></div>';
-  if(!CUR){m.innerHTML=h+'<div class="welcome" style="margin-top:30px"><p><b>[+ 근로자]</b>로 한 명씩 넣거나, 아래 <b>페이롤에서 불러오기</b>·<b>명단 엑셀 올리기</b>로 여러 명을 한꺼번에 넣으세요.</p></div>';bindCo();$('#right').hidden=true;return}
+  if(!CUR){m.innerHTML=h+'<div class="welcome" style="margin-top:30px"><p>'+(TAB==='daily'?'왼쪽 아래 <b>일용직 노임내역 올리기</b>로 노무비명세서(노임내역) 엑셀을 올리면 일용근로자가 들어옵니다. 여러 달 파일을 한꺼번에 올릴 수 있습니다.':'<b>[+ 근로자]</b>로 한 명씩 넣거나, 아래 <b>페이롤에서 불러오기</b>·<b>명단 엑셀 올리기</b>로 여러 명을 한꺼번에 넣으세요.')+'</p></div>';bindCo();$('#right').hidden=true;return}
   ensureItems(CUR);CUR.midMode=midOf(CUR);var mm=o.fMid?CUR.midMode:'',r0=res(CUR),NO=0,no=function(){return '①②③④⑤⑥⑦⑧'[NO++]+' '};
   var h0=h;
   h+='<div id="warns"></div>'
@@ -625,11 +667,12 @@ function renderMid(){
      :'<p class="note" style="margin:0">회사 설정에서 <b>퇴직소득세 표 넣기</b>가 꺼져 있어 세금은 계산해 넣지 않습니다. 산정내역은 차인지급액까지만 나옵니다.</p>')
    +'<label class="f" style="margin-top:10px">메모 <span class="h">산정내역 아래에 인쇄됩니다</span><textarea data-f="memo">'+esc(CUR.memo||'')+'</textarea></label></div>';
   m.innerHTML=h;bindCo();renderRows();renderEx();refresh();
-  $('#case-del').onclick=function(){if(!confirm((CUR.name||'이 근로자')+'의 산정 내역을 삭제할까요?'))return;CO.cases=CO.cases.filter(function(c){return c!==CUR});CUR=CO.cases[0]||null;touch();renderSide();renderMid()};
+  $('#case-del').onclick=function(){if(!confirm((CUR.name||'이 근로자')+'의 산정 내역을 삭제할까요?'))return;CO.cases=CO.cases.filter(function(c){return c!==CUR});CUR=tabCases()[0]||null;touch();renderSide();renderMid()};
 }
 function bindCo(){
   var set=function(id,k,chk){$(id).onchange=function(){CO.opts[k]=chk?this.checked:this.value;touch();refresh();renderLists()}};
-  set('#o-avg','rAvg');set('#o-sev','rSev');set('#o-ord','ordMode');$$('[data-feat]').forEach(function(el){el.onchange=function(){var k=this.dataset.feat;CO.opts[k]=this.checked;if(k==='fEx')CO.cases.forEach(function(c){syncRows(c,true)});touch();renderMid();renderLists()}});
+  set('#o-avg','rAvg');set('#o-sev','rSev');set('#o-ord','ordMode');$$('[data-d]').forEach(function(el){el.onchange=function(){var k=this.dataset.d;CO.opts.d[k]=this.tagName==='SELECT'?this.value:num(this.value);touch();refresh();renderLists()}});
+  $$('[data-feat]').forEach(function(el){el.onchange=function(){var k=this.dataset.feat;CO.opts[k]=this.checked;if(k==='fEx')CO.cases.forEach(function(c){syncRows(c,true)});touch();renderMid();renderLists()}});
   $('#co-name').onchange=function(){var v=this.value.trim();if(!v){this.value=CO.name;return}CO.name=v;touch();renderLists();refresh()};
   $('#co-del').onclick=async function(){
     if(!confirm('「'+CO.name+'」 회사와 근로자 '+CO.cases.length+'명의 산정 내역을 삭제할까요?'))return;
@@ -761,7 +804,7 @@ function doPrint(list){
   setTimeout(function(){window.print();document.title=old},60);
 }
 $('#p-one').onclick=function(){doPrint([CUR])};
-$('#p-all').onclick=function(){doPrint(CO.cases)};
+$('#p-all').onclick=function(){doPrint(tabCases())};
 
 /* ---------- 엑셀 ---------- */
 function loadExcelJS(){
@@ -871,16 +914,18 @@ function sheetDaily(wb,c,r,name){
   W.columns=[{width:6},{width:13},{width:13},{width:8},{width:10},{width:9},{width:11},{width:13}];
   W.mergeCells('A1:H1');cellW(W,'A1','주별 근로시간 및 '+D.th+'시간 판정',{sz:15,b:true,border:false});W.getRow(1).height=30;
   W.mergeCells('A2:H2');cellW(W,'A2','사업장 '+CO.name+' · 성명 '+(c.name||'')+' · 근무기간 '+D.start+' ~ '+D.last,{border:false,h:'left'});
-  W.mergeCells('A3:H3');cellW(W,'A3','1공수 '+D.h1+'시간 · 1.5공수 '+D.h15+'시간 · 1주 = '+(c.weekBase==='start'?'최초 근무일부터 7일씩':'월요일 ~ 일요일')+' · 기준 '+D.th+'시간 · 미만인 주는 재직일수'+(D.inc?'에 넣음':'에서 뺌'),{border:false,h:'left',sz:9});
+  W.mergeCells('A3:H3');cellW(W,'A3','1공수 '+D.h1+'시간 · 1.5공수 '+D.h15+'시간 · 1주 = '+(D.wb==='start'?'최초 근무일부터 7일씩':'월요일 ~ 일요일')+' · 기준 '+D.th+'시간 · 미만인 주는 재직일수'+(D.inc?'에 넣음':'에서 뺌'),{border:false,h:'left',sz:9});
   ['전체 주','이상 주','미만 주','이상 일수','미만 일수','총 공수','총 시간','재직일수'].forEach(function(t,i){cellW(W,'ABCDEFGH'[i]+'5',t,{b:true,fill:HEAD})});
   [D.weeks.length,D.okW,D.underW,D.cover,D.underDays,D.g,D.hrs,r.svcDays].forEach(function(v,i){cellW(W,'ABCDEFGH'[i]+'6',v,{fmt:'#,##0.##',b:i===7})});
   ['No','주 시작','주 종료','일수','근무일수','공수','환산시간','판정'].forEach(function(t,i){cellW(W,'ABCDEFGH'[i]+'8',t,{b:true,fill:HEAD})});
   var UN={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFF1EF'}};
   D.weeks.forEach(function(w,i){var n=i+9,f=w.ok?null:UN;[i+1,xdate(w.a),xdate(w.b),w.days,w.wd,w.g,w.hrs,w.ok?D.th+'시간 이상':D.th+'시간 미만'].forEach(function(v,k){cellW(W,'ABCDEFGH'[k]+n,v,{fmt:k===1||k===2?'yyyy-mm-dd':'#,##0.##',fill:f,b:k===7&&!w.ok})})});
-  var G=wb.addWorksheet(nm('일별근무'),{views:[{state:'frozen',ySplit:1}]});G.columns=[{width:13},{width:7},{width:8},{width:10}];
-  ['날짜','요일','공수','환산시간'].forEach(function(t,i){cellW(G,'ABCD'[i]+'1',t,{b:true,fill:HEAD})});
+  var G=wb.addWorksheet(nm('일별근무'),{views:[{state:'frozen',ySplit:1}]});G.columns=[{width:13},{width:7},{width:8},{width:10},{width:24},{width:3},{width:20},{width:11},{width:11},{width:9}];
+  ['날짜','요일','공수','환산시간','구분'].forEach(function(t,i){cellW(G,'ABCDE'[i]+'1',t,{b:true,fill:HEAD})});
   var S=C.pd(D.start),E=C.pd(D.last),n=2;
-  if(S&&E)for(var d=S;d<=E;d=new Date(d.getTime()+864e5),n++){var k=C.fd(d),v=num((c.days||{})[k]);cellW(G,'A'+n,d,{fmt:'yyyy-mm-dd'});cellW(G,'B'+n,WD[d.getUTCDay()]);cellW(G,'C'+n,v||'',{fmt:'0.##'});cellW(G,'D'+n,v?C.gHours(v,D.h1,D.h15):'',{fmt:'0.##'})}
+  if(S&&E)for(var d=S;d<=E;d=new Date(d.getTime()+864e5),n++){var k=C.fd(d),v=num((c.days||{})[k]),K=C.dayKind(k),f=K.k==='hol'||K.k==='lab'?UN:null;cellW(G,'A'+n,d,{fmt:'yyyy-mm-dd',fill:f});cellW(G,'B'+n,WD[d.getUTCDay()],{fill:f});cellW(G,'C'+n,v||'',{fmt:'0.##',fill:f});cellW(G,'D'+n,v?C.gHours(v,D.h1,D.h15):'',{fmt:'0.##',fill:f});cellW(G,'E'+n,K.n,{fill:f,h:'left'})}
+  if(D.att){var A=D.att;['구분','전체 일수','근무한 날','공수'].forEach(function(t,i){cellW(G,'GHIJ'[i]+'1',t,{b:true,fill:HEAD})});
+    [['평일 (월~금)',A.wk],['토요일',A.sat],['일요일',A.sun],['관공서 공휴일',A.hol]].concat(A.lab.t?[['근로자의 날 (5. 1.)',A.lab]]:[]).forEach(function(x,i){cellW(G,'G'+(i+2),x[0],{h:'left'});cellW(G,'H'+(i+2),x[1].t,{fmt:'#,##0'});cellW(G,'I'+(i+2),x[1].w,{fmt:'#,##0'});cellW(G,'J'+(i+2),x[1].g,{fmt:'0.##'})})}
 }
 function sheetNames(list){var used={};return list.map(function(c,i){var b=(c.name||'근로자'+(i+1)).replace(/[\\/?*\[\]:]/g,'').slice(0,25)||'근로자'+(i+1),nm=b,k=2;while(used[nm]||nm==='요약')nm=b+'('+(k++)+')';used[nm]=1;return nm})}
 async function exportXlsx(list,fname){
@@ -910,7 +955,7 @@ async function exportXlsx(list,fname){
   }catch(e){toast(e.message||'엑셀을 만들지 못했습니다.')}
 }
 $('#x-one').onclick=function(){exportXlsx([CUR],CO.name+'_퇴직금 산정내역_'+(CUR.name||'근로자')+'.xlsx')};
-$('#x-all').onclick=function(){exportXlsx(CO.cases,CO.name+'_퇴직금 산정내역.xlsx')};
+$('#x-all').onclick=function(){exportXlsx(tabCases(),CO.name+'_퇴직금 산정내역_'+TAB_N[TAB]+'.xlsx')};
 
 /* ---------- 명단 엑셀 (양식 받기 · 올리기) ---------- */
 var TPL=['성명','생년월일','주소','입사일','퇴직금 기산일','마지막 근무일','임금①','임금②','임금③','임금④','1년간 상여금','연차수당','월 통상임금','퇴직연금','중간정산금','기지급퇴직금'];
@@ -1057,7 +1102,7 @@ $('#file-d').onchange=async function(){
           Object.keys(P.day).forEach(function(d){if(+d<=dim){var key=e.ym+'-'+('0'+d).slice(-2);M.days[key]=Math.max(M.days[key]||0,P.day[d])}});
           if(P.rate)M.rate=P.rate;M.pay+=P.pay||Math.round(P.g*P.rate)})});
       Object.keys(pool).forEach(function(k){var p=seen[k],c=CO.cases.find(function(x){return x.kind==='daily'&&x.name===p.name&&(x.birth||'')===(p.birth||'')});
-        if(!c){c=newCase({kind:'daily',name:p.name,birth:p.birth,job:p.job,days:{},mpay:{},rates:{},h1:0,h15:0,th:0,weekBase:'mon',under15:'exclude',partWeek:'clip',dayRate:0,src:'노임내역에서 가져온 일용근로자'});CO.cases.push(c)}
+        if(!c){c=newCase({kind:'daily',name:p.name,birth:p.birth,job:p.job,days:{},mpay:{},rates:{},h1:0,h15:0,th:0,weekBase:'',under15:'',partWeek:'',dayRate:0,src:'노임내역에서 가져온 일용근로자'});CO.cases.push(c)}
         Object.keys(pool[k]).forEach(function(m){var M=pool[k][m];Object.keys(c.days).forEach(function(d){if(d.slice(0,7)===m)delete c.days[d]});
           Object.keys(M.days).forEach(function(d){c.days[d]=M.days[d]});c.mpay[m]=M.pay;c.rates[m]=M.rate});
         CUR=c});
@@ -1075,11 +1120,12 @@ function dailyCards(o,no,r){
    +'</div><div style="margin-top:10px">'+fld('주소','addr',{h:'산정내역에 인쇄 (비워도 됨)'})+'</div></div>'
    +'<div class="card"><h3>'+no()+'근무 자료 <small>올린 노임내역 (달별)</small><span class="sp"></span><button type="button" class="btn sm" id="d-up">노임내역 더 올리기</button></h3><div id="dmonths"></div>'
    +'<p class="note">빠진 달이 있으면 그 달은 근무하지 않은 것으로 계산됩니다. 재직한 모든 달의 노임내역을 올려 주세요. 노무비명세서 양식에 따라 읽지 못하는 것이 있으니, 읽히지 않으면 관리자(김동환 010-8959-8558)에게 문의하세요.</p></div>'
-   +'<div class="card"><h3>'+no()+'1주 15시간 판정 <small>근로자퇴직급여 보장법 제4조</small></h3><div class="grid">'
-   +fld('1공수의 시간','h1',{num:1,ph:'8'})+fld('1.5공수의 시간','h15',{num:1,ph:'10'})+fld('1주 기준 시간','th',{num:1,ph:'15'})+'</div>'
-   +'<div class="grid two" style="margin-top:10px"><label class="f">1주의 구분<select data-f="weekBase">'+opts([['mon','월요일 ~ 일요일'],['start','최초 근무일부터 7일씩']],CUR.weekBase||'mon')+'</select></label>'
-   +'<label class="f">기준 시간 미만인 주<select data-f="under15">'+opts([['exclude','재직일수에서 뺌'],['include','재직일수에 넣음']],CUR.under15||'exclude')+'</select></label></div>'
-   +'<div style="margin-top:10px"><label class="f">첫 주 · 마지막 주의 일수<select data-f="partWeek">'+opts([['clip','재직한 날만 셈 (예: 수요일에 시작했으면 5일)'],['full','7일로 셈 (주 단위로 계산)']],CUR.partWeek||'clip')+'</select></label></div>'
+   +'<div class="card"><h3>'+no()+'근무 현황 <small>평일 · 토요일 · 일요일 · 관공서 공휴일</small></h3><div id="datt"></div></div>'
+   +'<div class="card"><h3>'+no()+'1주 15시간 판정 <small>비워 두면 회사 설정의 일용직 판정 기준을 따릅니다</small></h3><div class="grid">'
+   +fld('1공수의 시간','h1',{num:1,ph:'회사 설정 '+D.h1})+fld('1.5공수의 시간','h15',{num:1,ph:'회사 설정 '+D.h15})+fld('1주 기준 시간','th',{num:1,ph:'회사 설정 '+D.th})+'</div>'
+   +'<div class="grid" style="margin-top:10px"><label class="f">1주의 구분<select data-f="weekBase">'+opts(FOLLOW.concat(WB_OPT),CUR.weekBase||'')+'</select></label>'
+   +'<label class="f">기준 시간 미만인 주<select data-f="under15">'+opts(FOLLOW.concat(U15_OPT),CUR.under15||'')+'</select></label>'
+   +'<label class="f">첫 주 · 마지막 주<select data-f="partWeek">'+opts(FOLLOW.concat(PW_OPT),CUR.partWeek||'')+'</select></label></div>'
    +'<div id="dsum"></div><div id="weeks"></div>'
    +'<p class="note">노임내역의 1은 1공수이며 1공수 초과분은 연장근로로 보아 (1.5공수 시간 − 1공수 시간) ÷ 0.5 로 환산합니다. 법은 소정근로시간을 기준으로 하므로, 실제 근무한 공수로 본 이 판정은 고용노동부 해석과 다를 수 있습니다.</p></div>'
    +'<div class="card"><h3>'+no()+'평균임금 산정기간 임금 <small>노임내역에서 자동 계산</small></h3><div id="drows"></div>'
@@ -1094,6 +1140,7 @@ function refreshDaily(r){
   if((e=$('#dmonths')))e.innerHTML=D.months.length?'<table class="t"><thead><tr><th>달</th><th>근무일수</th><th>공수</th><th>일당</th><th>노임총액</th><th style="width:44px"></th></tr></thead><tbody>'
     +D.months.map(function(m){return '<tr><td class="c">'+m.ym.replace('-','. ')+'.</td><td class="r">'+m.wd+'일</td><td class="r">'+won(m.g,m.g%1?1:0)+'</td><td class="r">'+won(m.rate)+'</td><td class="r">'+won(m.pay)+'</td><td class="c"><button type="button" class="x" data-mdel="'+m.ym+'" title="이 달 삭제" aria-label="'+m.ym+' 삭제" style="border:0;background:none;color:#9a2a1f;font-size:17px;cursor:pointer">×</button></td></tr>'}).join('')
     +'</tbody></table>':'<div class="empty" style="padding:4px 0">올린 노임내역이 없습니다.</div>';
+  if((e=$('#datt')))e.innerHTML=D.att?attHtml(D,'t'):'<div class="empty" style="padding:4px 0">노임내역을 올리면 나옵니다.</div>';
   if((e=$('#dsum')))e.innerHTML=D.weeks.length?'<div class="dsum"><span>근무기간 <b>'+kd(D.start)+' ~ '+kd(D.last)+'</b> ('+won(D.total)+'일)</span><span>전체 <b>'+D.weeks.length+'주</b></span><span>'+D.th+'시간 이상 <b>'+D.okW+'주</b> ('+won(D.cover)+'일)</span><span class="bad">미만 <b>'+D.underW+'주</b> ('+won(D.underDays)+'일)</span><span>총 <b>'+won(D.g,D.g%1?1:0)+'공수</b> · '+won(D.hrs,D.hrs%1?1:0)+'시간</span><span>재직일수 <b>'+won(r.svcDays)+'일</b></span></div>':'';
   if((e=$('#weeks')))e.innerHTML=D.weeks.length?'<div class="wk"><table class="t"><thead><tr><th>No</th><th>1주</th><th>근무일수</th><th>공수</th><th>환산시간</th><th>판정</th></tr></thead><tbody>'
     +D.weeks.map(function(w,i){return '<tr'+(w.ok?'':' class="un"')+'><td class="c">'+(i+1)+'</td><td class="c">'+kd(w.a)+' ('+wdOf(w.a)+') ~ '+md(w.b)+' ('+wdOf(w.b)+')'+(w.part?' <span class="flag" style="display:inline">'+w.days+'일로 셈</span>':'')+'</td><td class="r">'+w.wd+'일</td><td class="r">'+won(w.g,w.g%1?1:0)+'</td><td class="r">'+won(w.hrs,w.hrs%1?1:0)+'</td><td class="c">'+(w.ok?D.th+'시간 이상':'<b>'+D.th+'시간 미만</b>')+'</td></tr>'}).join('')
@@ -1102,13 +1149,25 @@ function refreshDaily(r){
     +'<tr><th>일수</th>'+r.rows.map(function(x){return '<td class="r">'+x.days+'일</td>'}).join('')+'<td class="r">'+r.days+'일</td></tr>'
     +'<tr class="sum"><td class="c">노임</td>'+r.rows.map(function(x){return '<td class="r">'+won(x.total)+'</td>'}).join('')+'<td class="r">'+won(r.wages)+'</td></tr></tbody></table>':'<div class="empty" style="padding:4px 0">노임내역을 올리면 자동으로 계산됩니다.</div>';
 }
+// 근무 현황 표 (화면 cls='t', 산정내역 별지 cls='')
+function attHtml(D,cls){
+  var A=D.att,g=function(x){return won(x,x%1?1:0)},row=function(t,x){return '<tr><th>'+t+'</th><td class="r">'+x.t+'일</td><td class="r">'+x.w+'일</td><td class="r">'+g(x.g)+'</td><td class="r">'+(x.t?Math.round(x.w/x.t*100)+'%':'—')+'</td></tr>'};
+  var tot={t:A.wk.t+A.sat.t+A.sun.t+A.hol.t+A.lab.t,w:A.wk.w+A.sat.w+A.sun.w+A.hol.w+A.lab.w,g:A.wk.g+A.sat.g+A.sun.g+A.hol.g+A.lab.g};
+  var h='<table'+(cls?' class="'+cls+'"':'')+'><thead><tr><th>구분</th><th>전체 일수</th><th>근무한 날</th><th>공수</th><th>근무 비율</th></tr></thead><tbody>'
+    +row('평일 (월~금)',A.wk)+row('토요일',A.sat)+row('일요일',A.sun)+row('관공서 공휴일',A.hol)+(A.lab.t?row('근로자의 날 (5. 1.)',A.lab):'')
+    +'<tr class="'+(cls?'sum':'b')+'"><'+(cls?'td class="c"':'th')+'>계</'+(cls?'td':'th')+'><td class="r">'+tot.t+'일</td><td class="r">'+tot.w+'일</td><td class="r">'+g(Math.round(tot.g*100)/100)+'</td><td class="r">'+(tot.t?Math.round(tot.w/tot.t*100)+'%':'—')+'</td></tr></tbody></table>';
+  h+='<p class="'+(cls?'note':'cav')+'"'+(cls?'':' style="margin:5px 0 0"')+'>'+(A.list.length?'<b>공휴일에 근무한 날 ('+A.list.length+'일)</b>: '+A.list.map(function(x){return kd(x.d)+' '+esc(x.n)+(x.g!==1?' ('+g(x.g)+'공수)':'')}).join(', '):'관공서 공휴일에 근무한 날이 없습니다.')
+    +' 토·일요일과 겹친 공휴일은 공휴일로 셉니다.'+(A.noTable.length?' <b>'+A.noTable.join('·')+'년</b>은 공휴일 표가 없어 평일·토·일요일로만 나눴습니다.':'')+'</p>';
+  return h;
+}
 // 산정내역 뒤에 붙는 별지: 주별 근로시간 판정
 function apx(c,r){
   var D=r.daily;if(!D||!D.weeks.length)return '';
   return '<div class="rep apx"><div class="rtop"><b>노무그룹지노</b><span>퇴직급여 산정 서식 · 별지</span></div><h2 style="font-size:17px;letter-spacing:1px">주별 근로시간 및 '+D.th+'시간 판정</h2>'
    +'<div class="rsub"><span>사업장 <b>'+esc(CO.name)+'</b> · 성명 <b>'+esc(c.name)+'</b></span><span>근무기간 '+kd(D.start)+' ~ '+kd(D.last)+'</span></div>'
-   +'<h5>판정 기준</h5><table><tr><th>1공수</th><th>1.5공수</th><th>1주의 구분</th><th>기준 시간</th><th>미만인 주</th></tr><tr><td class="c">'+D.h1+'시간</td><td class="c">'+D.h15+'시간</td><td class="c">'+(c.weekBase==='start'?'최초 근무일부터 7일씩':'월요일 ~ 일요일')+'</td><td class="c">1주 '+D.th+'시간</td><td class="c">'+(D.inc?'재직일수에 넣음':'재직일수에서 뺌')+'</td></tr></table>'
+   +'<h5>판정 기준</h5><table><tr><th>1공수</th><th>1.5공수</th><th>1주의 구분</th><th>기준 시간</th><th>미만인 주</th></tr><tr><td class="c">'+D.h1+'시간</td><td class="c">'+D.h15+'시간</td><td class="c">'+(D.wb==='start'?'최초 근무일부터 7일씩':'월요일 ~ 일요일')+'</td><td class="c">1주 '+D.th+'시간</td><td class="c">'+(D.inc?'재직일수에 넣음':'재직일수에서 뺌')+'</td></tr></table>'
    +'<h5>요약</h5><table><tr><th>전체 주</th><th>'+D.th+'시간 이상</th><th>'+D.th+'시간 미만</th><th>총 공수</th><th>총 환산시간</th><th>재직일수</th></tr><tr><td class="c">'+D.weeks.length+'주 ('+won(D.total)+'일)</td><td class="c">'+D.okW+'주 ('+won(D.cover)+'일)</td><td class="c">'+D.underW+'주 ('+won(D.underDays)+'일)</td><td class="c">'+won(D.g,D.g%1?1:0)+'</td><td class="c">'+won(D.hrs,D.hrs%1?1:0)+'시간</td><td class="c"><b>'+won(r.svcDays)+'일</b></td></tr></table>'
+   +'<h5>근무 현황 <span>평일 · 토요일 · 일요일 · 관공서 공휴일</span></h5>'+attHtml(D,'')
    +'<h5>주별 내역 <span>'+(D.full?'첫 주와 마지막 주도 7일로 셉니다':'첫 주와 마지막 주는 재직한 날만 셉니다')+'</span></h5><table><thead><tr><th style="width:7%">No</th><th style="width:37%">1주</th><th>일수</th><th>근무일수</th><th>공수</th><th>환산시간</th><th style="width:16%">판정</th></tr></thead><tbody>'
    +D.weeks.map(function(w,i){return '<tr'+(w.ok?'':' class="b"')+'><td class="c">'+(i+1)+'</td><td class="c">'+kd(w.a)+' ('+wdOf(w.a)+') ~ '+kd(w.b)+' ('+wdOf(w.b)+')</td><td class="r">'+w.days+'</td><td class="r">'+w.wd+'</td><td class="r">'+won(w.g,w.g%1?1:0)+'</td><td class="r">'+won(w.hrs,w.hrs%1?1:0)+'</td><td class="c">'+(w.ok?'이상':'<b>미만</b>')+'</td></tr>'}).join('')
    +'</tbody></table><div class="cav">※ 노임내역의 1은 1공수이며, 1공수 초과분은 (1.5공수 시간 − 1공수 시간) ÷ 0.5 로 환산했습니다. 근로자퇴직급여 보장법 제4조는 4주간을 평균하여 1주간의 소정근로시간이 15시간 미만인 근로자를 퇴직급여 적용에서 제외하고 있으며, 실제 근무한 공수로 판단한 위 결과는 소정근로시간에 따른 판단과 다를 수 있습니다.</div></div>';
