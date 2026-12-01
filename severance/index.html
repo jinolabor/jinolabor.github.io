@@ -20,6 +20,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .btn.red{border-color:#c0392b;color:#b42318}
 .btn.sm{padding:4px 9px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:default}
+.rlab{font-size:12.5px;color:#4a5a6e;white-space:nowrap;align-self:center}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.li:focus-visible{outline:3px solid #7fb0ec;outline-offset:1px}
 /* 로그인 */
 #login{min-height:100vh;display:grid;place-items:center;padding:20px}
@@ -219,11 +220,15 @@ details.help td:first-child{white-space:nowrap;font-weight:600;background:#f7f8f
     <main class="pane mid" id="mid"></main>
     <section class="pane right" id="right" hidden>
       <div class="rbar">
-        <button class="btn grn sm" id="x-one">엑셀 (이 사람)</button>
-        <button class="btn sm" id="p-one">PDF·인쇄 (이 사람)</button>
+        <b class="rlab">이 사람</b>
+        <button class="btn grn sm" id="x-one" title="수식이 걸린 엑셀 — 숫자를 고치면 다시 계산됩니다">엑셀 (수식)</button>
+        <button class="btn grn sm" id="v-one" title="수식 없이 값만 들어 있는 엑셀 — 회사에 보낼 때">엑셀 (값만)</button>
+        <button class="btn sm" id="p-one">PDF·인쇄</button>
         <span class="sp"></span>
-        <button class="btn grn sm" id="x-all">엑셀 (상용직 전체)</button>
-        <button class="btn sm" id="p-all">PDF·인쇄 (상용직 전체)</button>
+        <b class="rlab" id="all-lab">상용직 전체</b>
+        <button class="btn grn sm" id="x-all" title="수식이 걸린 엑셀 — 숫자를 고치면 다시 계산됩니다">엑셀 (수식)</button>
+        <button class="btn grn sm" id="v-all" title="수식 없이 값만 들어 있는 엑셀 — 회사에 보낼 때">엑셀 (값만)</button>
+        <button class="btn sm" id="p-all">PDF·인쇄</button>
       </div>
       <div id="rep"></div>
     </section>
@@ -642,7 +647,7 @@ function renderSide(){
   if(CUR)TAB=isDaily(CUR)?'daily':'reg';
   renderLists();$('#case-box').hidden=!CO;$('#side-foot').hidden=!CO;$('#right').hidden=!(CO&&CUR);
   var d=TAB==='daily';$('#case-new').hidden=d;$('#imp-pay').hidden=d;$('#imp-xls').hidden=d;$('#tpl-xls').hidden=d;$('#imp-daily').hidden=!d;
-  $('#list-h').textContent=TAB_N[TAB]+' 근로자';$('#x-all').textContent='엑셀 ('+TAB_N[TAB]+' 전체)';$('#p-all').textContent='PDF·인쇄 ('+TAB_N[TAB]+' 전체)';
+  $('#list-h').textContent=TAB_N[TAB]+' 근로자';$('#all-lab').textContent=TAB_N[TAB]+' 전체';
 }
 function renderLists(){
   $('#co-list').innerHTML=COS.length?COS.map(function(c){return '<button class="li'+(CO&&CO.key===c.key?' on':'')+'" data-co="'+c.key+'"><span class="n">'+esc(c.name)+'</span><span class="c">'+c.n+'명</span></button>'}).join(''):'<div class="empty">저장된 회사가 없습니다.<br>[+ 회사]로 시작하세요.</div>';
@@ -1012,7 +1017,8 @@ function sheetDaily(wb,c,r,name){
     [['평일 (월~금)',A.wk],['토요일',A.sat],['일요일',A.sun],['관공서 공휴일',A.hol]].concat(A.lab.t?[['근로자의 날 (5. 1.)',A.lab]]:[]).forEach(function(x,i){cellW(G,'G'+(i+2),x[0],{h:'left'});cellW(G,'H'+(i+2),x[1].t,{fmt:'#,##0'});cellW(G,'I'+(i+2),x[1].w,{fmt:'#,##0'});cellW(G,'J'+(i+2),x[1].g,{fmt:'0.##'})})}
 }
 function sheetNames(list){var used={};return list.map(function(c,i){var b=(c.name||'근로자'+(i+1)).replace(/[\\/?*\[\]:]/g,'').slice(0,25)||'근로자'+(i+1),nm=b,k=2;while(used[nm]||nm==='요약')nm=b+'('+(k++)+')';used[nm]=1;return nm})}
-async function exportXlsx(list,fname){
+// valOnly: 수식을 모두 계산된 값으로 바꿔 값만 든 파일로 만듦 (수식 파일과 숫자는 같음)
+async function exportXlsx(list,fname,valOnly){
   if(!list.length){toast('내보낼 근로자가 없습니다.');return}
   try{
     await flush();var EJ=await loadExcelJS(),wb=new EJ.Workbook();wb.creator='노무그룹지노';
@@ -1035,11 +1041,14 @@ async function exportXlsx(list,fname){
     if(S){var e=list.length+5;S.mergeCells('A'+e+':F'+e);
       COLS.forEach(function(x,k){var a=LT(k)+e;if(x[4])cellS(a,{formula:'SUM('+LT(k)+'5:'+LT(k)+(e-1)+')',result:list.reduce(function(s,c){return s+x[4](res(c))},0)},{b:true,fill:HEAD,h:'right',fmt:N});else cellS(a,k===0?'합    계':'',{b:true,fill:HEAD});
         var cl=S.getCell(a);cl.border=Object.assign({},cl.border,{bottom:MED})})}
-    saveBuf(await wb.xlsx.writeBuffer(),fname);
+    if(valOnly)wb.eachSheet(function(ws){ws.eachRow({includeEmpty:false},function(row){row.eachCell({includeEmpty:false},function(cl){var v=cl.value;if(v&&typeof v==='object'&&!(v instanceof Date)&&(v.formula!==undefined||v.sharedFormula!==undefined))cl.value=(v.result===undefined||v.result===null||(typeof v.result==='object'&&!(v.result instanceof Date)))?0:v.result})})});
+    saveBuf(await wb.xlsx.writeBuffer(),fname.replace(/\.xlsx$/,(valOnly?'_값':'_수식')+'.xlsx'));
   }catch(e){toast(e.message||'엑셀을 만들지 못했습니다.')}
 }
 $('#x-one').onclick=function(){exportXlsx([CUR],CO.name+'_퇴직금 산정내역_'+(CUR.name||'근로자')+'.xlsx')};
 $('#x-all').onclick=function(){exportXlsx(tabCases(),CO.name+'_퇴직금 산정내역_'+TAB_N[TAB]+'.xlsx')};
+$('#v-one').onclick=function(){exportXlsx([CUR],CO.name+'_퇴직금 산정내역_'+(CUR.name||'근로자')+'.xlsx',true)};
+$('#v-all').onclick=function(){exportXlsx(tabCases(),CO.name+'_퇴직금 산정내역_'+TAB_N[TAB]+'.xlsx',true)};
 
 /* ---------- 명단 엑셀 (양식 받기 · 올리기) ---------- */
 var TPL=['성명','생년월일','주소','입사일','퇴직금 기산일','마지막 근무일','임금①','임금②','임금③','임금④','1년간 상여금','연차수당','월 통상임금','퇴직연금','중간정산금','기지급퇴직금'];
