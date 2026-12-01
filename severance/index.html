@@ -203,7 +203,7 @@ details.help td:first-child{white-space:nowrap;font-weight:600;background:#f7f8f
       </div>
       <div class="sidefoot" id="side-foot" hidden>
         <button class="btn sm" id="imp-pay">페이롤에서 불러오기</button>
-        <button class="btn sm" id="imp-daily">일용직 노임내역 올리기</button>
+        <button class="btn sm" id="imp-daily" title="노무비명세서(노임내역) 엑셀을 올립니다. 읽지 못하는 양식은 관리자에게 문의하세요.">일용직 노임내역 올리기</button>
         <button class="btn sm" id="imp-xls">명단 엑셀 올리기</button>
         <button class="btn sm" id="tpl-xls">명단 양식 받기</button>
         <input type="file" id="file" accept=".xlsx" hidden>
@@ -1032,13 +1032,14 @@ $('#file-d').onchange=async function(){
       }
       if(!got)log.push(f.name+': '+(why||'읽을 수 있는 시트가 없습니다.'));
     }
-    if(!ents.length){modal('<h3>노임내역 올리기</h3><p>읽을 수 있는 노임내역이 없습니다.</p><p class="note">'+log.map(esc).join('<br>')+'</p><div class="act"><button class="btn" id="px">닫기</button></div>');$('#px').onclick=closeModal;return}
+    var ASK='이 프로그램이 읽지 못하는 노무비명세서 양식이 있습니다. 아래 파일은 <b>관리자에게 문의하세요.</b>',failBox=function(){return '<div class="warn" style="margin:8px 0">'+ASK+'<ul style="margin:6px 0 0;padding-left:18px">'+log.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>'};
+    if(!ents.length){modal('<h3>노임내역 올리기 (일용직)</h3><p style="margin:0">올린 파일을 읽지 못했습니다.</p>'+failBox()+'<p class="note">읽을 수 있는 양식: 「성명」 칸이 있고, 1~15일이 적힌 줄 아래에 16~31일이 적힌 줄이 있으며, 사람마다 두 줄로 출역(공수)을 적은 엑셀(.xls, .xlsx).</p><div class="act"><button class="btn pri" id="px">닫기</button></div>');$('#px').onclick=closeModal;return}
     var keyOf=function(P){return P.name+'|'+P.birth},order=[],seen={};
     ents.forEach(function(e){e.people.forEach(function(P){var k=keyOf(P);if(!seen[k]){seen[k]={name:P.name,birth:P.birth,job:P.job,n:0,g:0,pay:0};order.push(k)}seen[k].n++;seen[k].g+=P.g;seen[k].pay+=P.pay||Math.round(P.g*P.rate)})});
     var bg=modal('<h3>노임내역 올리기 (일용직)</h3>'
       +'<p class="note" style="margin:0 0 6px">읽은 자료입니다. <b>연월이 맞는지 확인</b>하고 틀리면 고쳐 주세요.</p>'
       +'<div class="pick" style="max-height:24vh">'+ents.map(function(e,i){return '<label style="cursor:default"><input type="month" data-ent="'+i+'" value="'+esc(e.ym)+'" style="height:30px;border:1px solid #b9c3cf;border-radius:4px;padding:0 6px"> <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.label)+'</span><span class="d">'+e.people.length+'명</span></label>'}).join('')+'</div>'
-      +(log.length?'<p class="note">읽지 못한 파일: '+log.map(esc).join(' / ')+'</p>':'')
+      +(log.length?failBox():'')
       +'<p class="note">퇴직금을 산정할 사람을 고르세요. 같은 이름·생년월일의 일용근로자가 이미 있으면 그 사람에게 달을 더하고, 같은 달은 새 자료로 바꿉니다. 주민등록번호는 저장하지 않습니다.</p>'
       +'<label class="chk" style="margin:6px 0"><input type="checkbox" id="pall"> 전체 선택 ('+order.length+'명)</label><div class="pick" id="ppl" style="max-height:30vh">'
       +order.map(function(k,i){var p=seen[k];return '<label><input type="checkbox" value="'+i+'"> <b>'+esc(p.name)+'</b> '+(p.birth?'<span style="color:var(--muted);font-size:12.5px">'+p.birth+'</span>':'')+(p.job?' <span style="color:var(--muted);font-size:12.5px">'+esc(p.job)+'</span>':'')+'<span class="d">'+p.n+'개월분 · '+won(p.g,p.g%1?1:0)+'공수 · '+won(p.pay)+'원</span></label>'}).join('')
@@ -1062,7 +1063,7 @@ $('#file-d').onchange=async function(){
         CUR=c});
       closeModal();touch();renderSide();renderMid();toast(Object.keys(pool).length+'명의 노임내역을 넣었습니다.');
     };
-  }catch(e){toast(e.message||'파일을 읽지 못했습니다.')}
+  }catch(e){modal('<h3>노임내역 올리기 (일용직)</h3><div class="warn" style="margin:8px 0">파일을 읽지 못했습니다. 읽지 못하는 양식일 수 있으니 <b>관리자에게 문의하세요.</b><br><span style="font-size:12px">'+esc(e&&e.message||'')+'</span></div><div class="act"><button class="btn pri" id="px">닫기</button></div>');$('#px').onclick=closeModal}
 };
 var WD='일월화수목금토',wdOf=function(s){var d=C.pd(s);return d?WD[d.getUTCDay()]:''},md=function(s){var d=C.pd(s);return d?(d.getUTCMonth()+1)+'. '+d.getUTCDate()+'.':''};
 function dailyCards(o,no,r){
@@ -1073,7 +1074,7 @@ function dailyCards(o,no,r){
    +fld('최초 근무일','start',{type:'date',h:'비우면 자료의 첫 근무일'})+fld('마지막 근무일','last',{type:'date',h:'비우면 자료의 마지막 근무일'})+fld('근속기간 제외일수','excl',{num:1,h:'없으면 0'})
    +'</div><div style="margin-top:10px">'+fld('주소','addr',{h:'산정내역에 인쇄 (비워도 됨)'})+'</div></div>'
    +'<div class="card"><h3>'+no()+'근무 자료 <small>올린 노임내역 (달별)</small><span class="sp"></span><button type="button" class="btn sm" id="d-up">노임내역 더 올리기</button></h3><div id="dmonths"></div>'
-   +'<p class="note">빠진 달이 있으면 그 달은 근무하지 않은 것으로 계산됩니다. 재직한 모든 달의 노임내역을 올려 주세요.</p></div>'
+   +'<p class="note">빠진 달이 있으면 그 달은 근무하지 않은 것으로 계산됩니다. 재직한 모든 달의 노임내역을 올려 주세요. 노무비명세서 양식에 따라 읽지 못하는 것이 있으니, 읽히지 않으면 관리자에게 문의하세요.</p></div>'
    +'<div class="card"><h3>'+no()+'1주 15시간 판정 <small>근로자퇴직급여 보장법 제4조</small></h3><div class="grid">'
    +fld('1공수의 시간','h1',{num:1,ph:'8'})+fld('1.5공수의 시간','h15',{num:1,ph:'10'})+fld('1주 기준 시간','th',{num:1,ph:'15'})+'</div>'
    +'<div class="grid two" style="margin-top:10px"><label class="f">1주의 구분<select data-f="weekBase">'+opts([['mon','월요일 ~ 일요일'],['start','최초 근무일부터 7일씩']],CUR.weekBase||'mon')+'</select></label>'
