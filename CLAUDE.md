@@ -10,6 +10,7 @@
 | `contract/` | 근로계약서 작성 | dhkim0629-ops/config-files `contract/` |
 | `forms/` | 스마트지노 문서작성 | dhkim0629-ops/config-files `forms/` |
 | `safety/` | 지노 중처법 이행관리 (안전보건 통합관리) | dhkim0629-ops/jino-safety |
+| `severance/` | **스마트지노 퇴직금 산정 프로그램** — 평균임금·퇴직금·퇴직소득세 산정, 엑셀·PDF. 주소록처럼 잠금 없는 화면 + 공용 로그인(자료는 팀 열쇠로 암호화해 Supabase `sev_docs`, 서버 함수 `sev_list`·`sev_get`·`sev_put`). 계산식은 파일 안 `SevCalc`(ENGINE-START~END)에만 둡니다. 페이롤 자료는 읽기만 합니다(`payroll_list`·`payroll_get`) | 없음 (새로 만듦) |
 | `leave/` | **주소록으로 합침** → `address/` 의 「연차 · 팀달력」 탭 (`address/#leave`). 여기에는 이동 화면만 둡니다. 서버 함수 `leave_*`·`event_*`·`team_names`·`leave_seen` 그대로, 주소록 안에서는 별도 `<script>` 모듈 `window.JinoLeave`(start/stop/reload/notice)로 동작. 대표·팀장(`leave_managers`)은 연차 대상 아님 | 없음 |
 | `community/` | **주소록으로 합침** → `address/` 의 「TEAM JINO 커뮤니티」 탭 (`address/#community`). 모듈은 `community/jino-comm.js`·`jino-comm.css` 두 파일에만 있고 주소록이 불러 씁니다 — 커뮤니티를 고칠 때는 이 두 파일을 고칩니다. `community/index.html` 은 이동 화면만 둡니다. 서버 함수 `comm_*`, 화면 이름 `jc-`, 탭을 처음 열 때 `JinoComm.init`. 카카오 지도 키는 주소록의 `KAKAO_JS_KEY` | 없음 (새로 만듦) |
 
@@ -33,7 +34,7 @@
 
 ## 용어
 사무소 구성원은 '직원'이 아니라 'TEAM JINO'(구성원)로 씁니다.
-7. **왼쪽 이동 막대(`/jino-nav.js`)를 지우지 않습니다.** 모든 프로그램 왼쪽에 다른 프로그램으로 가는 막대가 붙습니다(첫 화면·근로계약서·페이롤·보험료정산·중처법·문서작성·개정법 안내·주소록·연차·커뮤니티, 로그아웃).
+7. **왼쪽 이동 막대(`/jino-nav.js`)를 지우지 않습니다.** 모든 프로그램 왼쪽에 다른 프로그램으로 가는 막대가 붙습니다(첫 화면·근로계약서·페이롤·퇴직금 산정·보험료정산·중처법·문서작성·개정법 안내·주소록·연차·커뮤니티, 로그아웃).
    - 로그인 포장본(contract, forms, settlement, payroll)은 로더 스크립트에서 풀린 본문 끝에 `<script src="/jino-nav.js">` 를 넣습니다. 넣는 코드: 근로계약서 원본 저장소 `tools/sso.py` 의 `nav(html)` — 포장본을 다시 만들 때 `sso.nav(sso.patch(html, SK))` 로 함께 넣습니다.
-   - 주소록·중처법(`address/`, `safety/`)은 맨 끝 `</body>` 앞에 `<script src="/jino-nav.js"></script>` 한 줄을 둡니다.
+   - 주소록·중처법·퇴직금 산정(`address/`, `safety/`, `severance/`)은 맨 끝 `</body>` 앞에 `<script src="/jino-nav.js"></script>` 한 줄을 둡니다.
    - 프로그램을 새로 추가하면 `jino-nav.js` 의 목록에도 넣습니다.
