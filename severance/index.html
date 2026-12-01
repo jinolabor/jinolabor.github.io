@@ -310,6 +310,46 @@ var SevCalc=(function(){
     Object.keys(T).forEach(function(y){HOL_Y[y]=1;T[y].split(',').forEach(function(x){var i=x.indexOf(':');HOL[y+'-'+x.slice(0,i)]=x.slice(i+1)})})})();
   // 날짜의 구분: hol 관공서 공휴일, lab 근로자의 날(2025년까지의 5월 1일 — 관공서 공휴일은 아니지만 유급휴일), sat, sun, wk 평일
   function dayKind(k){var n=HOL[k];if(n)return {k:'hol',n:n};if(k.slice(5)==='05-01'&&+k.slice(0,4)<2026)return {k:'lab',n:'근로자의 날'};var w=pd(k).getUTCDay();return w===6?{k:'sat',n:'토요일'}:w===0?{k:'sun',n:'일요일'}:{k:'wk',n:'평일'}}
+  // ---------- 연차유급휴가 (근로기준법 제60조) — 회사 설정에서 「연차 산정」을 켰을 때만
+  // 상용직: 입사일 기준 또는 회계연도 기준(출근율은 충족한 것으로 보고 발생일수를 고칠 수 있음). 일용직: 입사일 기준, 올린 노임내역으로 개근·출근율 판정
+  // 일용직의 소정근로일: mf 월~금, ms 월~토, all 월~일 — 관공서 공휴일은 근무한 것으로 봄(소정근로일에서 뺌). 개근 = 그 달 소정근로일에 모두 출근
+  function addM(d,n){return subMonths(d,-n)}
+  function leaveCalc(c,o,x){
+    var lo=o.lv||{},S=x.S,L=x.L,out={on:false,rows:[]};
+    if(o.fLv!==true||!S||!L||L<S)return out;
+    var isD=x.isD,fm=Math.min(12,Math.max(1,num(lo.fyM)||1)),basis=isD?'hire':((c.lvBasis||lo.basis)==='fiscal'?'fiscal':'hire');
+    var work=c.lvWork||lo.work||'mf',un=c.lvUnder||lo.under||'',exU=isD&&(un?un==='exclude':!x.D.inc),days=c.days||{},skip={};
+    if(exU)x.D.weeks.forEach(function(w){if(!w.ok)for(var d=pd(w.a),e=pd(w.b);d<=e;d=addDays(d,1))skip[fd(d)]=1});
+    function att(a,b){if(!isD)return {t:0,w:0,rate:1,perfect:true};var t=0,w=0;
+      for(var d=a;d<=b;d=addDays(d,1)){var k=fd(d);if(skip[k])continue;var K=dayKind(k).k;if(K==='hol'||K==='lab'||(K==='sun'&&work!=='all')||(K==='sat'&&work==='mf'))continue;t++;if(num(days[k])>0)w++}
+      return {t:t,w:w,rate:t?w/t:0,perfect:t>0&&w===t}}
+    var E=addDays(L,1),E1=subMonths(E,12),Y1=addM(S,12),mon=[],hy=[],fy=[],i,n;
+    // 1년 미만: 1개월 개근마다 1일 (그 달을 채운 다음 날에도 재직해야 발생), 입사 후 1년이 되는 날까지 사용
+    for(i=1;i<=11;i++){var g=addM(S,i);if(L<g)break;var pa=addM(S,i-1),pb=addDays(g,-1),A=att(pa,pb);mon.push({key:'m'+i,type:'m',label:i+'개월차',pFrom:fd(pa),pTo:fd(pb),grant:fd(g),winTo:fd(addDays(Y1,-1)),auto:A.perfect?1:0,att:A})}
+    // 1년 이상: 1년간 80% 이상 출근하면 15일(3년차부터 2년마다 1일 가산, 최대 25일). 80% 미만이면 개근한 달마다 1일(2년차부터)
+    for(n=1;n<=60;n++){var An=addM(S,12*n);if(L<An)break;var ya=addM(S,12*(n-1)),yb=addDays(An,-1),YA=att(ya,yb),auto=Math.min(25,15+Math.floor((n-1)/2));
+      if(YA.rate<0.8-1e-9){auto=0;if(n>1)for(var j=0;j<12;j++)if(att(addM(ya,j),addDays(addM(ya,j+1),-1)).perfect)auto++}
+      hy.push({key:'y'+n,type:'y',label:n+'년차 근무분',pFrom:fd(ya),pTo:fd(yb),grant:fd(An),winTo:fd(addDays(addM(S,12*(n+1)),-1)),auto:auto,att:YA})}
+    var sumAuto=function(a){return a.reduce(function(t,r){return t+r.auto},0)},hireTotal=sumAuto(mon)+sumAuto(hy),same=S.getUTCDate()===1&&S.getUTCMonth()===fm-1;
+    if(basis==='fiscal'&&!same){
+      // 회계연도 기준: 입사 다음 회계연도 첫날에 15일 × (입사일~회계연도 말 재직일수 ÷ 365), 그다음 회계연도부터 15일·가산
+      var F0=new Date(Date.UTC(S.getUTCFullYear(),fm-1,1));while(F0<=S)F0=new Date(Date.UTC(F0.getUTCFullYear()+1,fm-1,1));
+      var FY=function(k){return new Date(Date.UTC(F0.getUTCFullYear()+k,fm-1,1))};
+      if(L>=F0)fy.push({key:'p',type:'p',label:'입사연도 비례',pFrom:fd(S),pTo:fd(addDays(F0,-1)),grant:fd(F0),winTo:fd(addDays(FY(1),-1)),auto:Math.ceil(15*diffDays(S,F0)/365*10-1e-9)/10,att:{t:0,w:0,rate:1,perfect:true}});
+      for(n=2;n<=60;n++){var F=FY(n-1);if(L<F)break;fy.push({key:'f'+n,type:'y',label:fd(FY(n-2)).slice(0,7).replace('-','. ')+'. 시작 회계연도분',pFrom:fd(FY(n-2)),pTo:fd(addDays(F,-1)),grant:fd(F),winTo:fd(addDays(FY(n),-1)),auto:Math.min(25,15+Math.floor((n-2)/2)),att:{t:0,w:0,rate:1,perfect:true}})}
+    }
+    var oldCount=(c.lvOld||lo.old)==='count';
+    var rows=mon.concat(basis==='fiscal'&&!same?fy:hy),T={g:0,used:0,paid:0,rem:0},cls={retire:0,prev:0,old:0},r1=function(v){return Math.round(v*10)/10};
+    rows.forEach(function(r){var a=(c.lvAdj||{})[r.key];r.g=(a!==undefined&&a!==''&&a!==null)?Math.max(0,num(a)):r.auto;r.adj=r.g!==r.auto;r.used=Math.max(0,num((c.lvUsed||{})[r.key]));r.paid=Math.max(0,num((c.lvPaid||{})[r.key]));r.rem=r1(Math.max(0,r.g-r.used-r.paid));
+      // 평균임금 구분: retire = 사용기간이 마지막 근무일까지 남아 있음(수당이 퇴직으로 비로소 생김 — 평균임금 제외), prev = 재직 중·퇴직 전 1년 안에 사용기간이 끝나 수당이 생김(전년도 발생분 — 3/12 반영), old = 그 이전
+      var we=pd(r.winTo);r.cls=we>=L?'retire':we>=addDays(E1,-1)?'prev':'old';
+      // 사용기간이 끝난 지 1년이 넘은 연차는 따로 고르지 않으면 이미 정리된 것으로 보고 잔여를 0으로 둠
+      if(r.cls==='old'&&!oldCount){r.settled=true;r.rem=0}
+      T.g+=r.g;T.used+=r.used;T.paid+=r.paid;T.rem+=r.rem;cls[r.cls]+=r.rem;if(r.cls==='prev')cls.prevPaid=(cls.prevPaid||0)+r.paid});
+    var anyOld=rows.some(function(r){return r.settled}),diff=basis==='fiscal'&&!same?r1(Math.max(0,hireTotal-T.g)):0,extra=anyOld?0:diff,rate=num(c.lvRate)||x.rate||0,settle=r1(T.rem+extra),prevDays=r1(cls.prev+(cls.prevPaid||0));
+    return {on:true,basis:basis,same:same,fm:fm,work:work,exU:exU,isD:isD,rows:rows,total:r1(T.g),used:r1(T.used),paid:r1(T.paid),rem:r1(T.rem),hireTotal:r1(hireTotal),extra:extra,settle:settle,rate:rate,amt:Math.round(settle*rate),
+      oldCount:oldCount,extraSkip:anyOld?diff:0,retireDays:r1(cls.retire+extra),prevDays:prevDays,oldDays:r1(cls.old),avgAmt:Math.round(prevDays*rate),toAvg:!!c.lvAvg,toSev:!!c.lvSev};
+  }
   // ---------- 일용직: 노임내역(노무비명세서)의 날짜별 공수로 주 15시간을 판정하고 재직일수·평균임금을 냄
   // 공수 → 시간: 1공수 이하는 공수 × h1, 1공수 초과분은 (1.5공수 시간 − 1공수 시간) ÷ 0.5 를 곱함 (기본 1공수 8시간, 1.5공수 10시간)
   function gHours(g,h1,h15){g=num(g);return g<=0?0:g<=1?g*h1:h1+(g-1)*(h15-h1)/0.5}
@@ -353,9 +393,11 @@ var SevCalc=(function(){
     var w=[],its=isD?[{k:'base',n:'노임'}]:itemsOf(c),rows=(isD?D.rows:(c.rows||[])).map(function(r){var t=0,v={};its.forEach(function(it){v[it.k]=num(r[it.k]);t+=v[it.k]});return {from:r.from,to:r.to,days:num(r.days),ex:num(r.ex),v:v,total:t}});
     var items=its.map(function(it){var x=0;rows.forEach(function(r){x+=r.v[it.k]});return {k:it.k,n:it.n,sum:x}});
     var wages=0,days=0;rows.forEach(function(r){wages+=r.total;days+=r.days});
-    var bonus=num(c.bonus),leave=num(c.leave),bonusAdd=bonus*3/12,leaveAdd=leave*3/12,sum=wages+bonusAdd+leaveAdd;
-    var avg=days>0?roundAvg(sum/days,o.rAvg):0;
     var ordM=num(c.ordM),ordH=num(c.ordH)||209,dayH=num(c.dayH)||8,ord=isD?(D.dayRate>0?roundAvg(D.dayRate,o.rAvg):0):ordM>0?roundAvg(ordM/ordH*dayH,o.rAvg):0;
+    // 연차: 평균임금보다 먼저 계산 (전년도 발생분 수당을 평균임금에 넣을 수 있으므로). 연차수당 단가는 1일 통상임금
+    var LV=leaveCalc(c,o,{S:isD?pd(D.start):(pd(c.hire)||pd(c.start)),L:pd(lastStr),isD:isD,D:D,rate:ord}),lvAuto=LV.on&&!!c.lvAvg;
+    var bonus=num(c.bonus),leave=lvAuto?LV.avgAmt:num(c.leave),bonusAdd=bonus*3/12,leaveAdd=leave*3/12,sum=wages+bonusAdd+leaveAdd;
+    var avg=days>0?roundAvg(sum/days,o.rAvg):0;
     var mode=c.ordMode||o.ordMode||'auto';if(mode!=='avg'&&mode!=='ord')mode='auto';
     var applied=mode==='avg'?avg:mode==='ord'?(ord>0?ord:avg):Math.max(avg,ord),useOrd=ord>0&&(mode==='ord'||(mode==='auto'&&ord>avg));
     var fMid=o.fMid!==false,fEx=o.fEx!==false,fInt=o.fInt!==false,exP=fEx?c.exP:[];
@@ -398,7 +440,8 @@ var SevCalc=(function(){
     if(!fEx&&exOf(c.exP).length)w.push('제외기간 자료가 들어 있지만 회사 설정에서 「평균임금 제외기간」 기능이 꺼져 있어 반영하지 않았습니다.');
     if(!fInt&&pd(c.payDate))w.push('지급일이 들어 있지만 회사 설정에서 「지연이자」 기능이 꺼져 있어 계산하지 않았습니다.');
     if(ded>sev&&sev>0)w.push('이미 지급된 금액(퇴직연금·중간정산·기지급)이 퇴직금보다 많습니다.');
-    return {kind:isD?'daily':'',daily:D,hire:isD?(D.start||''):(c.hire||''),last:lastStr,rows:rows,items:items,wages:wages,days:days,bonus:bonus,leave:leave,bonusAdd:bonusAdd,leaveAdd:leaveAdd,sum:sum,avg:avg,ordM:ordM,ordH:ordH,dayH:dayH,ordHour:ordM>0?ordM/ordH:0,ord:ord,mode:mode,applied:applied,useOrd:useOrd,
+    if(LV.on&&LV.settle>0&&!LV.rate)w.push('연차수당 1일 단가가 없어 미사용 연차수당을 계산하지 못했습니다. 통상임금(일당)이나 연차 칸의 1일 단가를 넣어 주세요.');
+    return {kind:isD?'daily':'',daily:D,lv:LV,lvAuto:lvAuto,hire:isD?(D.start||''):(c.hire||''),last:lastStr,rows:rows,items:items,wages:wages,days:days,bonus:bonus,leave:leave,bonusAdd:bonusAdd,leaveAdd:leaveAdd,sum:sum,avg:avg,ordM:ordM,ordH:ordH,dayH:dayH,ordHour:ordM>0?ordM/ordH:0,ord:ord,mode:mode,applied:applied,useOrd:useOrd,
       start:startStr,totalDays:total,excl:excl,svcDays:svc,span:span,raw:raw,sev:sev,pension:pension,mid:mid,midDed:midDed,midMode:mm,midDate:midD?c.midDate:'',midTax:midTax,prepaid:prepaid,ded:ded,pay:pay,prio:[p1,p2,p3],eligible:eligible,event:L?fd(addDays(L,1)):'',
       taxMonths:ty.months,taxYears:ty.years,tax:tx,taxMode:taxMode,due:due,taxCmp:{sep:txSep.total,sum:dueSum?dueSum.total:null},irp:!!c.irp,paid:c.irp?pay:pay-due.total,
       int:{on:!!(payD&&intS&&payD>=intS),start:intS?fd(intS):'',pay:payD?c.payDate:'',days:intDays,amt:interest,total:pay+interest},ex:exs,shifted:W.shifted,warn:w};
@@ -433,7 +476,7 @@ var SevCalc=(function(){
     if(L){var E=addDays(L,1);for(var i=0;i<12;i++){var d=subMonths(new Date(Date.UTC(E.getUTCFullYear(),E.getUTCMonth(),1)),i+(E.getUTCDate()===1?1:0));var pm=payMonth(co,emp,fd(d).slice(0,7));if(pm)bonus+=num(pm.bonus)}}
     return {rows:rows,bonus:bonus};
   }
-  return {num:num,pd:pd,fd:fd,periods:periods,ymd:ymd,DEF_ITEMS:DEF_ITEMS,itemsOf:itemsOf,win:win,daily:daily,gHours:gHours,dayKind:dayKind,HOL:HOL,calc:calc,tax:tax,taxYears:taxYears,fromPayroll:fromPayroll,payMonth:payMonth};
+  return {num:num,pd:pd,fd:fd,periods:periods,ymd:ymd,DEF_ITEMS:DEF_ITEMS,itemsOf:itemsOf,win:win,daily:daily,gHours:gHours,dayKind:dayKind,HOL:HOL,leaveCalc:leaveCalc,calc:calc,tax:tax,taxYears:taxYears,fromPayroll:fromPayroll,payMonth:payMonth};
 })();
 /*ENGINE-END*/
 if(typeof module!=='undefined')module.exports=SevCalc;
@@ -587,7 +630,7 @@ $('#co-list').onclick=function(e){var b=e.target.closest('[data-co]');if(b)openC
 $('#case-list').onclick=function(e){var b=e.target.closest('[data-case]');if(!b)return;CUR=CO.cases.find(function(c){return c.id===b.dataset.case});renderSide();renderMid()};
 $('#co-new').onclick=async function(){
   var name=(prompt('회사 이름')||'').trim();if(!name)return;await flush();
-  CO={key:uid('sv'),rev:0,name:name,opts:{rAvg:'f0',rSev:'r10',ordMode:'auto',prio:false,tax:true,fMid:false,fEx:false,fInt:false},cases:[]};CUR=null;TAB='reg';dirty=true;await flush();renderSide();renderMid();
+  CO={key:uid('sv'),rev:0,name:name,opts:{rAvg:'f0',rSev:'r10',ordMode:'auto',prio:false,tax:true,fMid:false,fEx:false,fInt:false,fLv:false},cases:[]};CUR=null;TAB='reg';dirty=true;await flush();renderSide();renderMid();
 };
 $('#case-new').onclick=function(){var c=newCase();CO.cases.push(c);CUR=c;touch();renderSide();renderMid();var i=$('[data-f="name"]');if(i)i.focus()};
 
@@ -598,7 +641,7 @@ var AVG_OPT=[['f0','원 미만 버림'],['w','원 단위 반올림'],['r2','소�
 var ORD_OPT=[['auto','평균임금이 적으면 통상임금 적용 (법정 기준)'],['avg','평균임금으로만 산정'],['ord','통상임금으로만 산정']],ORD_TXT={auto:'평균임금과 통상임금 중 많은 금액',avg:'평균임금 적용 (선택)',ord:'통상임금 적용 (선택)'};
 function opts(list,v){return list.map(function(x){return '<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+x[1]+'</option>'}).join('')}
 var WB_OPT=[['mon','월요일 ~ 일요일'],['start','최초 근무일부터 7일씩']],U15_OPT=[['exclude','재직일수에서 뺌'],['include','재직일수에 넣음']],PW_OPT=[['clip','재직한 날만 셈'],['full','7일로 셈']],FOLLOW=[['','회사 설정을 따름']];
-function coOpts(){var o=CO.opts=CO.opts||{};o.rAvg=o.rAvg||'r2';o.rSev=o.rSev||'ceil';o.ordMode=o.ordMode||'auto';o.prio=!!o.prio;o.tax=o.tax!==false;o.fMid=!!o.fMid;o.fEx=!!o.fEx;o.fInt=!!o.fInt;o.d=o.d||{};return o}
+function coOpts(){var o=CO.opts=CO.opts||{};o.rAvg=o.rAvg||'r2';o.rSev=o.rSev||'ceil';o.ordMode=o.ordMode||'auto';o.prio=!!o.prio;o.tax=o.tax!==false;o.fMid=!!o.fMid;o.fEx=!!o.fEx;o.fInt=!!o.fInt;o.d=o.d||{};o.fLv=!!o.fLv;o.lv=o.lv||{};return o}
 var EX_OPT=['수습 기간 (3개월 이내)','사용자 귀책 휴업','출산전후휴가·유산사산휴가','업무상 부상·질병 요양','육아휴직','쟁의행위 기간','병역·예비군·민방위 (임금 미지급)','업무 외 부상·질병 등 승인받은 휴업','기타'];
 var MID_OPT=[['','중간정산 없음'],['valid','유효한 중간정산 — 기준일 다음 날부터 산정 (중간정산금은 빼지 않음)'],['void','전체 기간으로 산정하고 중간정산금을 뺌']];
 function midOf(c){return c.midMode||(num(c.mid)?'void':'')}
@@ -620,8 +663,12 @@ function renderMid(){
     +'<div class="grid two" style="margin-top:10px"><label class="f">평균임금 · 통상임금 적용 기준<select id="o-ord">'+opts(ORD_OPT,o.ordMode)+'</select></label>'
     +'</div>'
     +'<div class="feat"><b>쓸 기능 고르기</b> <span>켠 기능만 입력 칸과 산정내역에 나옵니다</span><div class="fg">'
-    +[['fMid','중간정산','기산일 자동, 중간정산금 공제 방식, 세액 합산 정산'],['fEx','평균임금 제외기간','수습·휴업·육아휴직 등의 일수를 자동으로 뺌'],['fInt','지연이자','퇴직 후 14일이 지난 뒤 연 20%'],['prio','최우선변제분','최종 3년분 표시'],['tax','퇴직소득세 표','끄면 차인지급액까지만 나옴']].map(function(x){return '<label class="chk"><input type="checkbox" data-feat="'+x[0]+'"'+(o[x[0]]?' checked':'')+'> <span><b>'+x[1]+'</b> <small>'+x[2]+'</small></span></label>'}).join('')
+    +[['fMid','중간정산','기산일 자동, 중간정산금 공제 방식, 세액 합산 정산'],['fEx','평균임금 제외기간','수습·휴업·육아휴직 등의 일수를 자동으로 뺌'],['fInt','지연이자','퇴직 후 14일이 지난 뒤 연 20%'],['fLv','연차 산정','연차 발생·미사용 수당, 별도 서식'],['prio','최우선변제분','최종 3년분 표시'],['tax','퇴직소득세 표','끄면 차인지급액까지만 나옴']].map(function(x){return '<label class="chk"><input type="checkbox" data-feat="'+x[0]+'"'+(o[x[0]]?' checked':'')+'> <span><b>'+x[1]+'</b> <small>'+x[2]+'</small></span></label>'}).join('')
     +'</div></div>'
+    +(o.fLv?'<div class="feat"><b>연차 산정 기준</b> <span>이 회사의 기본값 — 사람별로 따로 바꿀 수 있습니다</span><div class="grid" style="margin-top:8px">'
+      +(TAB==='daily'?'<label class="f">일용직 소정근로일<select data-lvo="work">'+opts(LVW_OPT,o.lv.work||'mf')+'</select></label><label class="f">주 15시간 미만인 주<select data-lvo="under">'+opts(LVU_OPT,o.lv.under||'')+'</select></label><div></div>'
+        :'<label class="f">상용직 산정 기준<select data-lvo="basis">'+opts(LVB_OPT,o.lv.basis||'hire')+'</select></label><label class="f">회계연도 시작 월<select data-lvo="fyM">'+opts([1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){return [String(m),m+'월 1일']}),String(o.lv.fyM||1))+'</select></label><div></div>')
+      +'</div></div>':'')
     +(TAB==='daily'?'<div class="feat"><b>일용직 판정 기준</b> <span>이 회사 일용근로자의 기본값 — 사람별로 따로 바꿀 수 있습니다</span><div class="grid" style="margin-top:8px">'
       +[['h1','1공수의 시간','8'],['h15','1.5공수의 시간','10'],['th','1주 기준 시간','15']].map(function(x){return '<label class="f">'+x[1]+'<input type="text" inputmode="numeric" class="num" data-d="'+x[0]+'" value="'+(num(o.d[x[0]])||'')+'" placeholder="'+x[2]+'"></label>'}).join('')+'</div>'
       +'<div class="grid" style="margin-top:10px"><label class="f">1주의 구분<select data-d="weekBase">'+opts(WB_OPT,o.d.weekBase||'mon')+'</select></label><label class="f">기준 시간 미만인 주<select data-d="under15">'+opts(U15_OPT,o.d.under15||'exclude')+'</select></label><label class="f">첫 주 · 마지막 주<select data-d="partWeek">'+opts(PW_OPT,o.d.partWeek||'clip')+'</select></label></div></div>':'')
@@ -638,14 +685,14 @@ function renderMid(){
    +'<div class="card"><h3>'+no()+'평균임금 산정기간 임금 <small>마지막 근무일 다음 날(산정사유 발생일) 이전 3개월</small></h3><div id="rows"></div>'
    +'<p class="note">임금 항목 이름은 눌러서 고칠 수 있고, <b>[+ 수당 추가]</b>와 <b>×</b>로 더하고 뺍니다. 노란 칸에 그 기간에 지급된 임금을 넣습니다(세전).'+(o.fEx?'':' 수습·휴업·출산휴가·육아휴직 등 평균임금 산정에서 빼는 기간이 있으면 그 일수와 임금을 빼고 넣습니다(근로기준법 시행령 제2조).')+'</p>'+(o.fEx?'<div id="exbox"></div>':'')+'</div>'
    +'<div class="card"><h3>'+no()+'상여금 · 연차수당 <small>3/12만 평균임금에 넣습니다</small></h3><div class="grid two">'
-   +fld('퇴직 전 1년간 받은 상여금 합계','bonus',{num:1})+fld('연차수당','leave',{num:1,h:'퇴직 전 1년 안에 받은 미사용수당'})
+   +fld('퇴직 전 1년간 받은 상여금 합계','bonus',{num:1})+lvFld(r0)
    +'</div><p class="note">퇴직으로 비로소 생기는 연차수당(퇴직 연도에 쓰지 못한 연차)은 평균임금에 넣지 않습니다.</p></div>'
    +'<div class="card"><h3>'+no()+'통상임금 <small>평균임금과 비교합니다</small></h3><div class="grid">'
    +fld('월 통상임금','ordM',{num:1,h:'비우면 비교 안 함'})+fld('월 소정근로시간','ordH',{num:1})+fld('1일 소정근로시간','dayH',{num:1})
    +'</div><div style="margin-top:10px"><label class="f">이 근로자의 적용 기준<select data-f="ordMode">'+opts([['','회사 설정을 따름']].concat(ORD_OPT),CUR.ordMode||'')+'</select></label></div></div>'
    ;
   if(CUR.kind==='daily'){NO=0;h=h0+dailyCards(o,no,r0)}
-  h+=''
+  h+=(o.fLv?leaveCard(o,no,r0):'')
    +'<div class="card"><h3>'+no()+(o.fMid?'중간정산 · ':'')+'이미 지급된 퇴직급여 <small>퇴직금에서 빼고 차인지급액을 냅니다</small></h3>'
    +(o.fMid?'<label class="f">퇴직금 중간정산<select data-f="midMode">'+opts(MID_OPT,mm)+'</select></label>':'')
    +(mm?'<div class="grid" style="margin-top:10px">'+fld('중간정산 기준일','midDate',{type:'date',h:mm==='valid'?'이날까지 정산함':'참고용'})+fld('중간정산금','mid',{num:1,h:mm==='valid'?'빼지 않음 (참고·세금용)':'퇴직금에서 뺌'})
@@ -666,12 +713,13 @@ function renderMid(){
      +'</tbody></table><p style="margin:8px 0 0">근속연수는 기산일부터 마지막 근무일까지이며 1년 미만은 1년으로 올립니다. IRP·퇴직연금 계좌로 받으면 이 세액을 떼지 않고 과세가 이연되며, 표에는 「IRP 계좌 입금액」으로 나옵니다. 중간정산분과 합산해 정산하려면 회사 설정에서 「중간정산」 기능을 켠 뒤 중간정산 칸에서 고릅니다. 비과세 소득과 임원 퇴직소득 한도는 반영하지 않습니다.</p></details>'
      :'<p class="note" style="margin:0">회사 설정에서 <b>퇴직소득세 표 넣기</b>가 꺼져 있어 세금은 계산해 넣지 않습니다. 산정내역은 차인지급액까지만 나옵니다.</p>')
    +'<label class="f" style="margin-top:10px">메모 <span class="h">산정내역 아래에 인쇄됩니다</span><textarea data-f="memo">'+esc(CUR.memo||'')+'</textarea></label></div>';
-  m.innerHTML=h;bindCo();renderRows();renderEx();refresh();
+  m.innerHTML=h;bindCo();renderRows();renderEx();renderLv();refresh();
   $('#case-del').onclick=function(){if(!confirm((CUR.name||'이 근로자')+'의 산정 내역을 삭제할까요?'))return;CO.cases=CO.cases.filter(function(c){return c!==CUR});CUR=tabCases()[0]||null;touch();renderSide();renderMid()};
 }
 function bindCo(){
   var set=function(id,k,chk){$(id).onchange=function(){CO.opts[k]=chk?this.checked:this.value;touch();refresh();renderLists()}};
   set('#o-avg','rAvg');set('#o-sev','rSev');set('#o-ord','ordMode');$$('[data-d]').forEach(function(el){el.onchange=function(){var k=this.dataset.d;CO.opts.d[k]=this.tagName==='SELECT'?this.value:num(this.value);touch();refresh();renderLists()}});
+  $$('[data-lvo]').forEach(function(el){el.onchange=function(){CO.opts.lv[this.dataset.lvo]=this.value;touch();renderLv();refresh();renderLists()}});
   $$('[data-feat]').forEach(function(el){el.onchange=function(){var k=this.dataset.feat;CO.opts[k]=this.checked;if(k==='fEx')CO.cases.forEach(function(c){syncRows(c,true)});touch();renderMid();renderLists()}});
   $('#co-name').onchange=function(){var v=this.value.trim();if(!v){this.value=CO.name;return}CO.name=v;touch();renderLists();refresh()};
   $('#co-del').onclick=async function(){
@@ -711,10 +759,11 @@ function onEdit(e){
   if(t.dataset.f){var k=t.dataset.f;
     if(t.type==='checkbox')CUR[k]=t.checked;else if(t.classList.contains('num'))CUR[k]=num(t.value);else CUR[k]=t.value;
     if(k==='last'){syncRows(CUR);renderRows()}
-    if(k==='midMode'){touch();renderMid();renderLists();return}
+    if(k==='midMode'||k==='lvAvg'||k==='lvOld'){touch();renderMid();renderLists();return}
     if(k==='midDate'){var sa=$('#start-auto');if(sa)sa.value=res(CUR).start}
     touch();refresh();if(k==='name')renderLists();
-  }else if(t.dataset.ex!=null){CUR.exP[+t.dataset.ex][t.dataset.k]=t.value;syncRows(CUR,true);renderRows();touch();refresh()}
+  }else if(t.dataset.lv){var mk={adj:'lvAdj',used:'lvUsed',paid:'lvPaid'}[t.dataset.lv];CUR[mk]=CUR[mk]||{};if(t.value.trim()==='')delete CUR[mk][t.dataset.key];else CUR[mk][t.dataset.key]=num(t.value);touch();refresh()}
+  else if(t.dataset.ex!=null){CUR.exP[+t.dataset.ex][t.dataset.k]=t.value;syncRows(CUR,true);renderRows();touch();refresh()}
   else if(t.dataset.item!=null){CUR.items[+t.dataset.item].n=t.value;touch();refresh()}
   else if(t.dataset.r!=null){CUR.rows[+t.dataset.r][t.dataset.k]=num(t.value);if(t.dataset.k!=='days')CUR.rows[+t.dataset.r].src='';touch();refresh()}
 }
@@ -731,7 +780,8 @@ function refresh(){
   var mc=$('#mid-cmp');if(mc)mc.innerHTML=r.taxCmp.sum==null?'중간정산 기준일과 금액을 넣으면 두 방식의 세액을 비교해 드립니다.':'따로 계산 <b>'+won(r.taxCmp.sep)+'원</b> · 합산 정산 <b>'+won(r.taxCmp.sum)+'원</b> (지방소득세 포함)';
   var w=$('#warns');if(w)w.innerHTML=r.warn.map(function(x){return '<div class="warn">'+esc(x)+'</div>'}).join('');
   if(r.kind==='daily')refreshDaily(r);
-  $('#right').hidden=false;$('#rep').innerHTML=report(CUR,r)+apx(CUR,r);
+  refreshLv(r);
+  $('#right').hidden=false;$('#rep').innerHTML=report(CUR,r)+apx(CUR,r)+leaveRep(CUR,r);
 }
 var AVG_DEC=function(){return /2$/.test(CO.opts.rAvg||'')?2:0},SEV_TXT={r10:'10원 단위 반올림',ceil:'원 미만 올림',round:'원 미만 반올림',floor:'원 미만 버림'};
 var TAX_ON=function(){return !CO.opts||CO.opts.tax!==false};
@@ -761,7 +811,7 @@ function report(c,r){
    +'<h5>2) 상여금 · 연차수당 <span>퇴직 전 1년간 지급액의 3/12</span></h5><table><colgroup><col style="width:16%"><col><col><col style="width:30%"></colgroup>'
    +'<tr><th>구분</th><th>연간 금액</th><th>3개월분 (× 3/12)</th><th>비고</th></tr>'
    +'<tr><th>상여금</th><td class="r">'+won(r.bonus)+'</td><td class="r">'+fr(r.bonusAdd)+'</td><td class="c fx">② </td></tr>'
-   +'<tr><th>연차수당</th><td class="r">'+won(r.leave)+'</td><td class="r">'+fr(r.leaveAdd)+'</td><td class="c fx">③</td></tr></table>'
+   +'<tr><th>연차수당</th><td class="r">'+won(r.leave)+'</td><td class="r">'+fr(r.leaveAdd)+'</td><td class="c fx">③'+(r.lvAuto?' 전년도 발생분 '+d1(r.lv.prevDays)+'일':'')+'</td></tr></table>'
    +'<h5>3) 평균임금</h5><table><tr><th>임금총액 (① + ② + ③)</th><th>총일수</th><th>1일 평균임금</th></tr>'
    +'<tr><td class="r">'+fr(r.sum)+'</td><td class="r">'+r.days+'일</td><td class="r"><b>'+won(r.avg,dec)+'</b></td></tr></table>'
    +(r.kind==='daily'
@@ -775,6 +825,7 @@ function report(c,r){
    +'<div class="cav">※ 적용 기준: '+(r.useOrd?'1일 통상임금':'1일 평균임금')+' — '+ORD_TXT[r.mode]+(r.mode==='auto'&&r.useOrd?' (평균임금이 통상임금보다 적어 통상임금 적용, 근로기준법 제2조 제2항)':'')+'</div>'
    +(r.eligible?'':'<div class="cav">※ 계속근로기간이 1년 미만이어서 법정 퇴직금 지급 대상이 아닙니다. 위 금액은 참고용입니다.</div>')
    +(CO.opts.prio?'<h5>최우선변제분 <span>최종 3년간의 퇴직급여 (근로자퇴직급여 보장법 제12조 제2항)</span></h5><table><tr><th>직전 1년</th><th>직전 2년</th><th>직전 3년</th><th>계</th></tr><tr><td class="r">'+won(r.prio[0])+'</td><td class="r">'+won(r.prio[1])+'</td><td class="r">'+won(r.prio[2])+'</td><td class="r"><b>'+won(r.prio[0]+r.prio[1]+r.prio[2])+'</b></td></tr></table>':'')
+   +(r.lv.on&&r.lv.toSev&&r.lv.amt?'<h5>미사용 연차수당 <span>퇴직금과 따로 지급 — 근로소득 (연차유급휴가 산정내역 참조)</span></h5><table><tr><th>미사용 일수</th><th>1일 단가</th><th>미사용 연차수당</th><th>차인지급액 + 연차수당</th></tr><tr><td class="r">'+d1(r.lv.settle)+'일</td><td class="r">'+won(r.lv.rate)+'</td><td class="r">'+won(r.lv.amt)+'</td><td class="r"><b>'+won(r.pay+r.lv.amt)+'</b></td></tr></table>':'')
    +(r.int.on?'<h5>지연이자 <span>차인지급액 × 연 20% × 지연일수 ÷ 365 (근로기준법 제37조)</span></h5><table><tr><th>기산일</th><th>지급일</th><th>지연일수</th><th>지연이자</th><th>차인지급액 + 지연이자</th></tr><tr><td class="c">'+kd(r.int.start)+'</td><td class="c">'+kd(r.int.pay)+'</td><td class="r">'+won(r.int.days)+'일</td><td class="r">'+won(r.int.amt)+'</td><td class="r"><b>'+won(r.int.total)+'</b></td></tr></table>':'')
    +(TAX_ON()?''
    +'<h4><i>4</i>퇴직소득세 <span>'+(r.taxMode==='sum'?'중간정산분 합산 정산 (소득세법 제148조) · 합산 퇴직급여 '+won(t.amount)+'원':'차인지급액 기준')+' · 근속연수 '+t.years+'년 ('+r.taxMonths+'개월)</span></h4>'
@@ -795,10 +846,10 @@ function report(c,r){
 }
 function doPrint(list){
   if(!list.length){toast('인쇄할 근로자가 없습니다.');return}
-  $('#print').innerHTML=list.map(function(c){var r=res(c);return report(c,r)+apx(c,r)}).join('');
+  $('#print').innerHTML=list.map(function(c){var r=res(c);return report(c,r)+apx(c,r)+leaveRep(c,r)}).join('');
   // A4 인쇄 영역(182 × 271mm = 688 × 1024px)에 한 사람이 한 장으로 들어가게 배율을 줄임
   var P=$('#print');P.classList.add('measure');
-  $$('.rep:not(.apx)',P).forEach(function(el){el.style.zoom='';var h=el.getBoundingClientRect().height;if(h>1000)el.style.zoom=Math.max(.6,Math.floor(.9*1000/h*100)/100-.01)});
+  $$('.rep:not(.apx),.rep.lvr',P).forEach(function(el){el.style.zoom='';var h=el.getBoundingClientRect().height;if(h>1000)el.style.zoom=Math.max(.6,Math.floor(.9*1000/h*100)/100-.01)});
   P.classList.remove('measure');
   var old=document.title;document.title=CO.name+' 퇴직금 산정내역'+(list.length===1?' '+(list[0].name||''):'');
   setTimeout(function(){window.print();document.title=old},60);
@@ -858,7 +909,7 @@ function sheetOne(wb,c,r,name){
   sub(q(21),'2) 상여금 · 연차수당 (퇴직 전 1년간 지급액의 3/12)');
   lab('A'+r22,'구분');mlab('B'+r22,'C'+r22,'연간 금액');mlab('D'+r22,'E'+r22,'3개월분 (× 3/12)');lab('F'+r22,'비고');
   lab('A'+r23,'상여금');mg('B'+r23,'C'+r23,r.bonus,{h:'right',fmt:'#,##0'});mg('D'+r23,'E'+r23,{formula:'B'+r23+'*3/12',result:r.bonusAdd},{h:'right',fmt:'#,##0.##'});put('F'+r23,'②',{sz:9});
-  lab('A'+r24,'연차수당');mg('B'+r24,'C'+r24,r.leave,{h:'right',fmt:'#,##0'});mg('D'+r24,'E'+r24,{formula:'B'+r24+'*3/12',result:r.leaveAdd},{h:'right',fmt:'#,##0.##'});put('F'+r24,'③',{sz:9});edge(r22,'top');edge(r24,'bottom');
+  lab('A'+r24,'연차수당');mg('B'+r24,'C'+r24,r.leave,{h:'right',fmt:'#,##0'});mg('D'+r24,'E'+r24,{formula:'B'+r24+'*3/12',result:r.leaveAdd},{h:'right',fmt:'#,##0.##'});put('F'+r24,r.lvAuto?'③ 전년도 발생분':'③',{sz:9});edge(r22,'top');edge(r24,'bottom');
   sub(q(26),'3) 평균임금');
   mlab('A'+r27,'B'+r27,'임금총액 (① + ② + ③)');mlab('C'+r27,'D'+r27,'총일수');mlab('E'+r27,'F'+r27,'1일 평균임금');
   mg('A'+r28,'B'+r28,{formula:'F'+T+'+D'+r23+'+D'+r24,result:r.sum},{h:'right',fmt:'#,##0.##'});mg('C'+r28,'D'+r28,{formula:'F15',result:r.days},{h:'right',fmt:'#,##0"일"'});
@@ -881,6 +932,9 @@ function sheetOne(wb,c,r,name){
     mlab('A'+n,'B'+n,'직전 1년');lab('C'+n,'직전 2년');lab('D'+n,'직전 3년');mlab('E'+n,'F'+n,'계');edge(n,'top');n++;
     mg('A'+n,'B'+n,{formula:'MIN('+PY+',ROUND('+AP+'*30,0))',result:r.prio[0]},{h:'right',fmt:'#,##0'});money('C'+n,{formula:'MIN('+PY+'-A'+n+',ROUND('+AP+'*30,0))',result:r.prio[1]});money('D'+n,{formula:'MIN('+PY+'-A'+n+'-C'+n+',ROUND('+AP+'*30,0))',result:r.prio[2]});
     mg('E'+n,'F'+n,{formula:'A'+n+'+C'+n+'+D'+n,result:r.prio[0]+r.prio[1]+r.prio[2]},{h:'right',fmt:'#,##0',b:true});edge(n,'bottom');n+=2}
+  if(r.lv.on&&r.lv.toSev&&r.lv.amt){sub(n,'미사용 연차수당 — 퇴직금과 따로 지급 (근로소득, 연차 시트 참조)');n++;
+    mlab('A'+n,'B'+n,'미사용 일수');lab('C'+n,'1일 단가');lab('D'+n,'미사용 연차수당');mlab('E'+n,'F'+n,'차인지급액 + 연차수당');edge(n,'top');n++;
+    mg('A'+n,'B'+n,r.lv.settle,{h:'right',fmt:'0.#"일"'});money('C'+n,r.lv.rate);money('D'+n,{formula:'ROUND(A'+n+'*C'+n+',0)',result:r.lv.amt});mg('E'+n,'F'+n,{formula:PY+'+D'+n,result:r.pay+r.lv.amt},{h:'right',fmt:'#,##0',b:true});edge(n,'bottom');n+=2}
   if(r.int.on){sub(n,'지연이자 — 차인지급액 × 연 20% × 지연일수 ÷ 365 (근로기준법 제37조)');n++;
     lab('A'+n,'기산일');lab('B'+n,'지급일');lab('C'+n,'지연일수');lab('D'+n,'지연이자');mlab('E'+n,'F'+n,'차인지급액 + 지연이자');edge(n,'top');n++;
     put('A'+n,xdate(r.int.start),{fmt:'yyyy-mm-dd'});put('B'+n,xdate(r.int.pay),{fmt:'yyyy-mm-dd'});put('C'+n,{formula:'MAX(0,B'+n+'-A'+n+'+1)',result:r.int.days},{fmt:'#,##0"일"',h:'right'});
@@ -905,6 +959,7 @@ function sheetOne(wb,c,r,name){
   mg('A'+n,'C'+n,'위의 사실을 확인함.',{h:'right',border:false});mg('D'+n,'F'+n,'확인자 :   '+(c.name||'            ')+'   (인)',{h:'right',border:false});for(i=0;i<6;i++)ws.getCell(L[i]+n).border={};n+=2;
   mg('A'+n,'F'+n,'노 무 그 룹 지 노',{border:false,sz:14,b:true,color:NAVY});for(i=0;i<6;i++)ws.getCell(L[i]+n).border={top:{style:'double',color:{argb:'FF1F2D3D'}}};ws.getRow(n).height=30;
   if(isD)sheetDaily(wb,c,r,name);
+  sheetLeave(wb,c,r,name);
   return {ws:ws,sev:'$B$'+r36,pay:'$F$'+r36};
 }
 function sheetDaily(wb,c,r,name){
@@ -1112,7 +1167,7 @@ $('#file-d').onchange=async function(){
 };
 var WD='일월화수목금토',wdOf=function(s){var d=C.pd(s);return d?WD[d.getUTCDay()]:''},md=function(s){var d=C.pd(s);return d?(d.getUTCMonth()+1)+'. '+d.getUTCDate()+'.':''};
 function dailyCards(o,no,r){
-  var D=r.daily;
+  var D=r.daily,r0=r;
   return '<div id="warns"></div>'
    +'<div class="card"><h3>'+no()+'일용근로자 <small>노임내역(노무비명세서) 기준</small><span class="sp"></span><button class="btn sm red" id="case-del">이 근로자 삭제</button></h3>'+(CUR.src?'<p class="note" style="margin:0 0 8px">'+esc(CUR.src)+'</p>':'')+'<div class="grid">'
    +fld('성명','name')+fld('생년월일','birth',{type:'date'})+fld('직종','job')
@@ -1129,7 +1184,7 @@ function dailyCards(o,no,r){
    +'<div id="dsum"></div><div id="weeks"></div>'
    +'<p class="note">노임내역의 1은 1공수이며 1공수 초과분은 연장근로로 보아 (1.5공수 시간 − 1공수 시간) ÷ 0.5 로 환산합니다. 법은 소정근로시간을 기준으로 하므로, 실제 근무한 공수로 본 이 판정은 고용노동부 해석과 다를 수 있습니다.</p></div>'
    +'<div class="card"><h3>'+no()+'평균임금 산정기간 임금 <small>노임내역에서 자동 계산</small></h3><div id="drows"></div>'
-   +'<div class="grid two" style="margin-top:10px">'+fld('퇴직 전 1년간 받은 상여금 합계','bonus',{num:1})+fld('연차수당','leave',{num:1,h:'퇴직 전 1년 안에 받은 미사용수당'})+'</div>'
+   +'<div class="grid two" style="margin-top:10px">'+fld('퇴직 전 1년간 받은 상여금 합계','bonus',{num:1})+lvFld(r0)+'</div>'
    +'<p class="note">그 달 노임총액을 날짜별 공수 비율로 나눠 산정기간에 든 날의 몫만 더합니다.</p>'+(o.fEx?'<div id="exbox"></div>':'')+'</div>'
    +'<div class="card"><h3>'+no()+'통상임금 <small>일당과 평균임금을 비교합니다</small></h3><div class="grid two">'
    +fld('1일 통상임금 (일당)','dayRate',{num:1,h:'비우면 최근 일당'+(D.rate?' '+won(D.rate)+'원':'')})
@@ -1171,6 +1226,94 @@ function apx(c,r){
    +'<h5>주별 내역 <span>'+(D.full?'첫 주와 마지막 주도 7일로 셉니다':'첫 주와 마지막 주는 재직한 날만 셉니다')+'</span></h5><table><thead><tr><th style="width:7%">No</th><th style="width:37%">1주</th><th>일수</th><th>근무일수</th><th>공수</th><th>환산시간</th><th style="width:16%">판정</th></tr></thead><tbody>'
    +D.weeks.map(function(w,i){return '<tr'+(w.ok?'':' class="b"')+'><td class="c">'+(i+1)+'</td><td class="c">'+kd(w.a)+' ('+wdOf(w.a)+') ~ '+kd(w.b)+' ('+wdOf(w.b)+')</td><td class="r">'+w.days+'</td><td class="r">'+w.wd+'</td><td class="r">'+won(w.g,w.g%1?1:0)+'</td><td class="r">'+won(w.hrs,w.hrs%1?1:0)+'</td><td class="c">'+(w.ok?'이상':'<b>미만</b>')+'</td></tr>'}).join('')
    +'</tbody></table><div class="cav">※ 노임내역의 1은 1공수이며, 1공수 초과분은 (1.5공수 시간 − 1공수 시간) ÷ 0.5 로 환산했습니다. 근로자퇴직급여 보장법 제4조는 4주간을 평균하여 1주간의 소정근로시간이 15시간 미만인 근로자를 퇴직급여 적용에서 제외하고 있으며, 실제 근무한 공수로 판단한 위 결과는 소정근로시간에 따른 판단과 다를 수 있습니다.</div></div>';
+}
+
+/* ---------- 연차유급휴가 산정 (회사 설정 「연차 산정」을 켰을 때) ---------- */
+var LVB_OPT=[['hire','입사일 기준'],['fiscal','회계연도 기준']],LVW_OPT=[['mf','월 ~ 금'],['ms','월 ~ 토'],['all','월 ~ 일']],LVU_OPT=[['','퇴직금 판정과 같게'],['exclude','15시간 미만 주는 뺌'],['include','15시간 미만 주도 넣음']],LVW_TXT={mf:'월~금',ms:'월~토',all:'월~일'},CLS_TXT={retire:'퇴직으로 발생',prev:'전년도 발생분',old:'1년 넘게 지남'};
+var d1=function(v){return won(v,v%1?1:0)};
+function lvFld(r){
+  if(CO.opts.fLv&&CUR.lvAvg&&r.lv.on)return '<label class="f">연차수당 <span class="h">연차 산정에서 자동 (전년도 발생분)</span><input type="text" class="num" id="lv-auto" value="'+won(r.lv.avgAmt)+'" disabled></label>';
+  return fld('연차수당','leave',{num:1,h:'퇴직 전 1년 안에 받은 미사용수당'});
+}
+function leaveCard(o,no,r){
+  var d=CUR.kind==='daily',lo=o.lv;
+  return '<div class="card"><h3>'+no()+'연차유급휴가 <small>'+(d?'일용직 — 입사일 기준, 노임내역으로 개근·출근율 판정':'상용직 — 출근율은 충족한 것으로 봅니다')+'</small></h3>'
+   +'<div class="grid">'
+   +(d?'<label class="f">소정근로일<select data-f="lvWork">'+opts(FOLLOW.concat(LVW_OPT),CUR.lvWork||'')+'</select></label><label class="f">주 15시간 미만인 주<select data-f="lvUnder">'+opts([['','회사 설정을 따름']].concat(LVU_OPT.slice(1)),CUR.lvUnder||'')+'</select></label>'
+      :'<label class="f">산정 기준<select data-f="lvBasis">'+opts(FOLLOW.concat(LVB_OPT),CUR.lvBasis||'')+'</select></label><div></div>')
+   +fld('연차수당 1일 단가','lvRate',{num:1,h:'비우면 1일 통상임금'})+'</div>'
+   +'<div style="margin-top:10px"><label class="f">사용기간이 끝난 지 1년이 넘은 연차<select data-f="lvOld">'+opts([['','이미 정리된 것으로 봄 (잔여 0)'],['count','쓰지 않은 만큼 수당으로 계산']],CUR.lvOld||'')+'</select></label></div>'
+   +'<div id="lvbox" style="margin-top:10px"></div>'
+   +'<label class="chk" style="margin-top:10px"><input type="checkbox" data-f="lvAvg"'+(CUR.lvAvg?' checked':'')+'> 전년도 발생분의 연차수당을 평균임금에 반영 (3/12) <span id="lv-avg-t" style="color:var(--muted);font-size:12.5px"></span></label>'
+   +'<label class="chk" style="margin-top:6px"><input type="checkbox" data-f="lvSev"'+(CUR.lvSev?' checked':'')+'> 미사용 연차수당을 퇴직금 산정내역에 함께 표시 <span id="lv-sev-t" style="color:var(--muted);font-size:12.5px"></span></label>'
+   +'<p class="note">'+(d?'개근은 그 달의 소정근로일에 모두 출근한 경우이며, 관공서 공휴일은 근무한 것으로 봅니다. 1년 이상은 1년간 소정근로일의 80% 이상 출근하면 15일입니다. ':'회계연도 기준이면 퇴직할 때 입사일 기준 발생일수와 비교해 모자란 만큼 더 정산합니다. ')
+   +'발생일수는 「조정」 칸에서 고칠 수 있습니다. 퇴직으로 생긴 미사용 수당은 평균임금에 넣지 않고, 퇴직 전 1년 안에 사용기간이 끝난 연차의 수당만 3/12로 넣습니다.</p></div>';
+}
+// 연차 표: 줄 구성이 바뀔 때만 다시 그림 (입력 중인 칸이 지워지지 않게) — 계산 값은 refresh 가 채움
+function renderLv(){
+  var b=$('#lvbox');if(!b||!CUR)return;var L=res(CUR).lv;
+  if(!L.on||!L.rows.length){b.innerHTML='<div class="empty" style="padding:4px 0">'+(L.on?'아직 발생한 연차가 없습니다 (1개월을 채운 다음 날부터 발생).':'입사일과 마지막 근무일을 넣으면 나옵니다.')+'</div><div id="lvsum"></div>';b.dataset.sig='';return}
+  b.dataset.sig=L.rows.map(function(r){return r.key}).join(',');
+  var inp=function(k,key,v){return '<td><input class="num" inputmode="decimal" data-lv="'+k+'" data-key="'+key+'" value="'+(v===undefined||v===''||v===null?'':esc(v))+'" aria-label="'+k+'"></td>'};
+  b.innerHTML='<div class="wk" style="max-height:360px"><table class="t"><thead><tr><th>구분</th><th>대상 기간</th>'+(L.isD?'<th>소정근로일<br>/ 출근</th>':'')+'<th>발생</th><th style="width:11%">조정</th><th style="width:11%">사용</th><th style="width:11%">수당 지급</th><th>잔여</th></tr></thead><tbody>'
+    +L.rows.map(function(r){return '<tr data-row="'+r.key+'"><td class="c">'+esc(r.label)+'</td><td class="c">'+md(r.pFrom)+' ~ '+kd(r.pTo)+'</td>'+(L.isD?'<td class="c" data-c="att"></td>':'')+'<td class="r" data-c="auto"></td>'+inp('adj',r.key,(CUR.lvAdj||{})[r.key])+inp('used',r.key,(CUR.lvUsed||{})[r.key]||'')+inp('paid',r.key,(CUR.lvPaid||{})[r.key]||'')+'<td class="r" data-c="rem"></td></tr>'}).join('')
+    +'</tbody></table></div><div id="lvsum"></div>';
+}
+function refreshLv(r){
+  var b=$('#lvbox');if(!b)return;var L=r.lv,e;
+  if((b.dataset.sig||'')!==(L.on?L.rows.map(function(x){return x.key}).join(','):''))renderLv();
+  if(L.on)L.rows.forEach(function(x){var tr=$('[data-row="'+x.key+'"]',b);if(!tr)return;
+    if((e=$('[data-c=att]',tr)))e.innerHTML=x.att.t+' / '+x.att.w+(x.type==='m'?(x.att.perfect?' <b style="color:#0f7a3c">개근</b>':''):' ('+Math.round(x.att.rate*100)+'%)');
+    $('[data-c=auto]',tr).textContent=d1(x.auto);$('[data-c=rem]',tr).innerHTML=x.settled?'<span style="color:var(--muted)">정리됨</span>':x.rem?'<b>'+d1(x.rem)+'</b>':'0'});
+  if((e=$('#lvsum')))e.innerHTML=L.on?'<div class="dsum"><span>기준 <b>'+(L.basis==='fiscal'?'회계연도 ('+L.fm+'월 시작)':'입사일')+'</b></span><span>발생 <b>'+d1(L.total)+'일</b></span><span>사용 '+d1(L.used)+'일 · 수당 지급 '+d1(L.paid)+'일</span>'
+    +(L.basis==='fiscal'&&!L.same?'<span>입사일 기준이면 '+d1(L.hireTotal)+'일'+(L.extra?' → <b class="bad">'+d1(L.extra)+'일 추가 정산</b>':' (추가 정산 없음)')+'</span>':'')
+    +'<span>미사용 <b>'+d1(L.settle)+'일</b> × '+won(L.rate)+'원 = <b>'+won(L.amt)+'원</b></span></div>'+(L.extraSkip?'<p class="note">입사일 기준과의 차이('+d1(L.extraSkip)+'일)는 지난 기간을 정리된 것으로 보아 더하지 않았습니다. 더하려면 위에서 「쓰지 않은 만큼 수당으로 계산」을 고르세요.</p>':'')+'<p class="note">사용일수를 넣지 않은 줄은 모두 쓰지 않은 것으로 계산됩니다.</p>'+(L.rate?'':'<div class="warn" style="margin-top:6px">연차수당 1일 단가가 없습니다. 통상임금(일당)을 넣거나 1일 단가를 넣어 주세요.</div>'):'';
+  if((e=$('#lv-avg-t')))e.textContent=L.on?'— 전년도 발생분 '+d1(L.prevDays)+'일 = '+won(L.avgAmt)+'원':'';
+  if((e=$('#lv-sev-t')))e.textContent=L.on?'— '+d1(L.settle)+'일 '+won(L.amt)+'원 (근로소득이라 퇴직소득세 계산에는 넣지 않습니다)':'';
+  if((e=$('#lv-auto')))e.value=won(L.avgAmt);
+}
+// 별도 서식: 연차유급휴가 산정내역
+function leaveRep(c,r){
+  var L=r.lv;if(!L||!L.on)return '';var today=new Date(),d=L.isD;
+  return '<div class="rep apx lvr"><div class="rtop"><b>노무그룹지노</b><span>연차유급휴가 산정 서식</span></div><h2>연차유급휴가 산정내역</h2>'
+   +'<div class="rsub"><span>사업장 <b>'+esc(CO.name)+'</b></span><span>(단위: 일, 원)</span></div>'
+   +'<h4><i>1</i>인적사항 · 산정 기준</h4><table><colgroup><col style="width:16%"><col style="width:34%"><col style="width:16%"><col></colgroup>'
+   +'<tr><th>성명</th><td>'+esc(c.name)+'</td><th>구분</th><td>'+(d?'일용직':'상용직')+'</td></tr>'
+   +'<tr><th>'+(d?'최초 근무일':'입사일')+'</th><td>'+kd(r.hire)+'</td><th>퇴직일(상실일)</th><td>'+kd(r.event)+'</td></tr>'
+   +'<tr><th>산정 기준</th><td>'+(L.basis==='fiscal'?'회계연도 기준 ('+L.fm+'월 1일 시작)':'입사일 기준')+'</td><th>'+(d?'소정근로일':'출근율')+'</th><td>'+(d?LVW_TXT[L.work]+' (관공서 공휴일 제외)'+(L.exU?', 15시간 미만 주 제외':''):'충족한 것으로 봄')+'</td></tr></table>'
+   +'<h4><i>2</i>연차 발생 · 사용 내역</h4><table><thead><tr><th style="width:17%">구분</th><th style="width:25%">대상 기간</th>'+(d?'<th>소정근로일</th><th>출근</th>':'')+'<th>발생일</th><th>발생</th><th>사용</th><th>수당 지급</th><th>잔여</th></tr></thead><tbody>'
+   +L.rows.map(function(x){return '<tr><td class="c">'+esc(x.label)+'</td><td class="c">'+kd(x.pFrom)+' ~ '+kd(x.pTo)+'</td>'+(d?'<td class="r">'+x.att.t+'</td><td class="r">'+x.att.w+(x.type==='m'?(x.att.perfect?' (개근)':''):' ('+Math.round(x.att.rate*100)+'%)')+'</td>':'')+'<td class="c">'+kd(x.grant)+'</td><td class="r">'+d1(x.g)+(x.adj?'*':'')+'</td><td class="r">'+d1(x.used)+'</td><td class="r">'+d1(x.paid)+'</td><td class="r">'+(x.settled?'<span class="fx">정리됨</span>':d1(x.rem))+'</td></tr>'}).join('')
+   +(L.rows.length?'':'<tr><td colspan="'+(d?9:7)+'" class="c fx">발생한 연차가 없습니다.</td></tr>')
+   +'<tr class="b"><td class="c" colspan="'+(d?5:3)+'">계</td><td class="r">'+d1(L.total)+'</td><td class="r">'+d1(L.used)+'</td><td class="r">'+d1(L.paid)+'</td><td class="r">'+d1(L.rem)+'</td></tr></tbody></table>'
+   +(L.rows.some(function(x){return x.adj})?'<div class="cav">* 발생일수를 조정한 줄입니다.</div>':'')
+   +(L.rows.some(function(x){return x.settled})?'<div class="cav">※ 「정리됨」은 사용기간이 끝난 지 1년이 넘은 연차로, 사용했거나 수당이 지급된 것으로 보아 잔여에 넣지 않았습니다.</div>':'')
+   +(L.basis==='fiscal'&&!L.same?'<div class="cav">※ 입사일 기준으로 계산한 발생일수는 '+d1(L.hireTotal)+'일입니다. '+(L.extra?'회계연도 기준보다 '+d1(L.extra)+'일 많아 그만큼 더 정산합니다.':'회계연도 기준이 같거나 많아 추가 정산은 없습니다.')+'</div>':'')
+   +'<h4><i>3</i>미사용 연차수당</h4><table><tr><th>미사용 일수</th><th>1일 단가</th><th>미사용 연차수당</th></tr><tr><td class="r">'+d1(L.settle)+'일'+(L.extra?' <span class="fx">(잔여 '+d1(L.rem)+' + 추가 정산 '+d1(L.extra)+')</span>':'')+'</td><td class="r">'+won(L.rate)+'</td><td class="r key">'+won(L.amt)+'</td></tr></table>'
+   +'<h5>평균임금 반영 구분</h5><table><tr><th style="width:26%">구분</th><th>내용</th><th style="width:12%">일수</th><th style="width:17%">금액</th><th style="width:19%">평균임금</th></tr>'
+   +'<tr><th>퇴직으로 발생</th><td>사용기간이 남은 채 퇴직해 생긴 수당</td><td class="r">'+d1(L.retireDays)+'</td><td class="r">'+won(Math.round(L.retireDays*L.rate))+'</td><td class="c">넣지 않음</td></tr>'
+   +'<tr><th>전년도 발생분</th><td>퇴직 전 1년 안에 사용기간이 끝난 연차의 수당 (이미 지급한 분 포함)</td><td class="r">'+d1(L.prevDays)+'</td><td class="r">'+won(L.avgAmt)+'</td><td class="c">'+(L.toAvg?'<b>3/12 반영</b>':'반영 대상 (미반영)')+'</td></tr>'
+   +(L.oldDays?'<tr><th>그 이전 분</th><td>사용기간이 끝난 지 1년이 넘은 미지급 수당</td><td class="r">'+d1(L.oldDays)+'</td><td class="r">'+won(Math.round(L.oldDays*L.rate))+'</td><td class="c">넣지 않음</td></tr>':'')+'</table>'
+   +'<div class="cav">※ 근로기준법 제60조에 따른 산정입니다. 1년 미만은 1개월 개근 시 1일, 1년간 80% 이상 출근하면 15일(3년차부터 2년마다 1일 가산, 최대 25일)이며, 연차는 그 기간을 채운 다음 날에도 재직해야 발생합니다. '
+   +(d?'일용근로자의 개근은 그 달의 소정근로일('+LVW_TXT[L.work]+')에 모두 출근한 경우로 보았고, 관공서 공휴일은 근무한 것으로 보았습니다. 실제 근로계약에서 정한 소정근로일과 다르면 결과가 달라질 수 있습니다.':'출근율은 충족한 것으로 보았으며, 휴직·결근 등으로 달라지는 해는 발생일수를 조정했습니다. 연차 사용 촉진을 한 경우의 수당 지급 의무 소멸은 반영하지 않았습니다.')+'</div>'
+   +'<div class="sign"><div class="d">'+today.getFullYear()+'년 '+(today.getMonth()+1)+'월 '+today.getDate()+'일</div></div><div class="org">노무그룹지노</div></div>';
+}
+function sheetLeave(wb,c,r,name){
+  var L=r.lv;if(!L||!L.on)return;var d=L.isD,ws=wb.addWorksheet((name.slice(0,25)+'_연차').replace(/[\\/?*\[\]:]/g,''),{views:[{showGridLines:false}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true}});
+  var H=['구분','대상 기간 (부터)','(까지)'].concat(d?['소정근로일','출근']:[]).concat(['발생일','발생','사용','수당 지급','잔여','평균임금 구분']),N=H.length,LT=function(k){return String.fromCharCode(65+k)},last=LT(N-1);
+  ws.columns=H.map(function(t,i){return {width:i===0?22:i===N-1?16:12}});
+  var cw=function(a,v,q){q=q||{};var cl=ws.getCell(a);cl.value=v;cl.font={name:FONT,size:q.sz||10,bold:!!q.b};cl.alignment={horizontal:q.h||'center',vertical:'middle',wrapText:true};if(q.border!==false)cl.border=BD;if(q.fill)cl.fill=q.fill;if(q.fmt)cl.numFmt=q.fmt;return cl};
+  ws.mergeCells('A1:'+last+'1');cw('A1','연차유급휴가 산정내역',{sz:16,b:true,border:false});ws.getRow(1).height=32;
+  ws.mergeCells('A2:'+last+'2');cw('A2','사업장 '+CO.name+' · 성명 '+(c.name||'')+' ('+(d?'일용직':'상용직')+') · '+(d?'최초 근무일 ':'입사일 ')+r.hire+' · 퇴직일 '+r.event,{h:'left',border:false,b:true});
+  ws.mergeCells('A3:'+last+'3');cw('A3','산정 기준: '+(L.basis==='fiscal'?'회계연도 기준 ('+L.fm+'월 1일 시작)':'입사일 기준')+(d?' · 소정근로일 '+LVW_TXT[L.work]+' (관공서 공휴일 제외)'+(L.exU?' · 15시간 미만 주 제외':''):' · 출근율은 충족한 것으로 봄'),{h:'left',border:false,sz:9});
+  H.forEach(function(t,i){cw(LT(i)+'5',t,{b:true,fill:HEAD})});
+  var n=6,f0=n;L.rows.forEach(function(x){var v=[x.label,xdate(x.pFrom),xdate(x.pTo)].concat(d?[x.att.t,x.att.w]:[]).concat([xdate(x.grant),x.g,x.used,x.paid,0,CLS_TXT[x.cls]]),g=N-5;
+    v.forEach(function(val,i){cw(LT(i)+n,val,{fmt:val instanceof Date?'yyyy-mm-dd':'0.#',h:i===0?'left':'center'})});
+    cw(LT(N-2)+n,x.settled?0:{formula:'MAX(0,'+LT(g)+n+'-'+LT(g+1)+n+'-'+LT(g+2)+n+')',result:x.rem},{fmt:'0.#',b:true});if(x.settled)cw(LT(N-1)+n,'정리된 것으로 봄');n++});
+  var gC=N-5;ws.mergeCells('A'+n+':'+LT(gC-1)+n);for(var i=0;i<N;i++)cw(LT(i)+n,i===0?'계':'',{b:true,fill:HEAD});
+  if(n>f0)[gC,gC+1,gC+2,gC+3].forEach(function(k){cw(LT(k)+n,{formula:'SUM('+LT(k)+f0+':'+LT(k)+(n-1)+')',result:[L.total,L.used,L.paid,L.rem][k-gC]},{b:true,fill:HEAD,fmt:'0.#'})});
+  var tot=n;n+=2;
+  [['미사용 일수 (잔여'+(L.extra?' + 입사일 기준 추가 정산 '+L.extra+'일':'')+')',n>f0+2||L.rows.length?{formula:LT(gC+3)+tot+'+'+L.extra,result:L.settle}:L.settle,'0.#'],['1일 단가',L.rate,'#,##0'],['미사용 연차수당',{formula:'ROUND(D'+n+'*D'+(n+1)+',0)',result:L.amt},'#,##0'],['└ 퇴직으로 발생 (평균임금 제외)',Math.round(L.retireDays*L.rate),'#,##0'],['└ 전년도 발생분 (평균임금 3/12 '+(L.toAvg?'반영':'반영 대상 — 미반영')+', 이미 지급한 분 포함)',L.avgAmt,'#,##0']].forEach(function(x,i){ws.mergeCells('A'+(n+i)+':C'+(n+i));cw('A'+(n+i),x[0],{h:'left',b:i<3,fill:i<3?HEAD:null});cw('B'+(n+i),'');cw('C'+(n+i),'');cw('D'+(n+i),x[1],{fmt:x[2],h:'right',b:i===2,fill:i===2?KEYF:null})});
+  n+=6;ws.mergeCells('A'+n+':'+last+n);cw('A'+n,'※ 근로기준법 제60조. 연차는 그 기간을 채운 다음 날에도 재직해야 발생합니다.'+(d?' 일용근로자의 개근은 소정근로일에 모두 출근한 경우이며 관공서 공휴일은 근무한 것으로 보았습니다.':' 출근율은 충족한 것으로 보았고 연차 사용 촉진은 반영하지 않았습니다.'),{h:'left',border:false,sz:9});
 }
 
 /* ---------- 페이롤에서 불러오기 (읽기만 함 — 페이롤 자료는 고치지 않음) ---------- */
