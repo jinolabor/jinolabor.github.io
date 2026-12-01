@@ -25,11 +25,13 @@
     { h: '회사 업무', items: [
       { k: 'contract', t: '근로계약서 · 인사서류', u: '/contract/' },
       { k: 'payroll', t: '페이롤', u: '/payroll/' },
-      { k: 'severance', t: '퇴직금 산정', u: '/severance/' },
       { k: 'settlement', t: '보험료 정산', u: '/settlement/' },
       { k: 'safety', t: '중처법 이행관리', u: '/safety/' },
       { k: 'forms', t: '스마트지노 문서작성', u: '/forms/' },
       { k: 'law', t: '개정법 안내', u: 'https://jino-member.com', ext: 1 },
+    ] },
+    { h: '산정 프로그램', items: [
+      { k: 'severance', t: '퇴직금 · 연차 산정', u: '/severance/' },
     ] },
     { h: '사무소', items: [
       { k: 'address', t: '거래처 주소록', u: '/address/' },
