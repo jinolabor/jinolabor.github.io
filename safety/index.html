@@ -125,6 +125,52 @@
             .law-cards td[data-label] > .form-select, .law-cards td[data-label] > .form-input { flex: 1 1 150px; width: auto; min-width: 0; }
             .law-cards td.lc-skip { display: none; }
         }
+        /* ---------- 공공기관 서식 형태: 남색 기준색, 각진 모서리, 그림자 없음 ---------- */
+        :root {
+            --gov-navy: #1f3a68; --gov-line: #c5ccd6; --gov-head: #eef1f5;
+            --emerald-50: #eef6f0; --emerald-100: #d9ecde; --emerald-200: #b5d8be; --emerald-500: #2b8a45; --emerald-600: #1f7a3a; --emerald-700: #1a6b2c; --emerald-800: #14532d;
+            --blue-600: #1d56b0; --blue-700: #17458f;
+            --purple-50: #f3f5f9; --purple-100: #e3e7f0; --purple-600: #37456b; --purple-700: #2a3554;
+        }
+        body * { border-radius: 0 !important; }
+        .btn, .form-input, .form-select, .form-textarea { border-radius: 2px !important; }
+        body { background-color: #f3f4f6; font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #1e293b; }
+        .app-header { background: #fff; color: #111827; border-top: 4px solid var(--gov-navy); border-bottom: 1px solid var(--gov-line); box-shadow: none; }
+        .brand-icon { width: 40px; height: 40px; background: var(--gov-navy); color: #fff; font-size: 11.5px; font-weight: 900; line-height: 1.15; text-align: center; letter-spacing: 1px; }
+        .brand-title { font-size: 17px; font-weight: 900; color: #111827; }
+        .badge-jino { background: #fff; color: var(--gov-navy); border: 1px solid var(--gov-navy); font-weight: 700; }
+        .brand-sub { color: #64748b; }
+        .btn { transition: none; }
+        .btn-emerald { background: var(--gov-navy); color: #fff; border-color: var(--gov-navy); }
+        .btn-purple { background: #2a3554; color: #fff; }
+        .btn-amber { background: #fff; color: var(--gov-navy); border-color: var(--gov-navy); }
+        .btn-outline { border-color: #9aa5b4; }
+        .sidebar { border: 1px solid var(--gov-line); border-top: 3px solid var(--gov-navy); box-shadow: none; padding: 0; }
+        .sidebar .side-title { background: var(--gov-head); color: var(--gov-navy); font-size: 13px; font-weight: 900; padding: 10px 14px; border-bottom: 1px solid var(--gov-line); }
+        .nav-btn { margin: 0; padding: 10px 14px; border: 0; border-bottom: 1px solid #e5e8ec; border-left: 4px solid transparent; font-size: 13px; }
+        .nav-btn:hover { background: #f5f7fa; }
+        .nav-btn.active { background: #e8eef7; color: var(--gov-navy); border-color: #e5e8ec; border-left-color: var(--gov-navy); font-weight: 900; }
+        .nav-btn.active .nav-tag { background: var(--gov-navy); color: #fff; }
+        .context-bar { border: 1px solid var(--gov-line); border-left: 4px solid var(--gov-navy); box-shadow: none; }
+        .site-pill { background: #fff; border-color: #9aa5b4; }
+        .site-pill.active { background: var(--gov-navy); border-color: var(--gov-navy); color: #fff; }
+        .card { border: 1px solid var(--gov-line); border-top: 3px solid var(--gov-navy); box-shadow: none; }
+        .card > .section-title:first-child { border-bottom: 1px solid var(--gov-line); padding-bottom: 10px; }
+        .card > .section-title:first-child h2 { color: #111827; }
+        .section-box { background: #f8f9fb; border-color: var(--gov-line); }
+        .law-table-wrap { border: 0; border-top: 2px solid var(--gov-navy); }
+        .law-table th, .check-table th { background: var(--gov-head); border-color: #8a96a6; }
+        .law-table td, .check-table td { border-color: #8a96a6; }
+        .check-table input[type="checkbox"] { accent-color: var(--gov-navy); }
+        .modal-box { box-shadow: none; border: 1px solid #334155; }
+        .modal-header { background: var(--gov-navy); }
+        .modal-header .btn-amber { border-color: #fff; }
+        @media (max-width: 920px) {
+            .sidebar { padding: 8px 10px; box-shadow: none; }
+            .menu-toggle { color: var(--gov-navy); }
+            .menu-toggle-btn { background: var(--gov-navy); }
+            .law-cards tr { border-color: #8a96a6; border-top: 2px solid var(--gov-navy); }
+        }
     </style>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -132,10 +178,10 @@
     <header class="app-header">
         <div class="header-inner">
             <div class="brand-box">
-                <div class="brand-icon">⛑️</div>
+                <div class="brand-icon">안전<br>보건</div>
                 <div>
-                    <div class="brand-title"><span id="headerCompanyName"></span> 중처법 안전보건 통합관리 <span class="badge-jino">노무그룹 지노 표준 (서버 저장)</span></div>
-                    <div class="brand-sub">안전보건 이행관리 통합 시스템 (본사·현장 서버 공유)</div>
+                    <div class="brand-title"><span id="headerCompanyName"></span> 중처법 안전보건 통합관리 <span class="badge-jino">노무그룹 지노</span></div>
+                    <div class="brand-sub">중대재해처벌법 안전보건 이행관리 시스템</div>
                 </div>
             </div>
             <div class="header-controls">
@@ -145,19 +191,19 @@
 
     <div class="main-container">
         <aside class="sidebar">
-            <div class="side-title" style="font-size:11px; font-weight:800; color:var(--slate-500); margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--slate-200);">이행관리 모듈</div>
+            <div class="side-title">이행관리 메뉴</div>
             <button type="button" class="menu-toggle" onclick="toggleMobileMenu()"><span id="mobileMenuLabel" style="font-weight:900;"></span><span class="menu-toggle-btn">☰ 메뉴</span></button>
             <div id="sidebarNavList"></div>
         </aside>
         <main class="content-area">
             <div class="context-bar">
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span style="font-size:12px; font-weight:800; color:var(--emerald-800);">📍 현재 선택 소속:</span>
+                    <span style="font-size:12.5px; font-weight:800; color:#1f3a68;">소속 선택</span>
                     <div id="globalSitePills" class="site-pill-group"></div>
                 </div>
             </div>
             <div id="inlineSiteManagerPanel" class="card hidden" style="border:2px solid var(--emerald-600); background:#f0fdf4;">
-                <div class="section-title"><span style="color:var(--emerald-800);">🏗️ 현장 명칭·소장 수정 및 신규 현장 추가</span><button class="btn btn-outline btn-sm" onclick="toggleSiteManager()">✕ 닫기</button></div>
+                <div class="section-title"><span style="color:var(--emerald-800);">현장 명칭·소장 수정 및 신규 현장 추가</span><button class="btn btn-outline btn-sm" onclick="toggleSiteManager()">✕ 닫기</button></div>
                 <div id="siteEditRowsContainer" style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;"></div>
                 <div class="grid-3"><input type="text" id="newSiteName" class="form-input" placeholder="신규 현장명"><input type="text" id="newSiteBoss" class="form-input" placeholder="소장님 성함"><button class="btn btn-emerald" onclick="addNewSite()">+ 신규 현장 등록</button></div>
             </div>
@@ -168,9 +214,9 @@
     <div id="printModal" class="modal-backdrop hidden">
         <div class="modal-box">
             <div class="modal-header">
-                <div style="font-weight:800; font-size:14px;" id="printModalTitle">🖨️ 공식 문서 인쇄 미리보기</div>
+                <div style="font-weight:800; font-size:14px;" id="printModalTitle">공식 문서 인쇄 미리보기</div>
                 <div style="display:flex; gap:8px;">
-                    <button class="btn btn-amber" onclick="window.print()">🖨️ 지금 프린트 / PDF 저장</button>
+                    <button class="btn btn-amber" onclick="window.print()">지금 프린트 / PDF 저장</button>
                     <button class="btn btn-outline btn-sm" onclick="closePrintModal()">✕ 닫기</button>
                 </div>
             </div>
@@ -200,7 +246,7 @@
             { id: 5, title: '5. 위험요인 개선사례', tag: 'Before/After' },
             { id: 6, title: '6. 법령준수 점검표', tag: '22대항목·인쇄' },
             { id: 7, title: '7. 비상사태 대비훈련', tag: '반기훈련' },
-            { id: 8, title: '8. 책임자등 반기평가', tag: '🔒 보안락 적용' },
+            { id: 8, title: '8. 책임자등 반기평가', tag: '보안락 적용' },
             { id: 9, title: '9. 안전보건 예산관리', tag: '집행내역·인쇄' },
             { id: 10, title: '10. 서식 게시판', tag: '서식·매뉴얼' },
             { id: 11, title: '11. 본사 공지·전파', tag: '확인·사진회신' },
@@ -240,10 +286,10 @@
             const el = document.getElementById('saveStatusPill');
             if (!el) return;
             const map = {
-                saved:  { t: '✓ 서버에 저장됨', c: '#34d399', b: '#059669' },
-                saving: { t: '… 저장 중', c: '#fbbf24', b: '#d97706' },
-                error:  { t: '⚠ 저장 실패', c: '#fca5a5', b: '#dc2626' },
-                idle:   { t: '서버 연결됨', c: '#94a3b8', b: '#475569' }
+                saved:  { t: '✓ 서버에 저장됨', c: '#1a6b2c', b: '#1a6b2c' },
+                saving: { t: '… 저장 중', c: '#b45309', b: '#d97706' },
+                error:  { t: '⚠ 저장 실패', c: '#b91c1c', b: '#dc2626' },
+                idle:   { t: '서버 연결됨', c: '#64748b', b: '#94a3b8' }
             };
             const m = map[state] || map.idle;
             el.innerText = text || m.t; el.style.color = m.c; el.style.borderColor = m.b;
@@ -383,7 +429,7 @@
         // 권한별로 볼 수 있는 모듈: 현장 계정은 9. 안전보건 예산관리를 볼 수 없음 (서버에서도 같은 규칙으로 막음)
         const SITE_HIDDEN_MODULES = [9];
         function moduleAllowed(id) { return !(isSiteBoss() && SITE_HIDDEN_MODULES.indexOf(id) >= 0); }
-        function buildSiteOptionsHtml(selId) { let h = isSiteBoss() ? '' : `<option value="hq" ${selId === 'hq' ? 'selected' : ''}>🏛️ 본사 통합</option>`; sitesData.forEach(s => { h += `<option value="${s.id}" ${s.id === selId ? 'selected' : ''}>🏗️ ${s.name} (${s.boss})</option>`; }); return h; }
+        function buildSiteOptionsHtml(selId) { let h = isSiteBoss() ? '' : `<option value="hq" ${selId === 'hq' ? 'selected' : ''}>본사 통합</option>`; sitesData.forEach(s => { h += `<option value="${s.id}" ${s.id === selId ? 'selected' : ''}>${s.name} (${s.boss})</option>`; }); return h; }
         function closePrintModal() { document.getElementById('printModal').classList.add('hidden'); }
         function toggleSiteManager() { switchModule(2); }   // 현장 추가·수정은 2번 조직도 화면에서 함
         function renderSiteManagerRows() { /* 서버 연결판에서는 사용하지 않음 */ }
@@ -410,7 +456,7 @@
                 const onServer = SERVER_MODULES.indexOf(m.id) >= 0;
                 return `<button class="nav-btn ${activeModule === m.id ? 'active' : ''}" onclick="switchModule(${m.id})">
                     <span>${m.title}</span>
-                    <span class="nav-tag" style="${!isLoaded ? 'background:#fee2e2;color:#b91c1c;' : (onServer ? 'background:#dbeafe;color:#1d4ed8;' : '')}">${!isLoaded ? '미조립' : (onServer ? '☁ 서버 저장' : m.tag)}</span>
+                    ${!isLoaded ? '<span class="nav-tag" style="background:#fee2e2;color:#b91c1c;">미조립</span>' : (onServer ? '' : `<span class="nav-tag">${m.tag}</span>`)}
                 </button>`;
             }).join('');
         }
@@ -418,10 +464,10 @@
         function renderGlobalSitePills() {
             let h = '';
             if (companiesList.length > 1) {
-                h += `<select class="form-select" style="width:auto; font-weight:800;" onchange="switchCompany(this.value)">${companiesList.map(c => `<option value="${c.id}" ${c.id === currentCompanyId ? 'selected' : ''}>🏢 ${c.name}</option>`).join('')}</select>`;
+                h += `<select class="form-select" style="width:auto; font-weight:800;" onchange="switchCompany(this.value)">${companiesList.map(c => `<option value="${c.id}" ${c.id === currentCompanyId ? 'selected' : ''}>${c.name}</option>`).join('')}</select>`;
             }
-            if (!isSiteBoss()) h += `<button class="site-pill ${currentSiteId === 'hq' ? 'active' : ''}" onclick="selectGlobalSite('hq')">🏛️ 본사</button>`;
-            sitesData.forEach(s => { h += `<button class="site-pill ${currentSiteId === s.id ? 'active' : ''}" onclick="selectGlobalSite('${s.id}')">🏗️ ${s.name} (${s.boss})</button>`; });
+            if (!isSiteBoss()) h += `<button class="site-pill ${currentSiteId === 'hq' ? 'active' : ''}" onclick="selectGlobalSite('hq')">본사</button>`;
+            sitesData.forEach(s => { h += `<button class="site-pill ${currentSiteId === s.id ? 'active' : ''}" onclick="selectGlobalSite('${s.id}')">${s.name} (${s.boss})</button>`; });
             document.getElementById('globalSitePills').innerHTML = h;
         }
 
@@ -432,7 +478,7 @@
                             const onServer = SERVER_MODULES.indexOf(m.id) >= 0;
                             return `<div onclick="switchModule(${m.id})" style="border:2px solid ${onServer ? 'var(--blue-600)' : (ok ? 'var(--slate-300)' : 'var(--slate-300)')}; background:${onServer ? 'var(--blue-50)' : '#fff'}; border-radius:10px; padding:14px; cursor:pointer;">
                                 <div style="font-weight:800; font-size:13.5px;">${m.title}</div>
-                                <div style="margin-top:6px; font-size:11.5px; font-weight:800; color:${onServer ? 'var(--blue-700)' : (ok ? 'var(--slate-500)' : 'var(--red-600)')};">${!ok ? '⏳ 미조립' : (onServer ? '☁ 서버 저장 (본사·현장 공유)' : '💻 이 PC 임시 저장 (연결 예정)')}</div>
+                                <div style="margin-top:6px; font-size:11.5px; font-weight:800; color:${onServer ? 'var(--blue-700)' : (ok ? 'var(--slate-500)' : 'var(--red-600)')};">${!ok ? '미조립' : (onServer ? '서버 저장 (본사·현장 공유)' : '이 PC 임시 저장 (연결 예정)')}</div>
                             </div>`;
                         }).join('')}
                     </div>`;
@@ -454,7 +500,7 @@
             }
             const renderFn = window['renderModule' + activeModule];
             if (typeof renderFn === 'function') {
-                const banner = SERVER_MODULES.indexOf(activeModule) >= 0 ? '' : `<div style="background:var(--amber-50); border:1px solid var(--amber-500); color:var(--slate-800); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:12px;">💻 이 모듈은 아직 서버에 연결되지 않았습니다. 입력 내용은 이 PC의 이 브라우저에만 임시 저장되며, 다른 사람에게는 보이지 않습니다.</div>`;
+                const banner = SERVER_MODULES.indexOf(activeModule) >= 0 ? '' : `<div style="background:var(--amber-50); border:1px solid var(--amber-500); color:var(--slate-800); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:12px;">이 모듈은 아직 서버에 연결되지 않았습니다. 입력 내용은 이 PC의 이 브라우저에만 임시 저장되며, 다른 사람에게는 보이지 않습니다.</div>`;
                 v.innerHTML = banner + renderFn();
             }
         }
@@ -533,7 +579,7 @@
             if (isSiteBoss()) return '';
             const pick = (label) => `<label class="btn btn-outline btn-sm" style="cursor:pointer;">${label}<input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="sealUpload(event)"></label>`;
             if (sealState.status === 'ready' && sealState.path) return `<img src="${photoUrl(sealState.path)}" style="height:44px; border:1px solid var(--slate-200); border-radius:6px; background:#fff; padding:2px;"><span style="font-size:12px; font-weight:800; color:var(--emerald-700);">회사 도장 등록됨</span>${pick('도장 변경')}`;
-            if (sealState.status === 'ready') return `<span style="font-size:12px; font-weight:800; color:var(--amber-600);">회사 도장 미등록</span>${pick('🖋️ 도장 이미지 등록')}<span style="font-size:11px; color:var(--slate-500);">등록하지 않으면 인쇄물에 확인자 이름만 나옵니다.</span>`;
+            if (sealState.status === 'ready') return `<span style="font-size:12px; font-weight:800; color:var(--amber-600);">회사 도장 미등록</span>${pick('도장 이미지 등록')}<span style="font-size:11px; color:var(--slate-500);">등록하지 않으면 인쇄물에 확인자 이름만 나옵니다.</span>`;
             if (sealState.status === 'error') return '<span style="font-size:12px; color:var(--red-700);">도장을 불러오지 못했습니다. 새로고침해 주세요.</span>';
             return '<span style="font-size:12px; color:var(--slate-500);">도장 확인 중…</span>';
         }
@@ -671,7 +717,7 @@
                 ? '<span style="color:var(--amber-600); font-weight:800;">● 저장하지 않은 변경이 있습니다</span>'
                 : `<span style="color:var(--emerald-700); font-weight:800;">✓ ${when ? when + ' ' : ''}서버에 저장됨</span>`;
             return `<div style="font-size:12.5px;">${msg}${M.photoKeys.length ? '<div style="font-size:11px; color:var(--slate-500); margin-top:2px;">사진은 올리는 즉시 저장됩니다.</div>' : ''}</div>
-                <button id="${M.name}SaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="rmSaveNow('${M.name}')">💾 ${M.saveLabel || '저장'}</button>`;
+                <button id="${M.name}SaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="rmSaveNow('${M.name}')">${M.saveLabel || '저장'}</button>`;
         }
         function rmRefreshBar(name) {
             if (uiLater('rmBar_' + name, () => rmRefreshBar(name))) return;
@@ -824,7 +870,7 @@
             box.id = 'pastePickModal';
             box.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9000; display:flex; align-items:center; justify-content:center; padding:16px;';
             box.innerHTML = `<div style="background:#fff; width:100%; max-width:420px; border-radius:14px; padding:20px; border-top:6px solid var(--blue-600);">
-                    <div style="font-size:15px; font-weight:900; margin-bottom:6px;">📋 붙여넣은 사진 ${files.length}장</div>
+                    <div style="font-size:15px; font-weight:900; margin-bottom:6px;">붙여넣은 사진 ${files.length}장</div>
                     <p style="font-size:12.5px; color:var(--slate-600); line-height:1.5; margin-bottom:12px;">어느 칸에 올릴지 골라 주세요. 칸을 한 번 누른 뒤 붙여 넣으면 다음부터는 묻지 않고 그 칸에 올라갑니다.</p>
                     <div id="pastePickList" style="display:flex; flex-direction:column; gap:6px;"></div>
                     <div style="display:flex; justify-content:flex-end; margin-top:12px;"><button class="btn btn-outline" onclick="pastePickClose()">취소</button></div>
@@ -883,12 +929,12 @@
         function isTouchDevice() { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); }
         function rmUploadBtn(name, pk, label, cls, locked) {
             if (locked) return '';
-            const pick = `<label class="btn ${cls || 'btn-blue'} btn-sm" style="cursor:pointer;">${isTouchDevice() ? '📷 + 앨범에서 선택' : label}<input type="file" accept="image/*" multiple class="hidden" onchange="rmUpload('${name}', '${pk}', event)"></label>`;
+            const pick = `<label class="btn ${cls || 'btn-blue'} btn-sm" style="cursor:pointer;">${isTouchDevice() ? '+ 앨범에서 선택' : label}<input type="file" accept="image/*" multiple class="hidden" onchange="rmUpload('${name}', '${pk}', event)"></label>`;
             if (!isTouchDevice()) return pick;
-            return `<span style="display:flex; gap:6px; flex-wrap:wrap;"><label class="btn btn-emerald btn-sm" style="cursor:pointer;">📸 사진 촬영<input type="file" accept="image/*" capture="environment" class="hidden" onchange="rmUpload('${name}', '${pk}', event)"></label>${pick}</span>`;
+            return `<span style="display:flex; gap:6px; flex-wrap:wrap;"><label class="btn btn-emerald btn-sm" style="cursor:pointer;">사진 촬영<input type="file" accept="image/*" capture="environment" class="hidden" onchange="rmUpload('${name}', '${pk}', event)"></label>${pick}</span>`;
         }
         function rmPhotoGrid(name, pk, photos, locked) {
-            return `${locked ? '' : '<div style="border:2px dashed var(--slate-300); border-radius:8px; padding:8px; margin:6px 0 8px; text-align:center; font-size:12px; font-weight:700; color:var(--slate-500); background:#fff;">' + (isTouchDevice() ? '📸 [사진 촬영]으로 바로 찍거나, [앨범에서 선택]으로 찍어 둔 사진을 올립니다' : '🖱️ 사진 파일을 이 칸으로 끌어다 놓으면 바로 올라갑니다 (여러 장 가능)' + PASTE_HINT) + '</div>'}<div class="photo-grid">${photos.map((p, idx) => `
+            return `${locked ? '' : '<div style="border:2px dashed var(--slate-300); border-radius:8px; padding:8px; margin:6px 0 8px; text-align:center; font-size:12px; font-weight:700; color:var(--slate-500); background:#fff;">' + (isTouchDevice() ? '[사진 촬영]으로 바로 찍거나, [앨범에서 선택]으로 찍어 둔 사진을 올립니다' : '사진 파일을 이 칸으로 끌어다 놓으면 바로 올라갑니다 (여러 장 가능)' + PASTE_HINT) + '</div>'}<div class="photo-grid">${photos.map((p, idx) => `
                 <div class="photo-card">
                     <img src="${photoUrl(p.path)}">
                     ${locked ? '' : `<div class="photo-actions"><button class="btn btn-red btn-sm" onclick="rmRemovePhoto('${name}', '${pk}', ${idx})">✕ 삭제</button></div>`}
@@ -946,19 +992,19 @@
                 return `
                     <div class="section-box" style="border:2px solid var(--emerald-600); background:var(--emerald-50); padding:12px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                         <div>
-                            <div style="font-size:14px; font-weight:900; color:var(--emerald-800);">✅ 본사 최종 확인 완료</div>
+                            <div style="font-size:14px; font-weight:900; color:var(--emerald-800);">✓ 본사 최종 확인 완료</div>
                             <div style="font-size:12px; color:var(--slate-700); margin-top:3px;">확인일 ${esc(entry.ok.confirmedAt)} · 확인자 ${esc(entry.ok.confirmer)} · 확인이 끝난 자료는 수정할 수 없습니다.</div>
                         </div>
                         ${mgr ? `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">${sealPanelHtml()}<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="rmCancelConfirm('${name}')">확인 취소</button></div>` : ''}
                     </div>`;
             }
-            if (!mgr) return `<div style="background:var(--amber-50); border:1px solid var(--amber-500); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">⏳ 본사 확인 전입니다.${rmReadOnly(M) ? '' : ' 작성을 마치고 [저장]을 누르면 본사에서 확인합니다.'}</div>`;
+            if (!mgr) return `<div style="background:var(--amber-50); border:1px solid var(--amber-500); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">본사 확인 전입니다.${rmReadOnly(M) ? '' : ' 작성을 마치고 [저장]을 누르면 본사에서 확인합니다.'}</div>`;
             return `
                 <div class="section-box" style="border-left:4px solid var(--purple-600); padding:12px;">
-                    <div class="section-title" style="margin-bottom:8px;">🏛️ 본사 최종 확인</div>
+                    <div class="section-title" style="margin-bottom:8px;">본사 최종 확인</div>
                     <div style="display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap;">
                         <div style="flex:1; min-width:200px;"><div class="form-label">확인자</div><input type="text" id="${name}Confirmer" class="form-input" placeholder="예: 대표이사 홍길동" value="${esc(M.confirmerDraft)}" oninput="recMods['${name}'].confirmerDraft=this.value"></div>
-                        <button class="btn btn-purple" style="padding:10px 18px; font-size:13.5px;" onclick="rmConfirm('${name}')">✅ 본사 확인 후 저장</button>
+                        <button class="btn btn-purple" style="padding:10px 18px; font-size:13.5px;" onclick="rmConfirm('${name}')">✓ 본사 확인 후 저장</button>
                     </div>
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px;">${sealPanelHtml()}</div>
                     <div style="font-size:11px; color:var(--slate-500); margin-top:8px;">확인 후 저장하면 인쇄물의 '본사 최종 확인' 칸에 확인일·확인자와 도장이 들어가고, 현장에서는 더 이상 수정할 수 없습니다.</div>
@@ -1002,25 +1048,25 @@
                         <span style="font-size:14.5px; font-weight:900; min-width:${M.mode === 'year' ? 70 : 150}px; text-align:center;">${rmPeriodLabel(M, M.period)}</span>
                         <button class="btn btn-outline btn-sm" onclick="rmMoveHalf('${name}', 1)">다음 ${unit} ▶</button>
                         ${M.period === rmPeriodNow(M) ? '' : `<button class="btn btn-blue btn-sm" onclick="rmThisHalf('${name}')">${M.mode === 'year' ? '올해' : '이번 반기'}</button>`}
-                        <button class="btn btn-outline btn-sm" onclick="rmReload('${name}')">🔄 새로고침</button>
+                        <button class="btn btn-outline btn-sm" onclick="rmReload('${name}')">새로고침</button>
                     </div>
                 </div>`;
             const listNav = `<div style="display:flex; align-items:flex-end; gap:6px; flex-wrap:wrap;">
                     ${key ? `<button class="btn btn-outline" onclick="rmBack('${name}')">← 목록으로</button>` : (ro ? '' : `<button class="btn btn-emerald" onclick="rmCreate('${name}')">${M.newLabel || '+ 새로 작성'}</button>`)}
-                    <button class="btn btn-outline btn-sm" onclick="rmReload('${name}')">🔄 새로고침</button>
+                    <button class="btn btn-outline btn-sm" onclick="rmReload('${name}')">새로고침</button>
                 </div>`;
             const scopeBox = M.scope === 'company'
                 ? `<div><div class="form-label">적용 범위 (회사 공통${periodic ? '·' + unit + '별' : ''} 서버 저장)</div><input type="text" class="form-input" value="${scopeLabel}" readonly style="font-weight:800; background:#f8fafc;"></div>`
                 : `<div><div class="form-label">현장 선택 (현장별·${periodic ? unit + '별' : '건별'} 서버 저장)</div>
                         <select class="form-select" onchange="selectGlobalSite(this.value)">
-                            ${sitesData.map(s => `<option value="${s.id}" ${s.id === siteId ? 'selected' : ''}>🏗️ ${esc(s.name)} (${esc(s.boss)})</option>`).join('')}
+                            ${sitesData.map(s => `<option value="${s.id}" ${s.id === siteId ? 'selected' : ''}>${esc(s.name)} (${esc(s.boss)})</option>`).join('')}
                         </select>
                     </div>`;
             const head = `
                 <div class="card">
                     <div class="section-title">
                         <h2>${M.title}</h2>
-                        ${entry && !M.noPrint ? `<button class="btn btn-amber" onclick="rmPrint('${name}')">🖨️ ${M.printLabel || 'A4 프린트'}</button>` : ''}
+                        ${entry && !M.noPrint ? `<button class="btn btn-amber" onclick="rmPrint('${name}')">${M.printLabel || 'A4 프린트'}</button>` : ''}
                     </div>
                     <div class="section-box" style="border-left:4px solid var(--emerald-600); padding:12px;">
                         <div class="grid-2">
@@ -1032,8 +1078,8 @@
                 return head + `
                     <div class="section-box" style="text-align:center; padding:28px 16px; background:#fff;">
                         ${box.status === 'error'
-                            ? `<div style="font-size:13px; font-weight:700; color:var(--red-700); margin-bottom:12px;">서버에서 자료를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div><button class="btn btn-blue" onclick="rmReload('${name}')">🔄 다시 불러오기</button>`
-                            : '<div style="font-size:13px; font-weight:700; color:var(--slate-600);">⏳ 서버에서 자료를 불러오는 중입니다…</div>'}
+                            ? `<div style="font-size:13px; font-weight:700; color:var(--red-700); margin-bottom:12px;">서버에서 자료를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div><button class="btn btn-blue" onclick="rmReload('${name}')">다시 불러오기</button>`
+                            : '<div style="font-size:13px; font-weight:700; color:var(--slate-600);">서버에서 자료를 불러오는 중입니다…</div>'}
                     </div>
                 </div>`;
             }
@@ -1062,8 +1108,8 @@
                                         <td style="text-align:center; font-weight:800;">${esc(col.date)}</td>
                                         <td><b>${esc(col.text) || '<span style="color:var(--slate-400);">(내용 없음)</span>'}</b>${col.sub ? `<div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">${esc(col.sub)}</div>` : ''}</td>
                                         <td style="text-align:center; font-weight:800; color:${col.statusColor || 'var(--slate-700)'};">${esc(col.status)}</td>
-                                        <td style="text-align:center;">${M.listCount ? M.listCount(e.rec) : '📷 ' + nPhotos}</td>
-                                        ${M.approval ? `<td style="text-align:center; font-weight:800; color:${e.ok ? 'var(--emerald-700)' : 'var(--amber-600)'};">${e.ok ? '✅ 확인 완료' : '확인 전'}</td>` : ''}
+                                        <td style="text-align:center;">${M.listCount ? M.listCount(e.rec) : nPhotos + '장'}</td>
+                                        ${M.approval ? `<td style="text-align:center; font-weight:800; color:${e.ok ? 'var(--emerald-700)' : 'var(--amber-600)'};">${e.ok ? '✓ 확인 완료' : '확인 전'}</td>` : ''}
                                         ${M.listActions ? `<td style="text-align:center; white-space:nowrap;"><button class="btn btn-outline btn-sm">${ro || e.ok ? '열람' : '수정'}</button>${ro || e.ok ? '' : ` <button class="btn btn-outline btn-sm" style="color:var(--red-700); border-color:var(--red-600);" onclick="event.stopPropagation(); rmDeleteKey('${name}', '${k}')">삭제</button>`}</td>` : ''}
                                     </tr>`;
                                 }).join('')}
@@ -1078,9 +1124,9 @@
             const editable = !locked;
             return head + `
                     ${M.approval ? rmApprovalBox(name, M, entry) : ''}
-                    ${ro && !M.approval ? `<div style="background:var(--slate-100); border:1px solid var(--slate-300); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">👁️ 본사에서 작성한 자료입니다. 현장 계정은 ${M.noPrint ? '열람과 내려받기' : '열람과 인쇄'}만 할 수 있습니다.</div>` : ''}
+                    ${ro && !M.approval ? `<div style="background:var(--slate-100); border:1px solid var(--slate-300); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">본사에서 작성한 자료입니다. 현장 계정은 ${M.noPrint ? '열람과 내려받기' : '열람과 인쇄'}만 할 수 있습니다.</div>` : ''}
                     ${M.formHtml(entry.rec, { name: name, dis: dis, locked: locked, siteId: siteId, siteLabel: scopeLabel, siteObj: sitesData.find(s => s.id === siteId) || {}, uploading: M.uploading })}
-                    ${editable ? `<div style="text-align:right; margin-bottom:10px;"><button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="rmDelete('${name}')">🗑️ 이 ${M.itemLabel || '기록'} 삭제</button></div>
+                    ${editable ? `<div style="text-align:right; margin-bottom:10px;"><button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="rmDelete('${name}')">이 ${M.itemLabel || '기록'} 삭제</button></div>
                     <div id="${name}SaveBar" style="position:sticky; bottom:0; z-index:5; background:#fff; border:2px solid var(--emerald-600); border-radius:10px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; box-shadow:0 -2px 10px rgba(0,0,0,0.08);">${rmBarInner(M, sk)}</div>` : ''}
                 </div>`;
         }
@@ -1092,10 +1138,10 @@
         function dashHtml() {
             return `<div class="card">
                 <div class="section-title" style="flex-wrap:wrap; gap:8px;">
-                    <h2 style="font-size:18px; font-weight:900;">📊 통합 대시보드 — ${esc(hqOrg.companyName)}</h2>
+                    <h2 style="font-size:18px; font-weight:900;">통합 대시보드 — ${esc(hqOrg.companyName)}</h2>
                     <span style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <button class="btn btn-outline btn-sm" onclick="dashLoad()">🔄 새로고침</button>
-                        ${isSiteBoss() ? '' : '<button class="btn btn-outline btn-sm" onclick="backupOpen()">💾 자료 백업</button>'}
+                        <button class="btn btn-outline btn-sm" onclick="dashLoad()">새로고침</button>
+                        ${isSiteBoss() ? '' : '<button class="btn btn-outline btn-sm" onclick="backupOpen()">자료 백업</button>'}
                     </span>
                 </div>
                 <div id="dashStatus"><div style="padding:18px; text-align:center; color:var(--slate-500); font-weight:700;">현황을 불러오는 중입니다…</div></div>
@@ -1154,7 +1200,7 @@
         function dashPaint() {
             const box = document.getElementById('dashStatus');
             if (!box || !dashData) return;
-            if (dashData.error) { box.innerHTML = '<div style="padding:14px; color:var(--red-700); font-weight:700;">현황을 불러오지 못했습니다. [🔄 새로고침]을 눌러 주세요.</div>'; return; }
+            if (dashData.error) { box.innerHTML = '<div style="padding:14px; color:var(--red-700); font-weight:700;">현황을 불러오지 못했습니다. [새로고침]을 눌러 주세요.</div>'; return; }
             const d = dashData, today = todayStr();
             // 한 줄 = 왼쪽 항목 이름(줄바꿈 없음) + 오른쪽 색 표시.  카드 너비를 넉넉히 잡아 표시 두 개도 한 줄에 놓이게 함
             const row = (label, html) => `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:38px; padding:5px 0; border-top:1px dashed var(--slate-200);"><span style="font-size:12.5px; font-weight:700; color:var(--slate-600); white-space:nowrap; flex-shrink:0;">${label}</span><span style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">${html}</span></div>`;
@@ -1174,7 +1220,7 @@
                 waitTotal += ptWait;
                 waitTotal += hzWait + ['checklist', 'drill', 'eval_staff'].filter(m => dashState(d.per, m, s.id, d.hDate, true)[1] === 'wait').length;
                 return `<div style="border:1px solid var(--slate-300); border-radius:10px; padding:12px; background:#fff;">
-                    ${cardHead('🏗️', esc(s.name), esc(s.boss))}
+                    ${cardHead('[현장]', esc(s.name), esc(s.boss))}
                     ${row('3. TBM 일지 (' + d.month + '월)', dashBadge(days.size + '일 작성', 'info', 3, s.id) + dashBadge(days.has(today) ? '오늘 작성' : '오늘 미작성', days.has(today) ? 'ok' : 'no', 3, s.id))}
                     ${row('5. 위험요인 개선', dashBadge('전체 ' + hz.length + '건', 'info', 5, s.id) + (hzWait ? dashBadge('확인 대기 ' + hzWait + '건', 'wait', 5, s.id) : ''))}
                     ${row('6. 법령준수 점검표', st('checklist', s.id, d.hDate, true, 6))}
@@ -1186,21 +1232,21 @@
                 </div>`;
             }).join('');
             const company = `<div style="border:1px solid var(--slate-300); border-radius:10px; padding:12px; background:var(--slate-50);">
-                    ${cardHead('🏛️', '본사', '올해 기준')}
+                    ${cardHead('[본사]', '본사', '올해 기준')}
                     ${row('1. 경영방침·목표', st('policy', '', d.yDate, false, 1))}
                     ${isSiteBoss() ? '' : row('9. 안전보건 예산', st('budget', '', d.yDate, true, 9))}
                 </div>`;
             box.innerHTML = `
                 <div style="font-size:12.5px; color:var(--slate-600); margin-bottom:10px;">기준: <b>${halfLabel(halfCurrent())}</b> · 오늘 ${today}. 색 표시를 누르면 해당 화면으로 이동합니다. ${!isSiteBoss() && waitTotal ? `<b style="color:#b45309;">현장이 올린 기록 중 본사 확인 대기 ${waitTotal}건</b>` : ''}</div>
                 <div class="grid-3" style="grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); align-items:start;">${cards}${company}</div>
-                <div style="font-size:11.5px; color:var(--slate-500); margin-top:8px;">🟥 미작성 · 🟧 작성 후 본사 확인 대기 · 🟩 완료</div>`;
+                <div style="font-size:11.5px; color:var(--slate-500); margin-top:8px;"><span style="color:#dc2626;">■</span> 미작성 · <span style="color:#d97706;">■</span> 작성 후 본사 확인 대기 · <span style="color:#1a6b2c;">■</span> 완료</div>`;
         }
 
         // ====== [비밀번호 변경] ======
         function pwOpen() {
             document.body.insertAdjacentHTML('beforeend', `<div id="pwModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9000; display:flex; align-items:center; justify-content:center; padding:16px;">
                 <div style="background:#fff; width:100%; max-width:400px; border-radius:14px; padding:22px; border-top:6px solid var(--emerald-600);">
-                    <div style="font-size:16px; font-weight:900; margin-bottom:6px;">🔑 비밀번호 변경</div>
+                    <div style="font-size:16px; font-weight:900; margin-bottom:6px;">비밀번호 변경</div>
                     <p style="font-size:12.5px; color:var(--slate-600); line-height:1.5; margin-bottom:12px;">이 계정을 함께 쓰는 분이 있으면, 바꾼 뒤 새 비밀번호를 꼭 알려 주세요.</p>
                     <input type="password" id="pwCur" class="form-input" placeholder="현재 비밀번호" autocomplete="current-password" style="margin-bottom:8px;">
                     <input type="password" id="pwNew" class="form-input" placeholder="새 비밀번호 (8자 이상)" autocomplete="new-password" style="margin-bottom:8px;">
@@ -1242,7 +1288,7 @@
             const y = new Date().getFullYear();
             document.body.insertAdjacentHTML('beforeend', `<div id="backupModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9000; display:flex; align-items:center; justify-content:center; padding:16px;">
                 <div style="background:#fff; width:100%; max-width:440px; border-radius:14px; padding:22px; border-top:6px solid var(--blue-600);">
-                    <div style="font-size:16px; font-weight:900; margin-bottom:6px;">💾 자료 백업 내려받기</div>
+                    <div style="font-size:16px; font-weight:900; margin-bottom:6px;">자료 백업 내려받기</div>
                     <p style="font-size:12.5px; color:var(--slate-600); line-height:1.55; margin-bottom:12px;">기록 전체와 사진·서식 파일을 ZIP 파일 한 개로 내려받습니다. 반기마다 한 번씩 받아 회사 PC에 보관해 두시기를 권합니다. 사진이 많으면 몇 분 걸릴 수 있습니다.</p>
                     <div class="form-label">백업 범위</div>
                     <select id="backupYear" class="form-select" style="margin-bottom:12px;">
@@ -1331,9 +1377,9 @@
 // 서버 기록 한 건 = 회사·연도 하나.  data = { date(게시일), place(게시 장소), policyText, goals, photos }
 makeRecordModule({
     id: 1, name: 'pol', module: 'policy', mode: 'year', scope: 'company', approval: false, managerOnly: true, photoKeys: ['photos'],
-    title: '🎯 1. 안전보건 경영방침 및 목표 (현장 게시 사진 첨부)',
+    title: '1. 안전보건 경영방침 및 목표 (현장 게시 사진 첨부)',
     itemLabel: '경영방침', newLabel: '+ 이 연도 경영방침 작성', saveLabel: '경영방침 저장', halfTitle: '적용 연도',
-    printTitle: '🖨️ 1. 안전보건 경영방침 및 목표 (공식 A4)',
+    printTitle: '1. 안전보건 경영방침 및 목표 (공식 A4)',
     blank: () => ({ date: todayStr(), place: '', policyText: '', goals: '', photos: [] }),
     normalize: (d) => ({ date: d.date || '', place: d.place || '', policyText: d.policyText || '', goals: d.goals || '', photos: normPhotos(d.photos) }),
     formHtml: (r, c) => `
@@ -1349,10 +1395,10 @@ makeRecordModule({
         </div>
         <div class="section-box" style="border-left:4px solid var(--blue-600);" ${rmDropAttrs(c.name, 'photos', c.locked)}>
             <div class="section-title">
-                <span>📸 경영방침 현장 게시 사진 첨부 및 관리</span>
-                ${rmUploadBtn(c.name, 'photos', '📷 + 게시 사진 업로드', 'btn-blue', c.locked)}
+                <span>경영방침 현장 게시 사진 첨부 및 관리</span>
+                ${rmUploadBtn(c.name, 'photos', '+ 게시 사진 업로드', 'btn-blue', c.locked)}
             </div>
-            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">⏳ 사진 ${c.uploading}장 올리는 중…</div>` : ''}
+            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">사진 ${c.uploading}장 올리는 중…</div>` : ''}
             ${r.photos.length || c.uploading > 0 ? '' : '<div style="font-size:12px; color:var(--slate-500);">아직 올린 사진이 없습니다.</div>'}
             ${rmPhotoGrid(c.name, 'photos', r.photos, c.locked)}
         </div>`,
@@ -1366,7 +1412,7 @@ makeRecordModule({
             <tr><th>안전보건 경영방침</th><td colspan="3" style="white-space:pre-line; line-height:1.6;">${esc(r.policyText)}</td></tr>
             <tr><th>안전보건 목표</th><td colspan="3" style="white-space:pre-line; line-height:1.6;">${esc(r.goals)}</td></tr>
         </table>
-        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">📸 현장 게시 사진 증빙</div>
+        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">현장 게시 사진 증빙</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">${rmPrintPhotos(r.photos)}</div>`
 });
 function renderModule1() { return rmRender('pol'); }
@@ -1395,7 +1441,7 @@ function orgBarInner() {
     const msg = orgDirty
         ? '<span style="color:var(--amber-600); font-weight:800;">● 저장하지 않은 변경이 있습니다</span>'
         : '<span style="color:var(--emerald-700); font-weight:800;">✓ 서버에 저장됨</span>';
-    return `<div style="font-size:12.5px;">${msg}</div><button id="orgSaveBtn" class="btn ${orgDirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="saveMod2Org()">💾 조직도 저장</button>`;
+    return `<div style="font-size:12.5px;">${msg}</div><button id="orgSaveBtn" class="btn ${orgDirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="saveMod2Org()">조직도 저장</button>`;
 }
 function orgRefreshBar() { const bar = document.getElementById('orgSaveBar'); if (bar) bar.innerHTML = orgBarInner(); }
 window.addEventListener('beforeunload', (e) => { if (orgDirty) { e.preventDefault(); e.returnValue = ''; } });
@@ -1469,7 +1515,7 @@ async function orgAddSite() {
 function openMod2Print() {
     const src = (orgCanEdit() && orgDraft) ? orgDraft : { org: hqOrg, sites: sitesData };   // 화면에 보이는 내용 그대로 인쇄
     const o = src.org;
-    document.getElementById('printModalTitle').innerText = '🖨️ 2. 안전보건 관리체계 및 조직도 (공식 A4)';
+    document.getElementById('printModalTitle').innerText = '2. 안전보건 관리체계 및 조직도 (공식 A4)';
     document.getElementById('printSheetContent').innerHTML = `
         <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
             <h1 style="font-size:20px; font-weight:900;">${esc(o.companyName)} 안전보건 관리체계 및 현장 조직도</h1>
@@ -1478,7 +1524,7 @@ function openMod2Print() {
             <tr><th style="width:20%;">경영책임자</th><td><b>${esc(o.ceoName)}</b></td><th style="width:20%;">본사 안전총괄</th><td>${esc(o.safetyManager)}</td></tr>
             <tr><th>자문 노무법인</th><td>${esc(o.advisorFirm)}</td><th>핵심 책무</th><td>${esc(o.ceoDuty)}</td></tr>
         </table>
-        <div style="font-weight:800; font-size:12px; margin:12px 0 6px;">🏗️ 현장별 안전보건 조직 및 담당자 현황</div>
+        <div style="font-weight:800; font-size:12px; margin:12px 0 6px;">현장별 안전보건 조직 및 담당자 현황</div>
         <table class="a4-table">
             <thead><tr><th style="width:24%;">현장명</th><th style="width:22%;">안전보건관리책임자(현장소장)</th><th>담당자 (직책 · 이름 · 담당업무)</th></tr></thead>
             <tbody>
@@ -1507,15 +1553,15 @@ function renderModule2() {
         <datalist id="orgRoleList">${ORG_ROLE_HINTS.map(r => `<option value="${r}"></option>`).join('')}</datalist>
         <div class="card">
             <div class="section-title">
-                <h2>🏛️ 2. 관리체계 및 본사·현장 조직도 ${can ? '편집 (담당자·업무 직접 수정)' : '(열람)'}</h2>
+                <h2>2. 관리체계 및 본사·현장 조직도 ${can ? '편집 (담당자·업무 직접 수정)' : '(열람)'}</h2>
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     ${can ? '<button class="btn btn-emerald" onclick="orgAddSite()">+ 현장 추가</button>' : ''}
-                    <button class="btn btn-amber" onclick="openMod2Print()">🖨️ 조직도 A4 프린트</button>
+                    <button class="btn btn-amber" onclick="openMod2Print()">조직도 A4 프린트</button>
                 </div>
             </div>
-            ${can ? '' : '<div style="background:var(--slate-100); border:1px solid var(--slate-300); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">👁️ 조직도는 본사에서 관리합니다. 현장 계정은 자기 현장 정보의 열람과 인쇄만 할 수 있습니다.</div>'}
+            ${can ? '' : '<div style="background:var(--slate-100); border:1px solid var(--slate-300); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">조직도는 본사에서 관리합니다. 현장 계정은 자기 현장 정보의 열람과 인쇄만 할 수 있습니다.</div>'}
             <div class="section-box" style="border-left:4px solid var(--emerald-600);">
-                <div class="section-title">🏛️ 본사 안전보건 관리체계</div>
+                <div class="section-title">본사 안전보건 관리체계</div>
                 <div class="grid-2" style="margin-bottom:8px;">
                     ${orgInp('companyName', '회사명')}
                     ${orgInp('ceoName', '경영책임자 (대표이사)')}
@@ -1527,11 +1573,11 @@ function renderModule2() {
                 ${orgInp('ceoDuty', '경영책임자 핵심 책무')}
             </div>
             <div class="section-box" style="border-left:4px solid var(--blue-600);">
-                <div class="section-title">🏗️ 현장별 안전보건 조직도 및 담당자·업무 (${orgDraft.sites.length}개 현장)</div>
+                <div class="section-title">현장별 안전보건 조직도 및 담당자·업무 (${orgDraft.sites.length}개 현장)</div>
                 <div style="display:flex; flex-direction:column; gap:14px;">
                     ${orgDraft.sites.map((s, i) => `
                         <div style="background:#fff; border:1px solid var(--slate-300); border-radius:10px; padding:14px;">
-                            <div style="font-weight:900; color:var(--emerald-800); margin-bottom:10px; border-bottom:1px solid var(--slate-200); padding-bottom:6px;">🏗️ 현장 #${i + 1}. ${esc(s.name)}</div>
+                            <div style="font-weight:900; color:var(--emerald-800); margin-bottom:10px; border-bottom:1px solid var(--slate-200); padding-bottom:6px;">현장 #${i + 1}. ${esc(s.name)}</div>
                             <div class="grid-3" style="margin-bottom:12px;">
                                 ${siteInp(i, 'name', '현장명', s.name)}
                                 ${siteInp(i, 'boss', '현장소장 (책임자) <span style="color:var(--red-600);">* 필수</span>', s.boss, '예: 홍길동 소장')}
@@ -1804,7 +1850,7 @@ function tbmSaveBarInner(key) {
         ? '<span style="color:var(--amber-600); font-weight:800;">● 저장하지 않은 변경이 있습니다</span>'
         : `<span style="color:var(--emerald-700); font-weight:800;">✓ ${when ? when + ' ' : ''}서버에 저장됨</span>`;
     return `<div style="font-size:12.5px;">${msg}<div style="font-size:11px; color:var(--slate-500); margin-top:2px;">사진은 올리는 즉시 저장됩니다.</div></div>
-        <button id="tbmSaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="tbmSaveNow()">💾 일지 저장</button>`;
+        <button id="tbmSaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="tbmSaveNow()">일지 저장</button>`;
 }
 function tbmRefreshSaveBar() {
     if (uiLater('tbmBar', tbmRefreshSaveBar)) return;
@@ -1965,7 +2011,7 @@ function openMod3Print() {
     const rec = tbmRec();
     if (!rec) return alert(tbmDateLabel(tbmSelectedDate) + '에 작성된 TBM 일지가 없습니다.');
     const chk = (i) => (rec.checks[i] ? '☑' : '☐') + ' ' + TBM_LABELS[i];
-    document.getElementById('printModalTitle').innerText = '🖨️ 3. 일일 안전점검회의(TBM) 실시 일지 (공식 A4)';
+    document.getElementById('printModalTitle').innerText = '3. 일일 안전점검회의(TBM) 실시 일지 (공식 A4)';
     document.getElementById('printSheetContent').innerHTML = `
         <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
             <h1 style="font-size:20px; font-weight:900;">일일 안전점검회의(TBM) 실시 결과 보고서</h1>
@@ -1983,7 +2029,7 @@ function openMod3Print() {
             </tbody>
         </table>
         <table class="a4-table"><tr><th style="width:18%;">특이사항 및 전달</th><td style="white-space:pre-line;">${tbmEsc(rec.note)}</td></tr></table>
-        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">📸 당일 TBM 현장 실사진 증빙</div>
+        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">당일 TBM 현장 실사진 증빙</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
             ${rec.photos.map(p => `<div style="border:1px solid #334155; padding:6px; text-align:center;"><img src="${photoUrl(p.path)}" style="max-height:160px; max-width:100%; object-fit:cover;"><div style="font-size:11px; margin-top:4px; font-weight:700;">${tbmEsc(p.caption)}</div></div>`).join('')}
         </div>
@@ -2010,12 +2056,12 @@ function tbmCalendarHtml(siteId, status) {
         const numColor = dow === 0 ? 'var(--red-600)' : (dow === 6 ? 'var(--blue-600)' : 'var(--slate-800)');
         cells += `<button type="button" onclick="tbmSelectDate('${date}')" style="min-height:58px; padding:5px 6px; border:${border}; background:${bg}; border-radius:7px; cursor:pointer; text-align:left; font-family:inherit; display:flex; flex-direction:column; gap:2px;${sel ? ' box-shadow:0 0 0 2px var(--emerald-200);' : ''}">
             <span style="font-size:12.5px; font-weight:800; color:${numColor};">${d}${date === today ? ' <span style="font-size:9.5px; color:var(--blue-600);">오늘</span>' : ''}</span>
-            ${rec ? `<span style="font-size:10.5px; font-weight:800; color:var(--emerald-700);">✓ 작성</span><span style="font-size:10px; color:var(--slate-600);">📷 ${rec.photos.length}장</span>` : ''}
+            ${rec ? `<span style="font-size:10.5px; font-weight:800; color:var(--emerald-700);">✓ 작성</span><span style="font-size:10px; color:var(--slate-600);">${rec.photos.length}장</span>` : ''}
         </button>`;
     }
     const monthDates = Object.keys(recs).filter(k => k.slice(0, 7) === tbmCalMonth).sort();
     const monthPhotos = monthDates.reduce((a, k) => a + recs[k].photos.length, 0);
-    const summary = status === 'loading' ? '⏳ 서버에서 불러오는 중…'
+    const summary = status === 'loading' ? '서버에서 불러오는 중…'
         : (status === 'error' ? '<span style="color:var(--red-700);">⚠ 불러오지 못했습니다</span>' : `이번 달 작성 ${monthDates.length}일 · 사진 ${monthPhotos}장`);
     return `
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -2024,7 +2070,7 @@ function tbmCalendarHtml(siteId, status) {
                 <span style="font-size:15px; font-weight:900; min-width:96px; text-align:center;">${p[0]}년 ${p[1]}월</span>
                 <button class="btn btn-outline btn-sm" onclick="tbmMoveMonth(1)">다음 달 ▶</button>
                 <button class="btn btn-blue btn-sm" onclick="tbmGoToday()">오늘</button>
-                <button class="btn btn-outline btn-sm" onclick="tbmReload()">🔄 새로고침</button>
+                <button class="btn btn-outline btn-sm" onclick="tbmReload()">새로고침</button>
             </div>
             <div style="font-size:12px; font-weight:800; color:var(--emerald-800);">${summary}</div>
         </div>
@@ -2032,7 +2078,7 @@ function tbmCalendarHtml(siteId, status) {
             ${TBM_WEEK.map((w, i) => `<div style="text-align:center; font-size:11.5px; font-weight:800; padding:4px 0; color:${i === 0 ? 'var(--red-600)' : (i === 6 ? 'var(--blue-600)' : 'var(--slate-600)')};">${w}</div>`).join('')}
         </div>
         <div style="display:grid; grid-template-columns:repeat(7, 1fr); gap:4px;">${cells}</div>
-        <div style="margin-top:8px; font-size:11px; color:var(--slate-500);">초록색 칸 = 일지 작성일 · 파란 테두리 = 오늘 · 날짜를 누르면 그날 일지를 보거나 새로 작성할 수 있습니다. 다른 사람이 입력한 내용은 [🔄 새로고침]을 누르면 보입니다.</div>
+        <div style="margin-top:8px; font-size:11px; color:var(--slate-500);">초록색 칸 = 일지 작성일 · 파란 테두리 = 오늘 · 날짜를 누르면 그날 일지를 보거나 새로 작성할 수 있습니다. 다른 사람이 입력한 내용은 [새로고침]을 누르면 보입니다.</div>
     `;
 }
 
@@ -2045,14 +2091,14 @@ function renderModule3() {
     const head = `
         <div class="card">
             <div class="section-title">
-                <h2>📋 3. 일일 TBM 실시 일지 (일자별 작성 · 달력 확인 · 사진 업로드)</h2>
-                <button class="btn btn-amber" onclick="openMod3Print()">🖨️ 선택 일자 A4 프린트</button>
+                <h2>3. 일일 TBM 실시 일지 (일자별 작성 · 달력 확인 · 사진 업로드)</h2>
+                <button class="btn btn-amber" onclick="openMod3Print()">선택 일자 A4 프린트</button>
             </div>
             <div class="section-box" style="border-left:4px solid var(--emerald-600);">
                 <div style="max-width:420px; margin-bottom:12px;">
                     <div class="form-label">현장 선택 (현장별·일자별 서버 저장)</div>
                     <select class="form-select" onchange="selectGlobalSite(this.value)">
-                        ${sitesData.map(s => `<option value="${s.id}" ${s.id === siteId ? 'selected' : ''}>🏗️ ${tbmEsc(s.name)} (${tbmEsc(s.boss)})</option>`).join('')}
+                        ${sitesData.map(s => `<option value="${s.id}" ${s.id === siteId ? 'selected' : ''}>${tbmEsc(s.name)} (${tbmEsc(s.boss)})</option>`).join('')}
                     </select>
                 </div>
                 ${tbmCalendarHtml(siteId, status)}
@@ -2061,15 +2107,15 @@ function renderModule3() {
         return head + `
             <div class="section-box" style="text-align:center; padding:28px 16px; background:#fff;">
                 ${selStatus === 'error'
-                    ? '<div style="font-size:13px; font-weight:700; color:var(--red-700); margin-bottom:12px;">서버에서 일지를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div><button class="btn btn-blue" onclick="tbmReload()">🔄 다시 불러오기</button>'
-                    : '<div style="font-size:13px; font-weight:700; color:var(--slate-600);">⏳ 서버에서 일지를 불러오는 중입니다…</div>'}
+                    ? '<div style="font-size:13px; font-weight:700; color:var(--red-700); margin-bottom:12px;">서버에서 일지를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div><button class="btn btn-blue" onclick="tbmReload()">다시 불러오기</button>'
+                    : '<div style="font-size:13px; font-weight:700; color:var(--slate-600);">서버에서 일지를 불러오는 중입니다…</div>'}
             </div>
         </div>`;
     }
     const title = `
             <div class="section-title" style="margin:4px 0 12px;">
-                <span style="font-size:15px;">🗓️ ${tbmDateLabel(tbmSelectedDate)} 일지 ${rec ? '<span style="font-size:11px; background:var(--emerald-100); color:var(--emerald-800); padding:2px 7px; border-radius:4px;">작성됨</span>' : '<span style="font-size:11px; background:var(--red-100); color:var(--red-700); padding:2px 7px; border-radius:4px;">미작성</span>'}</span>
-                ${rec ? '<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="tbmDeleteRecord()">🗑️ 이 날짜 일지 삭제</button>' : ''}
+                <span style="font-size:15px;">${tbmDateLabel(tbmSelectedDate)} 일지 ${rec ? '<span style="font-size:11px; background:var(--emerald-100); color:var(--emerald-800); padding:2px 7px; border-radius:4px;">작성됨</span>' : '<span style="font-size:11px; background:var(--red-100); color:var(--red-700); padding:2px 7px; border-radius:4px;">미작성</span>'}</span>
+                ${rec ? '<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="tbmDeleteRecord()">이 날짜 일지 삭제</button>' : ''}
             </div>`;
     if (!rec) {
         return head + title + `
@@ -2111,14 +2157,14 @@ function renderModule3() {
             </div>
             <div id="tbmDropZone" class="section-box" style="border-left:4px solid var(--purple-600);" data-paste="tbm" data-paste-label="TBM 현장 실사진" ondragover="tbmDragOver(event)" ondragleave="tbmDragLeave(event)" ondrop="tbmDrop(event, '${siteId}')">
                 <div class="section-title">
-                    <span>📸 ${tbmDateLabel(tbmSelectedDate)} TBM 현장 실사진 (${tbmEsc(getSiteLabelById(siteId))})</span>
+                    <span>${tbmDateLabel(tbmSelectedDate)} TBM 현장 실사진 (${tbmEsc(getSiteLabelById(siteId))})</span>
                     <span style="display:flex; gap:6px; flex-wrap:wrap;">
-                        ${tbmIsTouchDevice() ? `<label class="btn btn-emerald btn-sm" style="cursor:pointer;">📸 사진 촬영<input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleMod3PhotoUpload(event, '${siteId}')"></label>` : ''}
-                        <label class="btn btn-blue btn-sm" style="cursor:pointer;">📷 + ${tbmIsTouchDevice() ? '앨범에서 선택' : '당일 사진 업로드'}<input type="file" accept="image/*" multiple class="hidden" onchange="handleMod3PhotoUpload(event, '${siteId}')"></label>
+                        ${tbmIsTouchDevice() ? `<label class="btn btn-emerald btn-sm" style="cursor:pointer;">사진 촬영<input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleMod3PhotoUpload(event, '${siteId}')"></label>` : ''}
+                        <label class="btn btn-blue btn-sm" style="cursor:pointer;">+ ${tbmIsTouchDevice() ? '앨범에서 선택' : '당일 사진 업로드'}<input type="file" accept="image/*" multiple class="hidden" onchange="handleMod3PhotoUpload(event, '${siteId}')"></label>
                     </span>
                 </div>
-                ${tbmUploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">⏳ 사진 ${tbmUploading}장 올리는 중…</div>` : ''}
-                <div style="border:2px dashed var(--slate-300); border-radius:8px; padding:12px; margin-bottom:10px; text-align:center; font-size:12.5px; font-weight:700; color:var(--slate-500); background:#fff;">${tbmIsTouchDevice() ? '📸 [사진 촬영]으로 바로 찍거나, [앨범에서 선택]으로 찍어 둔 사진을 올립니다' : '🖱️ 사진 파일을 이 칸으로 끌어다 놓으면 바로 올라갑니다 (여러 장 가능)' + PASTE_HINT}${rec.photos.length || tbmUploading > 0 ? '' : '<div style="font-size:11.5px; font-weight:600; margin-top:3px;">아직 올린 사진이 없습니다.</div>'}</div>
+                ${tbmUploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">사진 ${tbmUploading}장 올리는 중…</div>` : ''}
+                <div style="border:2px dashed var(--slate-300); border-radius:8px; padding:12px; margin-bottom:10px; text-align:center; font-size:12.5px; font-weight:700; color:var(--slate-500); background:#fff;">${tbmIsTouchDevice() ? '[사진 촬영]으로 바로 찍거나, [앨범에서 선택]으로 찍어 둔 사진을 올립니다' : '사진 파일을 이 칸으로 끌어다 놓으면 바로 올라갑니다 (여러 장 가능)' + PASTE_HINT}${rec.photos.length || tbmUploading > 0 ? '' : '<div style="font-size:11.5px; font-weight:600; margin-top:3px;">아직 올린 사진이 없습니다.</div>'}</div>
                 <div class="photo-grid">
                     ${rec.photos.map((p, idx) => `
                         <div class="photo-card">
@@ -2141,10 +2187,10 @@ const FB_TYPES = [['실명', '실명 건의 (TBM·안전건의함)'], ['익명(Q
 
 makeRecordModule({
     id: 4, name: 'fb', module: 'feedback', mode: 'list', approval: false, photoKeys: ['photos'],
-    title: '💬 4. 종사자 의견청취 및 조치·회신 (QR·상시 건의 관리)',
+    title: '4. 종사자 의견청취 및 조치·회신 (QR·상시 건의 관리)',
     itemLabel: '의견', newLabel: '+ 새 의견 등록', saveLabel: '의견 저장',
     listTitle: '건의 내용', listStatusTitle: '처리 상태',
-    printTitle: '🖨️ 4. 종사자 의견청취 및 조치·회신 결과서 (공식 A4)',
+    printTitle: '4. 종사자 의견청취 및 조치·회신 결과서 (공식 A4)',
     blank: () => ({ date: todayStr(), type: '실명', writer: '', status: '접수대기', content: '', reply: '', photos: [] }),
     normalize: (d) => ({
         date: d.date || '', type: d.type || '실명', writer: d.writer || '', status: d.status || '접수대기',
@@ -2169,10 +2215,10 @@ makeRecordModule({
         </div>
         <div class="section-box" style="border-left:4px solid var(--blue-600);" ${rmDropAttrs(c.name, 'photos', c.locked)}>
             <div class="section-title">
-                <span>📸 건의사항 조치 증빙 사진 (${c.siteLabel})</span>
-                ${rmUploadBtn(c.name, 'photos', '📷 + 조치 사진 업로드', 'btn-blue', c.locked)}
+                <span>건의사항 조치 증빙 사진 (${c.siteLabel})</span>
+                ${rmUploadBtn(c.name, 'photos', '+ 조치 사진 업로드', 'btn-blue', c.locked)}
             </div>
-            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">⏳ 사진 ${c.uploading}장 올리는 중…</div>` : ''}
+            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">사진 ${c.uploading}장 올리는 중…</div>` : ''}
             ${r.photos.length || c.uploading > 0 ? '' : '<div style="font-size:12px; color:var(--slate-500);">아직 올린 사진이 없습니다.</div>'}
             ${rmPhotoGrid(c.name, 'photos', r.photos, c.locked)}
         </div>`,
@@ -2186,7 +2232,7 @@ makeRecordModule({
             <tr><th>종사자 건의 내용</th><td colspan="3" style="white-space:pre-line;">${esc(r.content)}</td></tr>
             <tr><th>조치 결과 및 회신</th><td colspan="3" style="white-space:pre-line;">${esc(r.reply)}</td></tr>
         </table>
-        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">📸 의견청취 및 조치 완료 증빙 사진</div>
+        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">의견청취 및 조치 완료 증빙 사진</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">${rmPrintPhotos(r.photos)}</div>`
 });
 function renderModule4() { return rmRender('fb'); }
@@ -2195,10 +2241,10 @@ function renderModule4() { return rmRender('fb'); }
 // 서버 기록 한 건 = 개선사례 한 건.  data = { date, hazardType, location, riskChange, beforeDesc, afterDesc, beforePhotos, afterPhotos }
 makeRecordModule({
     id: 5, name: 'haz', module: 'hazard', mode: 'list', approval: true, photoKeys: ['beforePhotos', 'afterPhotos'],
-    title: '⚠️ 5. 유해·위험요인 개선사례 (Before / After 비교 관리)',
+    title: '⚠ 5. 유해·위험요인 개선사례 (Before / After 비교 관리)',
     itemLabel: '개선사례', newLabel: '+ 새 개선사례 등록', saveLabel: '개선사례 저장',
     listTitle: '발굴 위치 · 재해 유형', listStatusTitle: '위험성 감소',
-    printTitle: '🖨️ 5. 유해·위험요인 개선사례 (Before / After) 보고서',
+    printTitle: '5. 유해·위험요인 개선사례 (Before / After) 보고서',
     blank: () => ({ date: todayStr(), hazardType: '', location: '', riskChange: '', beforeDesc: '', afterDesc: '', beforePhotos: [], afterPhotos: [] }),
     normalize: (d) => ({
         date: d.date || '', hazardType: d.hazardType || '', location: d.location || '', riskChange: d.riskChange || '',
@@ -2227,22 +2273,22 @@ makeRecordModule({
             <div class="grid-2">
                 <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px;" ${rmDropAttrs(c.name, 'beforePhotos', c.locked, '개선 전 사진')}>
                     <div class="section-title">
-                        <span style="color:var(--red-700);">🚨 개선 전 (Before) 유해·위험 상태</span>
-                        ${rmUploadBtn(c.name, 'beforePhotos', '📷 + 개선 전 사진 추가', 'btn-red', c.locked)}
+                        <span style="color:var(--red-700);">개선 전 (Before) 유해·위험 상태</span>
+                        ${rmUploadBtn(c.name, 'beforePhotos', '+ 개선 전 사진 추가', 'btn-red', c.locked)}
                     </div>
                     ${rmTextarea(c.name, r, 'beforeDesc', '', c.dis)}
                     ${rmPhotoGrid(c.name, 'beforePhotos', r.beforePhotos, c.locked)}
                 </div>
                 <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; padding:12px;" ${rmDropAttrs(c.name, 'afterPhotos', c.locked, '개선 후 사진')}>
                     <div class="section-title">
-                        <span style="color:var(--emerald-800);">✅ 개선 후 (After) 안전보건 조치 결과</span>
-                        ${rmUploadBtn(c.name, 'afterPhotos', '📷 + 개선 후 사진 추가', 'btn-emerald', c.locked)}
+                        <span style="color:var(--emerald-800);">✓ 개선 후 (After) 안전보건 조치 결과</span>
+                        ${rmUploadBtn(c.name, 'afterPhotos', '+ 개선 후 사진 추가', 'btn-emerald', c.locked)}
                     </div>
                     ${rmTextarea(c.name, r, 'afterDesc', '', c.dis)}
                     ${rmPhotoGrid(c.name, 'afterPhotos', r.afterPhotos, c.locked)}
                 </div>
             </div>
-            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-top:8px;">⏳ 사진 ${c.uploading}장 올리는 중…</div>` : ''}
+            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-top:8px;">사진 ${c.uploading}장 올리는 중…</div>` : ''}
         </div>`,
     printHtml: (r, p) => `
         <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
@@ -2251,17 +2297,17 @@ makeRecordModule({
         <table class="a4-table">
             <tr><th style="width:18%;">현장 명칭</th><td style="width:32%; font-weight:800;">${p.siteLabel}</td><th style="width:18%;">조치 일자</th><td style="width:32%;">${esc(r.date)}</td></tr>
             <tr><th>발생 위치 / 재해유형</th><td>${esc(r.location)}${r.hazardType ? ' (' + esc(r.hazardType) + ')' : ''}</td><th>위험성 감소</th><td style="font-weight:800; color:#047857;">${esc(r.riskChange)}</td></tr>
-            <tr><th>🚨 개선 전 (Before)</th><td colspan="3" style="white-space:pre-line;">${esc(r.beforeDesc)}</td></tr>
-            <tr><th>✅ 개선 후 (After)</th><td colspan="3" style="white-space:pre-line;">${esc(r.afterDesc)}</td></tr>
+            <tr><th>개선 전 (Before)</th><td colspan="3" style="white-space:pre-line;">${esc(r.beforeDesc)}</td></tr>
+            <tr><th>✓ 개선 후 (After)</th><td colspan="3" style="white-space:pre-line;">${esc(r.afterDesc)}</td></tr>
         </table>
         ${p.approvalRow}
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px;">
             <div>
-                <div style="font-weight:800; color:#dc2626; margin-bottom:6px; text-align:center;">🚨 개선 전 (Before) 사진</div>
+                <div style="font-weight:800; color:#dc2626; margin-bottom:6px; text-align:center;">개선 전 (Before) 사진</div>
                 ${rmPrintPhotos(r.beforePhotos)}
             </div>
             <div>
-                <div style="font-weight:800; color:#047857; margin-bottom:6px; text-align:center;">✅ 개선 후 (After) 사진</div>
+                <div style="font-weight:800; color:#047857; margin-bottom:6px; text-align:center;">✓ 개선 후 (After) 사진</div>
                 ${rmPrintPhotos(r.afterPhotos)}
             </div>
         </div>`
@@ -2483,7 +2529,7 @@ function mod6SaveBarInner(key) {
         ? '<span style="color:var(--amber-600); font-weight:800;">● 저장하지 않은 변경이 있습니다</span>'
         : `<span style="color:var(--emerald-700); font-weight:800;">✓ ${when ? when + ' ' : ''}서버에 저장됨</span>`;
     return `<div style="font-size:12.5px;">${msg}</div>
-        <button id="mod6SaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="mod6SaveNow()">💾 점검표 저장</button>`;
+        <button id="mod6SaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="mod6SaveNow()">점검표 저장</button>`;
 }
 function mod6RefreshSaveBar() {
     if (uiLater('mod6Bar', mod6RefreshSaveBar)) return;
@@ -2548,7 +2594,7 @@ function openMod6Print() {
         ? `확인일 <b>${mod6Esc(okInfo.confirmedAt)}</b> &nbsp;·&nbsp; 확인자 <span style="position:relative; display:inline-block; font-weight:800; padding-right:${sealUrl ? 60 : 0}px;">${mod6Esc(okInfo.confirmer)}${sealUrl ? ` (인)<img src="${sealUrl}" style="position:absolute; right:0; top:50%; transform:translateY(-50%); height:56px; opacity:0.92;">` : ''}</span>`
         : '<span style="color:#b91c1c; font-weight:700;">미확인 (본사 확인 전)</span>';
     const doneCell = (r) => r.result !== '보완필요' ? '-' : (r.done ? `완료${r.doneDate ? '<br>' + mod6Esc(r.doneDate) : ''}` : '미완료');
-    document.getElementById('printModalTitle').innerText = '🖨️ 6. 안전·보건 관계법령 의무이행 반기 점검표 (22대 항목)';
+    document.getElementById('printModalTitle').innerText = '6. 안전·보건 관계법령 의무이행 반기 점검표 (22대 항목)';
     document.getElementById('printSheetContent').innerHTML = `
         <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:8px; margin-bottom:10px;">
             <h1 style="font-size:19px; font-weight:900;">안전·보건 관계법령 의무이행 반기 점검 결과표 (22대 항목)</h1>
@@ -2583,14 +2629,14 @@ function renderModule6() {
     const head = `
         <div class="card">
             <div class="section-title">
-                <h2>⚖️ 6. 안전·보건 관계법령 의무이행 반기 점검표 (22대 필수 항목)</h2>
-                <button class="btn btn-amber" onclick="openMod6Print()">🖨️ 22대 점검표 A4 프린트</button>
+                <h2>6. 안전·보건 관계법령 의무이행 반기 점검표 (22대 필수 항목)</h2>
+                <button class="btn btn-amber" onclick="openMod6Print()">22대 점검표 A4 프린트</button>
             </div>
             <div class="section-box" style="border-left:4px solid var(--emerald-600); padding:12px;">
                 <div class="grid-2">
                     <div><div class="form-label">점검 현장 (현장별·반기별 서버 저장)</div>
                         <select class="form-select" onchange="selectGlobalSite(this.value)">
-                            ${sitesData.map(s => `<option value="${s.id}" ${s.id === siteId ? 'selected' : ''}>🏗️ ${mod6Esc(s.name)} (${mod6Esc(s.boss)})</option>`).join('')}
+                            ${sitesData.map(s => `<option value="${s.id}" ${s.id === siteId ? 'selected' : ''}>${mod6Esc(s.name)} (${mod6Esc(s.boss)})</option>`).join('')}
                         </select>
                     </div>
                     <div><div class="form-label">점검 반기</div>
@@ -2599,7 +2645,7 @@ function renderModule6() {
                             <span style="font-size:14.5px; font-weight:900; min-width:150px; text-align:center;">${mod6HalfLabel(mod6Half)}</span>
                             <button class="btn btn-outline btn-sm" onclick="mod6MoveHalf(1)">다음 반기 ▶</button>
                             ${isNow ? '' : '<button class="btn btn-blue btn-sm" onclick="mod6GoCurrentHalf()">이번 반기</button>'}
-                            <button class="btn btn-outline btn-sm" onclick="mod6Reload()">🔄 새로고침</button>
+                            <button class="btn btn-outline btn-sm" onclick="mod6Reload()">새로고침</button>
                         </div>
                     </div>
                 </div>
@@ -2608,8 +2654,8 @@ function renderModule6() {
         return head + `
             <div class="section-box" style="text-align:center; padding:28px 16px; background:#fff;">
                 ${box.status === 'error'
-                    ? '<div style="font-size:13px; font-weight:700; color:var(--red-700); margin-bottom:12px;">서버에서 점검표를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div><button class="btn btn-blue" onclick="mod6Reload()">🔄 다시 불러오기</button>'
-                    : '<div style="font-size:13px; font-weight:700; color:var(--slate-600);">⏳ 서버에서 점검표를 불러오는 중입니다…</div>'}
+                    ? '<div style="font-size:13px; font-weight:700; color:var(--red-700); margin-bottom:12px;">서버에서 점검표를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div><button class="btn btn-blue" onclick="mod6Reload()">다시 불러오기</button>'
+                    : '<div style="font-size:13px; font-weight:700; color:var(--slate-600);">서버에서 점검표를 불러오는 중입니다…</div>'}
             </div>
         </div>`;
     }
@@ -2628,14 +2674,14 @@ function renderModule6() {
         mod6Seal.status === 'ready' && mod6Seal.path
             ? `<img src="${photoUrl(mod6Seal.path)}" style="height:44px; border:1px solid var(--slate-200); border-radius:6px; background:#fff; padding:2px;"><span style="font-size:12px; font-weight:800; color:var(--emerald-700);">회사 도장 등록됨</span>${sealPick('도장 변경')}`
             : (mod6Seal.status === 'ready'
-                ? `<span style="font-size:12px; font-weight:800; color:var(--amber-600);">회사 도장 미등록</span>${sealPick('🖋️ 도장 이미지 등록')}<span style="font-size:11px; color:var(--slate-500);">등록하지 않으면 인쇄물에 확인자 이름만 나옵니다.</span>`
+                ? `<span style="font-size:12px; font-weight:800; color:var(--amber-600);">회사 도장 미등록</span>${sealPick('도장 이미지 등록')}<span style="font-size:11px; color:var(--slate-500);">등록하지 않으면 인쇄물에 확인자 이름만 나옵니다.</span>`
                 : (mod6Seal.status === 'error' ? '<span style="font-size:12px; color:var(--red-700);">도장을 불러오지 못했습니다. 새로고침해 주세요.</span>' : '<span style="font-size:12px; color:var(--slate-500);">도장 확인 중…</span>')));
     let approvalHtml;
     if (locked) {
         approvalHtml = `
             <div class="section-box" style="border:2px solid var(--emerald-600); background:var(--emerald-50); padding:12px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                 <div>
-                    <div style="font-size:14px; font-weight:900; color:var(--emerald-800);">✅ 본사 최종 확인 완료</div>
+                    <div style="font-size:14px; font-weight:900; color:var(--emerald-800);">✓ 본사 최종 확인 완료</div>
                     <div style="font-size:12px; color:var(--slate-700); margin-top:3px;">확인일 ${mod6Esc(box.ok.confirmedAt)} · 확인자 ${mod6Esc(box.ok.confirmer)} · 확인이 끝난 점검표는 수정할 수 없습니다.</div>
                 </div>
                 ${mgr ? `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">${sealPanel}<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="mod6CancelConfirm()">확인 취소</button></div>` : ''}
@@ -2643,16 +2689,16 @@ function renderModule6() {
     } else if (mgr) {
         approvalHtml = `
             <div class="section-box" style="border-left:4px solid var(--purple-600); padding:12px;">
-                <div class="section-title" style="margin-bottom:8px;">🏛️ 본사 최종 확인</div>
+                <div class="section-title" style="margin-bottom:8px;">본사 최종 확인</div>
                 <div style="display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap;">
                     <div style="flex:1; min-width:200px;"><div class="form-label">확인자</div><input type="text" id="mod6Confirmer" class="form-input" placeholder="예: 대표이사 홍길동" value="${mod6Esc(mod6ConfirmerDraft)}" oninput="mod6ConfirmerDraft=this.value"></div>
-                    <button class="btn btn-purple" style="padding:10px 18px; font-size:13.5px;" onclick="mod6Confirm()">✅ 본사 확인 후 저장</button>
+                    <button class="btn btn-purple" style="padding:10px 18px; font-size:13.5px;" onclick="mod6Confirm()">✓ 본사 확인 후 저장</button>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px;">${sealPanel}</div>
                 <div style="font-size:11px; color:var(--slate-500); margin-top:8px;">확인 후 저장하면 인쇄물의 '본사 최종 확인' 칸에 확인일·확인자와 도장이 들어가고, 현장에서는 더 이상 수정할 수 없습니다.</div>
             </div>`;
     } else {
-        approvalHtml = `<div style="background:var(--amber-50); border:1px solid var(--amber-500); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">⏳ 본사 확인 전입니다. 작성을 마치고 [점검표 저장]을 누르면 본사에서 확인합니다.</div>`;
+        approvalHtml = `<div style="background:var(--amber-50); border:1px solid var(--amber-500); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">본사 확인 전입니다. 작성을 마치고 [점검표 저장]을 누르면 본사에서 확인합니다.</div>`;
     }
     return head + `
             <div class="section-box" style="border-left:4px solid var(--blue-600); padding:12px;">
@@ -2663,7 +2709,7 @@ function renderModule6() {
                 </div>
                 <div style="display:flex; align-items:flex-end; gap:10px; margin-top:10px; flex-wrap:wrap;">
                     <div style="flex:1; min-width:260px;"><div class="form-label">점검 결과 요약 (자동 집계)</div><input type="text" class="form-input" value="${sum.text}" readonly style="font-weight:800; color:${allClear ? 'var(--emerald-700)' : 'var(--red-600)'};"></div>
-                    ${locked ? '' : '<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="mod6DeleteRecord()">🗑️ 이 반기 점검표 삭제</button>'}
+                    ${locked ? '' : '<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="mod6DeleteRecord()">이 반기 점검표 삭제</button>'}
                 </div>
             </div>
             ${approvalHtml}
@@ -2705,10 +2751,10 @@ function renderModule6() {
 // 서버 기록 한 건 = 현장·반기 하나.  data = { date, scenario, participants, step1, step2, step3, evalNote, photos }
 makeRecordModule({
     id: 7, name: 'drill', module: 'drill', mode: 'half', approval: true, photoKeys: ['photos'],
-    title: '🚒 7. 비상사태 대비훈련 결과관리 (작업중지·대피·응급구호 훈련)',
+    title: '7. 비상사태 대비훈련 결과관리 (작업중지·대피·응급구호 훈련)',
     itemLabel: '훈련 결과', newLabel: '+ 이 반기 훈련 결과 작성', saveLabel: '훈련 결과 저장', halfTitle: '훈련 반기',
     printLabel: '훈련보고서 A4 프린트',
-    printTitle: '🖨️ 7. 비상사태 대비훈련 실시 결과보고서 (공식 A4)',
+    printTitle: '7. 비상사태 대비훈련 실시 결과보고서 (공식 A4)',
     blank: () => ({ date: todayStr(), scenario: '', participants: '', step1: '', step2: '', step3: '', evalNote: '', photos: [] }),
     normalize: (d) => ({
         date: d.date || '', scenario: d.scenario || '', participants: d.participants || '',
@@ -2736,10 +2782,10 @@ makeRecordModule({
         </div>
         <div class="section-box" style="border-left:4px solid var(--blue-600);" ${rmDropAttrs(c.name, 'photos', c.locked)}>
             <div class="section-title">
-                <span>📸 비상사태 대비훈련 실시 사진 (${c.siteLabel})</span>
-                ${rmUploadBtn(c.name, 'photos', '📷 + 훈련 사진 업로드', 'btn-blue', c.locked)}
+                <span>비상사태 대비훈련 실시 사진 (${c.siteLabel})</span>
+                ${rmUploadBtn(c.name, 'photos', '+ 훈련 사진 업로드', 'btn-blue', c.locked)}
             </div>
-            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">⏳ 사진 ${c.uploading}장 올리는 중…</div>` : ''}
+            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">사진 ${c.uploading}장 올리는 중…</div>` : ''}
             ${r.photos.length || c.uploading > 0 ? '' : '<div style="font-size:12px; color:var(--slate-500);">아직 올린 사진이 없습니다.</div>'}
             ${rmPhotoGrid(c.name, 'photos', r.photos, c.locked)}
         </div>`,
@@ -2756,7 +2802,7 @@ makeRecordModule({
             <tr><th>강평 및 개선사항</th><td colspan="3">${esc(r.evalNote)}</td></tr>
         </table>
         ${p.approvalRow}
-        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">📸 비상사태 대비훈련 실시 사진 증빙</div>
+        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">비상사태 대비훈련 실시 사진 증빙</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">${rmPrintPhotos(r.photos)}</div>`
 });
 function renderModule7() { return rmRender('drill'); }
@@ -2822,10 +2868,10 @@ function mod8PrintTable(questions, scores) {
 // ① 대표이사의 현장소장 평가
 makeRecordModule({
     id: 8, name: 'evb', module: 'eval_boss', mode: 'half', approval: true, managerOnly: true, photoKeys: [],
-    title: '① 안전보건관리책임자(현장소장) 반기 평가 <span style="background:var(--purple-100); color:var(--purple-700); font-weight:800; font-size:11px; padding:3px 8px; border-radius:4px; vertical-align:middle;">🛡️ 본사 전용 — 현장 계정 열람 불가</span>',
+    title: '① 안전보건관리책임자(현장소장) 반기 평가 <span style="background:var(--purple-100); color:var(--purple-700); font-weight:800; font-size:11px; padding:3px 8px; border-radius:4px; vertical-align:middle;">본사 전용 — 현장 계정 열람 불가</span>',
     itemLabel: '소장 평가', newLabel: '+ 이 반기 소장 평가 작성', saveLabel: '소장 평가 저장', halfTitle: '평가 반기',
     printLabel: '소장 평가표 A4 프린트',
-    printTitle: '🖨️ ① 안전보건관리책임자(현장소장) 반기 평가표',
+    printTitle: '① 안전보건관리책임자(현장소장) 반기 평가표',
     blank: () => ({ date: todayStr(), evaluator: hqOrg.ceoName || '', scores: [0, 0, 0, 0, 0], comment: '' }),
     normalize: (d) => ({ date: d.date || '', evaluator: d.evaluator || '', scores: mod8NormScores(d.scores), comment: d.comment || '' }),
     confirmWarn: (r) => mod8Blank(r.scores) ? ['미평가 항목 ' + mod8Blank(r.scores) + '개가 남아 있습니다'] : [],
@@ -2863,7 +2909,7 @@ makeRecordModule({
     title: '② 안전관리자 및 ③ 관리감독자(공무·공사·반장) 반기 평가',
     itemLabel: '관리자 평가', newLabel: '+ 이 반기 관리자 평가 작성', saveLabel: '관리자 평가 저장', halfTitle: '평가 반기',
     printLabel: '관리자 평가표 A4 프린트',
-    printTitle: '🖨️ ② 안전관리자 · ③ 관리감독자 반기 평가표',
+    printTitle: '② 안전관리자 · ③ 관리감독자 반기 평가표',
     blank: (siteId) => ({ date: todayStr(), evaluator: ((sitesData.find(s => s.id === siteId) || {}).boss) || '', safetyScores: [0, 0, 0, 0, 0], superScores: [0, 0, 0, 0, 0], comment: '' }),
     normalize: (d) => ({ date: d.date || '', evaluator: d.evaluator || '', safetyScores: mod8NormScores(d.safetyScores), superScores: mod8NormScores(d.superScores), comment: d.comment || '' }),
     confirmWarn: (r, siteObj) => { const n = (mod8HasSafety(siteObj, r) ? mod8Blank(r.safetyScores) : 0) + mod8Blank(r.superScores); return n ? ['미평가 항목 ' + n + '개가 남아 있습니다'] : []; },
@@ -2950,10 +2996,10 @@ function mod9MoneySet(el, idx, sub) { rmRowSet('bud', 'rows', idx, sub, mod9Num(
 const MOD9_CATEGORIES = ['안전보건 평가 및 측정비', '안전보건 교육 자료 구비', '안전보건용품 구입비', '안전 보건 회의 및 행사비', '안전보건 인력 인건비', '안전시설비', '개인보호구', '근로자 건강보호', '기타'];
 makeRecordModule({
     id: 9, name: 'bud', module: 'budget', mode: 'year', scope: 'company', approval: true, managerOnly: true, photoKeys: ['photos'],
-    title: '💰 9. 안전보건 예산 편성 및 집행 관리대장',
+    title: '9. 안전보건 예산 편성 및 집행 관리대장',
     itemLabel: '예산대장', newLabel: '+ 이 연도 예산대장 작성', saveLabel: '예산대장 저장', halfTitle: '예산 연도',
     printLabel: '예산대장 A4 프린트',
-    printTitle: '🖨️ 9. 안전보건 예산 편성 및 집행 실적 보고서 (공식 A4)',
+    printTitle: '9. 안전보건 예산 편성 및 집행 실적 보고서 (공식 A4)',
     blank: () => ({
         date: todayStr(), writer: '',
         rows: ['안전보건 평가 및 측정비', '안전보건 교육 자료 구비', '안전보건용품 구입비', '안전 보건 회의 및 행사비', '안전보건 인력 인건비'].map(c => ({ cat: c, name: '', plan: 0, exec: 0, note: '' })),
@@ -3035,10 +3081,10 @@ makeRecordModule({
         </div>`}
         <div class="section-box" style="border-left:4px solid var(--blue-600);" ${rmDropAttrs(c.name, 'photos', c.locked)}>
             <div class="section-title">
-                <span>📸 안전보건 예산 집행 증빙 사진 (세금계산서·반입사진·지급대장 등)</span>
-                ${rmUploadBtn(c.name, 'photos', '📷 + 증빙 사진 업로드', 'btn-blue', c.locked)}
+                <span>안전보건 예산 집행 증빙 사진 (세금계산서·반입사진·지급대장 등)</span>
+                ${rmUploadBtn(c.name, 'photos', '+ 증빙 사진 업로드', 'btn-blue', c.locked)}
             </div>
-            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">⏳ 사진 ${c.uploading}장 올리는 중…</div>` : ''}
+            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">사진 ${c.uploading}장 올리는 중…</div>` : ''}
             ${r.photos.length || c.uploading > 0 ? '' : '<div style="font-size:12px; color:var(--slate-500);">아직 올린 사진이 없습니다.</div>'}
             ${rmPhotoGrid(c.name, 'photos', r.photos, c.locked)}
         </div>`;
@@ -3085,7 +3131,7 @@ makeRecordModule({
             </tbody>
         </table>
         ${p.approvalRow}
-        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">📸 안전보건 예산 집행 및 물품 반입 증빙 사진</div>
+        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">안전보건 예산 집행 및 물품 반입 증빙 사진</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">${rmPrintPhotos(r.photos)}</div>`;
     }
 });
@@ -3174,9 +3220,9 @@ function formsRemoveFile(idx) {
 
 makeRecordModule({
     id: 10, name: 'forms', module: 'forms', mode: 'list', scope: 'company', approval: false, managerOnly: true, photoKeys: [], noPrint: true,
-    title: '📁 10. 서식 게시판 (매뉴얼·법정서식 내려받기)',
+    title: '10. 서식 게시판 (매뉴얼·법정서식 내려받기)',
     itemLabel: '게시글', newLabel: '+ 새 서식 올리기', saveLabel: '게시글 저장',
-    listTitle: '제목', listStatusTitle: '분류', listCountTitle: '파일', listCount: (r) => '📎 ' + r.files.length,
+    listTitle: '제목', listStatusTitle: '분류', listCountTitle: '파일', listCount: (r) => r.files.length + '개',
     blank: () => ({ date: todayStr(), title: '', category: '', desc: '', files: [] }),
     normalize: (d) => ({ date: d.date || '', title: d.title || '', category: d.category || '', desc: d.desc || '', files: formsNormFiles(d.files) }),
     listCols: (r) => ({ date: r.date, text: r.title, sub: r.desc.split('\n')[0].slice(0, 70), status: r.category, statusColor: 'var(--blue-700)' }),
@@ -3193,17 +3239,17 @@ makeRecordModule({
         </div>
         <div class="section-box" style="border-left:4px solid var(--blue-600);" ${c.locked ? '' : 'data-paste="forms" data-paste-label="서식 첨부 파일" ondragover="rmDragOver(event, this)" ondragleave="rmDragLeave(event, this)" ondrop="formsDrop(event, this)"'}>
             <div class="section-title">
-                <span>📎 첨부 파일 (${r.files.length}개)</span>
-                ${c.locked ? '' : `<label class="btn btn-blue btn-sm" style="cursor:pointer;">📎 + 파일 올리기<input type="file" multiple class="hidden" accept="${FORMS_EXT.map(e => '.' + e).join(',')}" onchange="formsUpload(event)"></label>`}
+                <span>첨부 파일 (${r.files.length}개)</span>
+                ${c.locked ? '' : `<label class="btn btn-blue btn-sm" style="cursor:pointer;">+ 파일 올리기<input type="file" multiple class="hidden" accept="${FORMS_EXT.map(e => '.' + e).join(',')}" onchange="formsUpload(event)"></label>`}
             </div>
-            ${formsUploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">⏳ 파일 ${formsUploading}개 올리는 중…</div>` : ''}
-            ${c.locked ? '' : '<div style="border:2px dashed var(--slate-300); border-radius:8px; padding:8px; margin-bottom:8px; text-align:center; font-size:12px; font-weight:700; color:var(--slate-500); background:#fff;">🖱️ 파일을 이 칸으로 끌어다 놓으면 바로 올라갑니다 (여러 개 가능)' + PASTE_HINT + '</div>'}
+            ${formsUploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">파일 ${formsUploading}개 올리는 중…</div>` : ''}
+            ${c.locked ? '' : '<div style="border:2px dashed var(--slate-300); border-radius:8px; padding:8px; margin-bottom:8px; text-align:center; font-size:12px; font-weight:700; color:var(--slate-500); background:#fff;">파일을 이 칸으로 끌어다 놓으면 바로 올라갑니다 (여러 개 가능)' + PASTE_HINT + '</div>'}
             ${r.files.length || formsUploading > 0 ? '' : `<div style="font-size:12px; color:var(--slate-500);">아직 올린 파일이 없습니다.${c.locked ? '' : ' PDF, 한글(hwp), 워드, 엑셀, 파워포인트, 압축 파일을 올릴 수 있습니다 (1개 20MB 이하).'}</div>`}
             <div style="display:flex; flex-direction:column; gap:6px;">
                 ${r.files.map((f, idx) => `
                     <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#fff; border:1px solid var(--slate-200); border-radius:8px; padding:8px 10px;">
-                        <span style="flex:1; min-width:160px; font-weight:800; font-size:13px; word-break:break-all;">📄 ${esc(f.name)} <span style="font-weight:600; font-size:11px; color:var(--slate-500);">(${formsSizeLabel(f.size)})</span></span>
-                        <button class="btn btn-emerald btn-sm" onclick="formsDownload(${idx})">⬇ 내려받기</button>
+                        <span style="flex:1; min-width:160px; font-weight:800; font-size:13px; word-break:break-all;">${esc(f.name)} <span style="font-weight:600; font-size:11px; color:var(--slate-500);">(${formsSizeLabel(f.size)})</span></span>
+                        <button class="btn btn-emerald btn-sm" onclick="formsDownload(${idx})">내려받기</button>
                         ${c.locked ? '' : `<button class="btn btn-red btn-sm" onclick="formsRemoveFile(${idx})">삭제</button>`}
                     </div>`).join('')}
             </div>
@@ -3298,9 +3344,9 @@ function ntcBarInner() {
     const t = ntc.savedAt[id], when = t ? String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ' ' : '';
     const msg = ntc.dirty[id] ? '<span style="color:var(--amber-600); font-weight:800;">● 저장하지 않은 변경이 있습니다</span>' : `<span style="color:var(--emerald-700); font-weight:800;">✓ ${when}서버에 저장됨</span>`;
     const pub = n.published
-        ? '<span style="font-size:12px; font-weight:800; color:#047857;">📢 현장에 게시 중</span> <button class="btn btn-outline btn-sm" onclick="ntcPublish(false)">게시 내리기</button>'
-        : '<span style="font-size:12px; font-weight:800; color:#b45309;">✏️ 작성 중 (현장에는 아직 보이지 않음)</span> <button class="btn btn-blue" onclick="ntcPublish(true)">📢 현장에 게시</button>';
-    return `<div style="font-size:12.5px;">${msg}</div><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">${pub}<button class="btn btn-emerald" id="ntcSaveBtn" onclick="ntcSaveNow()">💾 공지 저장</button></div>`;
+        ? '<span style="font-size:12px; font-weight:800; color:#047857;">현장에 게시 중</span> <button class="btn btn-outline btn-sm" onclick="ntcPublish(false)">게시 내리기</button>'
+        : '<span style="font-size:12px; font-weight:800; color:#b45309;">작성 중 (현장에는 아직 보이지 않음)</span> <button class="btn btn-blue" onclick="ntcPublish(true)">현장에 게시</button>';
+    return `<div style="font-size:12.5px;">${msg}</div><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">${pub}<button class="btn btn-emerald" id="ntcSaveBtn" onclick="ntcSaveNow()">공지 저장</button></div>`;
 }
 function ntcRefreshBar() {
     if (uiLater('ntcBar', ntcRefreshBar)) return;
@@ -3449,16 +3495,16 @@ function ntcCaption(siteId, idx, value) {
 function ntcFilesHtml(n, canEdit) {
     return `<div class="section-box" style="border-left:4px solid var(--blue-600);" ${canEdit ? 'data-paste="ntcfile" data-paste-label="공지 첨부 파일" ondragover="rmDragOver(event, this)" ondragleave="rmDragLeave(event, this)" ondrop="ntcFileDrop(event, this)"' : ''}>
         <div class="section-title">
-            <span>📎 첨부 파일 (${n.files.length}개)</span>
-            ${canEdit ? `<label class="btn btn-blue btn-sm" style="cursor:pointer;">📎 + 파일 올리기<input type="file" multiple class="hidden" accept="${FORMS_EXT.map(e => '.' + e).join(',')}" onchange="ntcFilePick(event)"></label>` : ''}
+            <span>첨부 파일 (${n.files.length}개)</span>
+            ${canEdit ? `<label class="btn btn-blue btn-sm" style="cursor:pointer;">+ 파일 올리기<input type="file" multiple class="hidden" accept="${FORMS_EXT.map(e => '.' + e).join(',')}" onchange="ntcFilePick(event)"></label>` : ''}
         </div>
-        ${ntc.fileUp > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">⏳ 파일 ${ntc.fileUp}개 올리는 중…</div>` : ''}
+        ${ntc.fileUp > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">파일 ${ntc.fileUp}개 올리는 중…</div>` : ''}
         ${n.files.length || ntc.fileUp > 0 ? '' : `<div style="font-size:12px; color:var(--slate-500);">첨부 파일이 없습니다.${canEdit ? ' 규정·매뉴얼 등 한글(hwp), PDF, 엑셀 파일을 올릴 수 있습니다 (1개 20MB 이하). 끌어다 놓아도 됩니다.' : ''}</div>`}
         <div style="display:flex; flex-direction:column; gap:6px;">
             ${n.files.map((f, idx) => `
                 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#fff; border:1px solid var(--slate-200); border-radius:8px; padding:8px 10px;">
-                    <span style="flex:1; min-width:160px; font-weight:800; font-size:13px; word-break:break-all;">📄 ${esc(f.name)} <span style="font-weight:600; font-size:11px; color:var(--slate-500);">(${formsSizeLabel(f.size)})</span></span>
-                    <button class="btn btn-emerald btn-sm" onclick="ntcDownload(${idx})">⬇ 내려받기</button>
+                    <span style="flex:1; min-width:160px; font-weight:800; font-size:13px; word-break:break-all;">${esc(f.name)} <span style="font-weight:600; font-size:11px; color:var(--slate-500);">(${formsSizeLabel(f.size)})</span></span>
+                    <button class="btn btn-emerald btn-sm" onclick="ntcDownload(${idx})">내려받기</button>
                     ${canEdit ? `<button class="btn btn-red btn-sm" onclick="ntcRemoveFile(${idx})">삭제</button>` : ''}
                 </div>`).join('')}
         </div>
@@ -3467,10 +3513,10 @@ function ntcFilesHtml(n, canEdit) {
 // 현장 한 곳의 회신 칸
 function ntcAckBlock(n, id, site) {
     const a = ntcAck(id, site.id), st = ntcState(n, a), up = ntc.photoUp[site.id] || 0, touch = isTouchDevice();
-    const pick = `<label class="btn btn-blue btn-sm" style="cursor:pointer;">📷 + ${touch ? '앨범에서 선택' : '사진 올리기'}<input type="file" accept="image/*" multiple class="hidden" onchange="ntcPhotoPick('${site.id}', event)"></label>`;
-    const cam = touch ? `<label class="btn btn-emerald btn-sm" style="cursor:pointer;">📸 사진 촬영<input type="file" accept="image/*" capture="environment" class="hidden" onchange="ntcPhotoPick('${site.id}', event)"></label>` : '';
+    const pick = `<label class="btn btn-blue btn-sm" style="cursor:pointer;">+ ${touch ? '앨범에서 선택' : '사진 올리기'}<input type="file" accept="image/*" multiple class="hidden" onchange="ntcPhotoPick('${site.id}', event)"></label>`;
+    const cam = touch ? `<label class="btn btn-emerald btn-sm" style="cursor:pointer;">사진 촬영<input type="file" accept="image/*" capture="environment" class="hidden" onchange="ntcPhotoPick('${site.id}', event)"></label>` : '';
     return `<div class="section-box" style="border-left:4px solid ${st.bd};" data-paste="ntc|${site.id}" data-paste-label="${esc(site.name)} 이행 사진" ondragover="rmDragOver(event, this)" ondragleave="rmDragLeave(event, this)" ondrop="ntcPhotoDrop(event, this, '${site.id}')">
-        <div class="section-title" style="flex-wrap:wrap; gap:6px;"><span>🏗️ ${esc(site.name)}</span>${ntcBadge(st)}</div>
+        <div class="section-title" style="flex-wrap:wrap; gap:6px;"><span>${esc(site.name)}</span>${ntcBadge(st)}</div>
         ${a.confirmedAt
             ? `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; font-weight:700; margin-bottom:10px;"><span style="color:#047857;">✓ 확인: ${esc(a.confirmer)} · ${ntcWhen(a.confirmedAt)}</span>${isSiteBoss() ? '' : `<button class="btn btn-outline btn-sm" onclick="ntcUnconfirm('${site.id}')">확인 취소</button>`}</div>`
             : `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
@@ -3478,10 +3524,10 @@ function ntcAckBlock(n, id, site) {
                     <button class="btn btn-emerald" onclick="ntcConfirm('${site.id}')">✓ 공지 내용을 확인했습니다</button>
                </div>`}
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:12.5px; font-weight:800;">📷 이행 사진 (${a.photos.length}장) <span style="font-weight:700; color:${n.needPhoto ? '#b91c1c' : 'var(--slate-500)'};">${n.needPhoto ? '· 필수' : '· 선택'}</span></span>
+            <span style="font-size:12.5px; font-weight:800;">이행 사진 (${a.photos.length}장) <span style="font-weight:700; color:${n.needPhoto ? '#b91c1c' : 'var(--slate-500)'};">${n.needPhoto ? '· 필수' : '· 선택'}</span></span>
             <span style="display:flex; gap:6px; flex-wrap:wrap;">${cam}${pick}</span>
         </div>
-        ${up > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-top:6px;">⏳ 사진 ${up}장 올리는 중…</div>` : ''}
+        ${up > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-top:6px;">사진 ${up}장 올리는 중…</div>` : ''}
         ${a.photos.length ? '' : `<div style="font-size:12px; color:var(--slate-500); margin-top:6px;">${n.needPhoto ? '게시·교육한 모습을 찍어 올려 주세요. 사진을 올려야 완료로 바뀝니다.' : '올릴 사진이 있으면 올려 주세요. 없어도 [확인]만으로 완료됩니다.'}</div>`}
         <div class="photo-grid">${a.photos.map((p, idx) => `
             <div class="photo-card">
@@ -3497,7 +3543,7 @@ function ntcListHtml() {
         const n = ntc.notices[id];
         let right;
         if (isSiteBoss()) right = ntcBadge(ntcState(n, ntcAck(id, mySite)));
-        else if (!n.published) right = '<span style="font-size:12px; font-weight:800; color:#b45309;">✏️ 작성 중</span>';
+        else if (!n.published) right = '<span style="font-size:12px; font-weight:800; color:#b45309;">작성 중</span>';
         else {
             const sts = ntcTargetSites(n).map(s => ntcState(n, ntcAck(id, s.id)).code), done = sts.filter(c => c === 'done').length;
             const all = sts.length && done === sts.length;
@@ -3505,20 +3551,20 @@ function ntcListHtml() {
         }
         return `<div onclick="ntcOpen('${id}')" style="cursor:pointer; display:flex; align-items:center; gap:10px; flex-wrap:wrap; border:1px solid var(--slate-200); border-radius:10px; padding:11px 12px; background:#fff;">
             <span style="font-size:12px; font-weight:700; color:var(--slate-500); white-space:nowrap;">${esc(n.date)}</span>
-            <span style="flex:1; min-width:160px; font-weight:800; font-size:14px;">${esc(n.title) || '(제목 없음)'} ${n.files.length ? `<span style="font-size:11.5px; font-weight:700; color:var(--blue-700);">📎${n.files.length}</span>` : ''} ${n.needPhoto ? '<span style="font-size:11px; font-weight:800; color:#b91c1c;">📷 사진 회신</span>' : ''}</span>
+            <span style="flex:1; min-width:160px; font-weight:800; font-size:14px;">${esc(n.title) || '(제목 없음)'} ${n.files.length ? `<span style="font-size:11.5px; font-weight:700; color:var(--blue-700);">${n.files.length}</span>` : ''} ${n.needPhoto ? '<span style="font-size:11px; font-weight:800; color:#b91c1c;">사진 회신</span>' : ''}</span>
             ${right}
         </div>`;
     }).join('');
     return `<div class="card">
         <div class="section-title" style="flex-wrap:wrap; gap:8px;">
-            <h2 style="font-size:17px; font-weight:900;">📢 11. 본사 공지·전파</h2>
+            <h2 style="font-size:17px; font-weight:900;">11. 본사 공지·전파</h2>
             <span style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button class="btn btn-outline btn-sm" onclick="ntcReload()">🔄 새로고침</button>
+                <button class="btn btn-outline btn-sm" onclick="ntcReload()">새로고침</button>
                 ${isSiteBoss() ? '' : '<button class="btn btn-emerald" onclick="ntcCreate()">+ 새 공지 올리기</button>'}
             </span>
         </div>
         <p style="font-size:12.5px; color:var(--slate-600); margin-bottom:12px; line-height:1.55;">${isSiteBoss()
-            ? '본사가 올린 공지입니다. 공지를 열어 내용을 읽고 <b>[확인했습니다]</b>를 눌러 주세요. <b>📷 사진 회신</b> 표시가 있는 공지는 게시·교육 사진을 올려야 완료됩니다.'
+            ? '본사가 올린 공지입니다. 공지를 열어 내용을 읽고 <b>[확인했습니다]</b>를 눌러 주세요. <b>사진 회신</b> 표시가 있는 공지는 게시·교육 사진을 올려야 완료됩니다.'
             : '본사가 공지를 올리면 현장이 확인하고 사진을 회신합니다. 공지별로 현장의 확인·사진 제출 현황이 기록으로 남습니다. ※ 휴대폰 알림은 가지 않으므로 게시 후 현장에 따로 알려 주세요.'}</p>
         ${ids.length ? `<div style="display:flex; flex-direction:column; gap:8px;">${rows}</div>` : `<div style="padding:22px; text-align:center; color:var(--slate-500); font-weight:700; border:1px dashed var(--slate-300); border-radius:10px;">${isSiteBoss() ? '아직 받은 공지가 없습니다.' : '아직 올린 공지가 없습니다. [+ 새 공지 올리기]를 눌러 시작하세요.'}</div>`}
     </div>`;
@@ -3528,7 +3574,7 @@ function ntcDetailHtml(id) {
     const head = `<div class="section-title" style="flex-wrap:wrap; gap:8px;">
             <button class="btn btn-outline btn-sm" onclick="ntcBack()">← 공지 목록</button>
             <span style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button class="btn btn-outline btn-sm" onclick="ntcPrint()">🖨️ 전파 결과 인쇄</button>
+                <button class="btn btn-outline btn-sm" onclick="ntcPrint()">전파 결과 인쇄</button>
                 ${mgr ? '<button class="btn btn-red btn-sm" onclick="ntcDelete()">공지 삭제</button>' : ''}
             </span>
         </div>`;
@@ -3542,7 +3588,7 @@ function ntcDetailHtml(id) {
             <div class="form-label">공지 내용</div>
             <textarea class="form-textarea" style="min-height:220px;" placeholder="현장에 전달할 내용을 적습니다. 카카오톡에 올리던 글을 그대로 붙여 넣어도 됩니다." onchange="ntcSet('body', this.value)">${esc(n.body)}</textarea>
             <div style="margin-top:12px; display:flex; flex-direction:column; gap:10px;">
-                <label style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:13.5px; cursor:pointer;"><input type="checkbox" ${n.needPhoto ? 'checked' : ''} onchange="ntcSet('needPhoto', this.checked); renderActiveModule()"> 📷 사진 회신 필수 <span style="font-weight:600; font-size:12px; color:var(--slate-500);">(체크하면 현장이 사진을 올려야 완료로 표시됩니다. 체크하지 않아도 현장은 사진을 올릴 수 있습니다)</span></label>
+                <label style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:13.5px; cursor:pointer;"><input type="checkbox" ${n.needPhoto ? 'checked' : ''} onchange="ntcSet('needPhoto', this.checked); renderActiveModule()"> 사진 회신 필수 <span style="font-weight:600; font-size:12px; color:var(--slate-500);">(체크하면 현장이 사진을 올려야 완료로 표시됩니다. 체크하지 않아도 현장은 사진을 올릴 수 있습니다)</span></label>
                 <div>
                     <div class="form-label">대상 현장</div>
                     <div style="display:flex; gap:12px; flex-wrap:wrap; font-size:13px; font-weight:700;">
@@ -3554,14 +3600,14 @@ function ntcDetailHtml(id) {
         </div>` : `
         <div class="section-box" style="border-left:4px solid var(--emerald-600);">
             <div style="font-size:17px; font-weight:900; margin-bottom:4px;">${esc(n.title)}</div>
-            <div style="font-size:12px; color:var(--slate-500); font-weight:700; margin-bottom:10px;">${esc(n.date)}${n.writer ? ' · ' + esc(n.writer) : ''}${n.needPhoto ? ' · <span style="color:#b91c1c;">📷 사진 회신 필수</span>' : ''}</div>
+            <div style="font-size:12px; color:var(--slate-500); font-weight:700; margin-bottom:10px;">${esc(n.date)}${n.writer ? ' · ' + esc(n.writer) : ''}${n.needPhoto ? ' · <span style="color:#b91c1c;">사진 회신 필수</span>' : ''}</div>
             <div style="white-space:pre-wrap; word-break:break-word; font-size:14px; line-height:1.65;">${esc(n.body)}</div>
         </div>`;
     const targets = ntcTargetSites(n);
     const board = mgr ? `
-        <div style="font-size:13.5px; font-weight:900; margin:16px 0 8px;">📋 현장별 확인·회신 현황 ${n.published ? '' : '<span style="font-size:12px; font-weight:700; color:#b45309;">(아직 게시 전입니다)</span>'}</div>
+        <div style="font-size:13.5px; font-weight:900; margin:16px 0 8px;">현장별 확인·회신 현황 ${n.published ? '' : '<span style="font-size:12px; font-weight:700; color:#b45309;">(아직 게시 전입니다)</span>'}</div>
         ${targets.length ? targets.map(s => ntcAckBlock(n, id, s)).join('') : '<div style="font-size:12.5px; color:var(--slate-500);">대상 현장이 없습니다.</div>'}` : `
-        <div style="font-size:13.5px; font-weight:900; margin:16px 0 8px;">✅ 우리 현장 확인·회신</div>
+        <div style="font-size:13.5px; font-weight:900; margin:16px 0 8px;">✓ 우리 현장 확인·회신</div>
         ${ntcAckBlock(n, id, sitesData[0])}`;
     const bar = mgr ? `<div id="ntcSaveBar" style="position:sticky; bottom:8px; z-index:5; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:#fff; border:2px solid var(--emerald-600); border-radius:10px; padding:10px 12px; margin-top:12px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">${ntcBarInner()}</div>` : '';
     return `<div class="card">${head}${content}${ntcFilesHtml(n, mgr)}${bar}${board}</div>`;
@@ -3569,7 +3615,7 @@ function ntcDetailHtml(id) {
 function ntcPrint() {
     const id = ntc.sel, n = ntc.notices[id]; if (!n) return;
     const targets = isSiteBoss() ? [sitesData[0]] : ntcTargetSites(n);
-    document.getElementById('printModalTitle').innerText = '🖨️ 11. 본사 공지 전파 및 현장 이행 결과서 (공식 A4)';
+    document.getElementById('printModalTitle').innerText = '11. 본사 공지 전파 및 현장 이행 결과서 (공식 A4)';
     document.getElementById('printSheetContent').innerHTML = `
         <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
             <h1 style="font-size:20px; font-weight:900;">본사 안전보건 공지 전파 및 현장 이행 결과서</h1>
@@ -3586,7 +3632,7 @@ function ntcPrint() {
             ${targets.map(s => { const a = ntcAck(id, s.id); return `<tr><td style="font-weight:800;">${esc(s.name)}</td><td style="text-align:center;">${esc(a.confirmer)}</td><td style="text-align:center;">${a.confirmedAt ? ntcWhen(a.confirmedAt) : ''}</td><td style="text-align:center;">${a.photos.length}장</td><td style="text-align:center; font-weight:800;">${ntcState(n, a).label}</td></tr>`; }).join('')}
         </table>
         ${targets.filter(s => ntcAck(id, s.id).photos.length).map(s => `
-            <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">📸 ${esc(s.name)} 이행 사진</div>
+            <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">${esc(s.name)} 이행 사진</div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">${rmPrintPhotos(ntcAck(id, s.id).photos)}</div>`).join('')}`;
     document.getElementById('printModal').classList.remove('hidden');
 }
@@ -3694,7 +3740,7 @@ function patSaveBarInner(key) {
     const msg = dirty ? '<span style="color:var(--amber-600); font-weight:800;">● 저장하지 않은 변경이 있습니다</span>'
                       : `<span style="color:var(--emerald-700); font-weight:800;">✓ ${when}서버에 저장됨</span>`;
     return `<div style="font-size:12.5px;">${msg}<div style="font-size:11px; color:var(--slate-500); margin-top:2px;">올린 일지 파일은 즉시 저장됩니다.</div></div>
-        <button id="patSaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="patSaveNow()">💾 일지 저장</button>`;
+        <button id="patSaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="patSaveNow()">일지 저장</button>`;
 }
 function patRefreshSaveBar() {
     if (uiLater('patBar', patRefreshSaveBar)) return;
@@ -3859,18 +3905,18 @@ function patApprovalBox() {
     if (ok) {
         return `<div class="section-box" style="border:2px solid var(--emerald-600); background:var(--emerald-50); padding:12px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
                 <div>
-                    <div style="font-size:14px; font-weight:900; color:var(--emerald-800);">✅ 본사 최종 확인 완료</div>
+                    <div style="font-size:14px; font-weight:900; color:var(--emerald-800);">✓ 본사 최종 확인 완료</div>
                     <div style="font-size:12px; color:var(--slate-700); margin-top:3px;">확인일 ${esc(ok.confirmedAt)} · 확인자 ${esc(ok.confirmer)} · 확인이 끝난 자료는 수정할 수 없습니다.</div>
                 </div>
                 ${mgr ? `<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">${sealPanelHtml()}<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="patCancelConfirm()">확인 취소</button></div>` : ''}
             </div>`;
     }
-    if (!mgr) return '<div style="background:var(--amber-50); border:1px solid var(--amber-500); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">⏳ 본사 확인 전입니다. 일지를 올리고 [일지 저장]을 누르면 본사가 확인합니다.</div>';
+    if (!mgr) return '<div style="background:var(--amber-50); border:1px solid var(--amber-500); border-radius:8px; padding:8px 12px; font-size:12px; font-weight:700; margin-bottom:14px;">본사 확인 전입니다. 일지를 올리고 [일지 저장]을 누르면 본사가 확인합니다.</div>';
     return `<div class="section-box" style="border-left:4px solid var(--purple-600); padding:12px;">
-            <div class="section-title" style="margin-bottom:8px;">🏛️ 본사 최종 확인</div>
+            <div class="section-title" style="margin-bottom:8px;">본사 최종 확인</div>
             <div style="display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap;">
                 <div style="flex:1; min-width:200px;"><div class="form-label">확인자</div><input type="text" id="patConfirmer" class="form-input" placeholder="예: 대표이사 홍길동" value="${esc(patConfirmerDraft)}" oninput="patConfirmerDraft=this.value"></div>
-                <button class="btn btn-purple" style="padding:10px 18px; font-size:13.5px;" onclick="patConfirm()">✅ 본사 확인 후 저장</button>
+                <button class="btn btn-purple" style="padding:10px 18px; font-size:13.5px;" onclick="patConfirm()">✓ 본사 확인 후 저장</button>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px;">${sealPanelHtml()}</div>
             <div style="font-size:11px; color:var(--slate-500); margin-top:8px;">확인 후 저장하면 인쇄물의 '본사 최종 확인' 칸에 확인일·확인자와 도장이 들어가고, 현장에서는 더 이상 수정할 수 없습니다.</div>
@@ -3880,7 +3926,7 @@ function patApprovalBox() {
 function patPrint() {
     const rec = patRec();
     if (!rec) return alert(patDateLabel(patSelectedDate) + '에 작성된 순회점검 일지가 없습니다.');
-    document.getElementById('printModalTitle').innerText = '🖨️ 12. 순회점검 일지 등록 확인서 (공식 A4)';
+    document.getElementById('printModalTitle').innerText = '12. 순회점검 일지 등록 확인서 (공식 A4)';
     document.getElementById('printSheetContent').innerHTML = `
         <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
             <h1 style="font-size:20px; font-weight:900;">현장 순회점검 일지 등록 확인서</h1>
@@ -3892,7 +3938,7 @@ function patPrint() {
             <tr><th>첨부 문서</th><td colspan="3">${rec.files.length ? esc(rec.files.map(f => f.name).join(', ')) + '<div style="font-size:10px; color:#64748b; margin-top:2px;">※ 문서 파일은 프로그램에서 내려받아 함께 편철합니다.</div>' : '없음'}</td></tr>
         </table>
         ${approvalPrintRow(patOk())}
-        ${rec.photos.length ? `<div style="font-weight:800; font-size:12px; margin:10px 0 6px;">📸 순회점검 일지 (사진 ${rec.photos.length}장)</div>
+        ${rec.photos.length ? `<div style="font-weight:800; font-size:12px; margin:10px 0 6px;">순회점검 일지 (사진 ${rec.photos.length}장)</div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">${rmPrintPhotos(rec.photos)}</div>` : ''}`;
     document.getElementById('printModal').classList.remove('hidden');
 }
@@ -3914,12 +3960,12 @@ function patCalendarHtml(siteId, status) {
         const numColor = dow === 0 ? 'var(--red-600)' : (dow === 6 ? 'var(--blue-600)' : 'var(--slate-800)');
         cells += `<button type="button" onclick="patSelectDate('${date}')" style="min-height:58px; padding:5px 6px; border:${border}; background:${rec ? 'var(--emerald-50)' : '#fff'}; border-radius:7px; cursor:pointer; text-align:left; font-family:inherit; display:flex; flex-direction:column; gap:2px;${sel ? ' box-shadow:0 0 0 2px var(--emerald-200);' : ''}">
             <span style="font-size:12.5px; font-weight:800; color:${numColor};">${d}${date === today ? ' <span style="font-size:9.5px; color:var(--blue-600);">오늘</span>' : ''}</span>
-            ${rec ? `<span style="font-size:10.5px; font-weight:800; color:var(--emerald-700);">✓ 점검</span><span style="font-size:10px; color:var(--slate-600);">📎 ${rec.photos.length + rec.files.length}개${ok ? ' 🖋️' : ''}</span>` : ''}
+            ${rec ? `<span style="font-size:10.5px; font-weight:800; color:var(--emerald-700);">✓ 점검</span><span style="font-size:10px; color:var(--slate-600);">첨부 ${rec.photos.length + rec.files.length}개${ok ? ' · 서명' : ''}</span>` : ''}
         </button>`;
     }
     const dates = Object.keys(b.records).filter(k => k.slice(0, 7) === patCalMonth);
     const okCount = dates.filter(k => b.oks[k]).length;
-    const summary = status === 'loading' ? '⏳ 서버에서 불러오는 중…'
+    const summary = status === 'loading' ? '서버에서 불러오는 중…'
         : (status === 'error' ? '<span style="color:var(--red-700);">⚠ 불러오지 못했습니다</span>' : `이번 달 점검 ${dates.length}일 · 본사 확인 ${okCount}일`);
     return `
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
@@ -3928,7 +3974,7 @@ function patCalendarHtml(siteId, status) {
                 <span style="font-size:15px; font-weight:900; min-width:96px; text-align:center;">${p[0]}년 ${p[1]}월</span>
                 <button class="btn btn-outline btn-sm" onclick="patMoveMonth(1)">다음 달 ▶</button>
                 <button class="btn btn-blue btn-sm" onclick="patGoToday()">오늘</button>
-                <button class="btn btn-outline btn-sm" onclick="patReload()">🔄 새로고침</button>
+                <button class="btn btn-outline btn-sm" onclick="patReload()">새로고침</button>
             </div>
             <div style="font-size:12px; font-weight:800; color:var(--emerald-800);">${summary}</div>
         </div>
@@ -3936,7 +3982,7 @@ function patCalendarHtml(siteId, status) {
             ${TBM_WEEK.map((w, i) => `<div style="text-align:center; font-size:11.5px; font-weight:800; padding:4px 0; color:${i === 0 ? 'var(--red-600)' : (i === 6 ? 'var(--blue-600)' : 'var(--slate-600)')};">${w}</div>`).join('')}
         </div>
         <div style="display:grid; grid-template-columns:repeat(7, 1fr); gap:4px;">${cells}</div>
-        <div style="margin-top:8px; font-size:11px; color:var(--slate-500);">초록색 칸 = 점검일 · 🖋️ = 본사 확인 완료 · 날짜를 누르면 그날 일지를 보거나 새로 올릴 수 있습니다. 다른 사람이 올린 내용은 [🔄 새로고침]을 누르면 보입니다.</div>`;
+        <div style="margin-top:8px; font-size:11px; color:var(--slate-500);">초록색 칸 = 점검일 · = 본사 확인 완료 · 날짜를 누르면 그날 일지를 보거나 새로 올릴 수 있습니다. 다른 사람이 올린 내용은 [새로고침]을 누르면 보입니다.</div>`;
 }
 
 function renderModule12() {
@@ -3949,14 +3995,14 @@ function renderModule12() {
     const head = `
         <div class="card">
             <div class="section-title">
-                <h2>🚶 12. 순회점검 일지 (일자별 등록 · 달력 확인 · 일지 파일 업로드)</h2>
-                <button class="btn btn-amber" onclick="patPrint()">🖨️ 선택 일자 A4 프린트</button>
+                <h2>12. 순회점검 일지 (일자별 등록 · 달력 확인 · 일지 파일 업로드)</h2>
+                <button class="btn btn-amber" onclick="patPrint()">선택 일자 A4 프린트</button>
             </div>
             <div class="section-box" style="border-left:4px solid var(--emerald-600);">
                 <div style="max-width:420px; margin-bottom:12px;">
                     <div class="form-label">현장 선택 (현장별·일자별 서버 저장)</div>
                     <select class="form-select" onchange="selectGlobalSite(this.value)">
-                        ${sitesData.map(s => `<option value="${s.id}" ${s.id === siteId ? 'selected' : ''}>🏗️ ${esc(s.name)} (${esc(s.boss)})</option>`).join('')}
+                        ${sitesData.map(s => `<option value="${s.id}" ${s.id === siteId ? 'selected' : ''}>${esc(s.name)} (${esc(s.boss)})</option>`).join('')}
                     </select>
                 </div>
                 ${patCalendarHtml(siteId, status)}
@@ -3964,15 +4010,15 @@ function renderModule12() {
     if (selStatus !== 'ready') {
         return head + `<div class="section-box" style="text-align:center; padding:28px 16px; background:#fff;">
                 ${selStatus === 'error'
-                    ? '<div style="font-size:13px; font-weight:700; color:var(--red-700); margin-bottom:12px;">서버에서 일지를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div><button class="btn btn-blue" onclick="patReload()">🔄 다시 불러오기</button>'
-                    : '<div style="font-size:13px; font-weight:700; color:var(--slate-600);">⏳ 서버에서 일지를 불러오는 중입니다…</div>'}
+                    ? '<div style="font-size:13px; font-weight:700; color:var(--red-700); margin-bottom:12px;">서버에서 일지를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.</div><button class="btn btn-blue" onclick="patReload()">다시 불러오기</button>'
+                    : '<div style="font-size:13px; font-weight:700; color:var(--slate-600);">서버에서 일지를 불러오는 중입니다…</div>'}
             </div></div>`;
     }
     const rec = patRec(), locked = patLocked();
     const title = `
             <div class="section-title" style="margin:4px 0 12px;">
-                <span style="font-size:15px;">🗓️ ${patDateLabel(patSelectedDate)} 순회점검 ${rec ? '<span style="font-size:11px; background:var(--emerald-100); color:var(--emerald-800); padding:2px 7px; border-radius:4px;">등록됨</span>' : '<span style="font-size:11px; background:var(--red-100); color:var(--red-700); padding:2px 7px; border-radius:4px;">미등록</span>'}</span>
-                ${rec && !locked ? '<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="patDelete()">🗑️ 이 날짜 일지 삭제</button>' : ''}
+                <span style="font-size:15px;">${patDateLabel(patSelectedDate)} 순회점검 ${rec ? '<span style="font-size:11px; background:var(--emerald-100); color:var(--emerald-800); padding:2px 7px; border-radius:4px;">등록됨</span>' : '<span style="font-size:11px; background:var(--red-100); color:var(--red-700); padding:2px 7px; border-radius:4px;">미등록</span>'}</span>
+                ${rec && !locked ? '<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="patDelete()">이 날짜 일지 삭제</button>' : ''}
             </div>`;
     if (!rec) {
         return head + title + `
@@ -3983,8 +4029,8 @@ function renderModule12() {
         </div>`;
     }
     const dis = locked ? 'disabled' : '';
-    const camera = (!locked && isTouchDevice()) ? `<label class="btn btn-emerald btn-sm" style="cursor:pointer;">📸 사진 촬영<input type="file" accept="image/*" capture="environment" class="hidden" onchange="patPick(event)"></label>` : '';
-    const pick = locked ? '' : `<label class="btn btn-blue btn-sm" style="cursor:pointer;">📎 + ${isTouchDevice() ? '앨범·파일에서 선택' : '일지 파일 올리기'}<input type="file" multiple class="hidden" accept="image/*,${PAT_DOC_EXT.map(e => '.' + e).join(',')}" onchange="patPick(event)"></label>`;
+    const camera = (!locked && isTouchDevice()) ? `<label class="btn btn-emerald btn-sm" style="cursor:pointer;">사진 촬영<input type="file" accept="image/*" capture="environment" class="hidden" onchange="patPick(event)"></label>` : '';
+    const pick = locked ? '' : `<label class="btn btn-blue btn-sm" style="cursor:pointer;">+ ${isTouchDevice() ? '앨범·파일에서 선택' : '일지 파일 올리기'}<input type="file" multiple class="hidden" accept="image/*,${PAT_DOC_EXT.map(e => '.' + e).join(',')}" onchange="patPick(event)"></label>`;
     return head + title + patApprovalBox() + `
             <div class="section-box" style="border-left:4px solid var(--emerald-600);">
                 <div class="grid-2">
@@ -3994,19 +4040,19 @@ function renderModule12() {
             </div>
             <div id="patDropZone" class="section-box" style="border-left:4px solid var(--purple-600);" ${locked ? '' : 'data-paste="pat" data-paste-label="순회점검 일지 파일" ondragover="rmDragOver(event, this)" ondragleave="rmDragLeave(event, this)" ondrop="patDrop(event, this)"'}>
                 <div class="section-title" style="flex-wrap:wrap; gap:6px;">
-                    <span>📎 순회점검 일지 파일 (사진 ${rec.photos.length}장 · 문서 ${rec.files.length}개)</span>
+                    <span>순회점검 일지 파일 (사진 ${rec.photos.length}장 · 문서 ${rec.files.length}개)</span>
                     <span style="display:flex; gap:6px; flex-wrap:wrap;">${camera}${pick}</span>
                 </div>
-                ${patUploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">⏳ 파일 ${patUploading}개 올리는 중…</div>` : ''}
+                ${patUploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">파일 ${patUploading}개 올리는 중…</div>` : ''}
                 ${locked ? '' : `<div style="border:2px dashed var(--slate-300); border-radius:8px; padding:12px; margin-bottom:10px; text-align:center; font-size:12.5px; font-weight:700; color:var(--slate-500); background:#fff;">${isTouchDevice()
-                    ? '📸 [사진 촬영]으로 종이 일지를 바로 찍거나, [앨범·파일에서 선택]으로 PDF·한글 파일을 올립니다'
-                    : '🖱️ 작성한 일지 파일(사진·PDF·한글·엑셀)을 이 칸으로 끌어다 놓으면 바로 올라갑니다 (여러 개 가능, 문서 1개 20MB 이하)' + PASTE_HINT}${rec.photos.length || rec.files.length || patUploading > 0 ? '' : '<div style="font-size:11.5px; font-weight:600; margin-top:3px;">아직 올린 일지 파일이 없습니다.</div>'}</div>`}
+                    ? '[사진 촬영]으로 종이 일지를 바로 찍거나, [앨범·파일에서 선택]으로 PDF·한글 파일을 올립니다'
+                    : '작성한 일지 파일(사진·PDF·한글·엑셀)을 이 칸으로 끌어다 놓으면 바로 올라갑니다 (여러 개 가능, 문서 1개 20MB 이하)' + PASTE_HINT}${rec.photos.length || rec.files.length || patUploading > 0 ? '' : '<div style="font-size:11.5px; font-weight:600; margin-top:3px;">아직 올린 일지 파일이 없습니다.</div>'}</div>`}
                 ${locked && !rec.photos.length && !rec.files.length ? '<div style="font-size:12px; color:var(--slate-500);">올린 일지 파일이 없습니다.</div>' : ''}
                 <div style="display:flex; flex-direction:column; gap:6px;">
                     ${rec.files.map((f, idx) => `
                         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:#fff; border:1px solid var(--slate-200); border-radius:8px; padding:8px 10px;">
-                            <span style="flex:1; min-width:160px; font-weight:800; font-size:13px; word-break:break-all;">📄 ${esc(f.name)} <span style="font-weight:600; font-size:11px; color:var(--slate-500);">(${formsSizeLabel(f.size)})</span></span>
-                            <button class="btn btn-emerald btn-sm" onclick="patDownload(${idx})">⬇ 내려받기</button>
+                            <span style="flex:1; min-width:160px; font-weight:800; font-size:13px; word-break:break-all;">${esc(f.name)} <span style="font-weight:600; font-size:11px; color:var(--slate-500);">(${formsSizeLabel(f.size)})</span></span>
+                            <button class="btn btn-emerald btn-sm" onclick="patDownload(${idx})">내려받기</button>
                             ${locked ? '' : `<button class="btn btn-red btn-sm" onclick="patRemoveFile(${idx})">삭제</button>`}
                         </div>`).join('')}
                 </div>
@@ -4243,7 +4289,7 @@ function raWsDel(idx) { const c = rmCur('ra'); if (c.fixed) return; c.entry.rec.
 // ---------- 준비 서류·공유 대장 (현장별 설정에 저장, [저장] 버튼) ----------
 function raSetBarInner(siteId) {
     const dirty = !!raSetDirty[siteId];
-    return `<div style="font-size:12.5px; font-weight:800; color:${dirty ? 'var(--amber-600)' : 'var(--emerald-700)'};">${dirty ? '● 저장하지 않은 변경이 있습니다' : '✓ 서버에 저장됨'}</div><button id="raSetSaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="raSetSaveNow()">💾 저장</button>`;
+    return `<div style="font-size:12.5px; font-weight:800; color:${dirty ? 'var(--amber-600)' : 'var(--emerald-700)'};">${dirty ? '● 저장하지 않은 변경이 있습니다' : '✓ 서버에 저장됨'}</div><button id="raSetSaveBtn" class="btn ${dirty ? 'btn-emerald' : 'btn-outline'}" style="padding:10px 22px; font-size:14px;" onclick="raSetSaveNow()">저장</button>`;
 }
 function raSetBarHtml(siteId) { return `<div id="raSetBar" style="position:sticky; bottom:0; z-index:5; background:#fff; border:2px solid var(--emerald-600); border-radius:10px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:12px;">${raSetBarInner(siteId)}</div>`; }
 function raSetTouch(siteId) { raSetDirty[siteId] = 1; const bar = document.getElementById('raSetBar'); if (bar) bar.innerHTML = raSetBarInner(siteId); }
@@ -4319,9 +4365,9 @@ function raChkPrintHtml(siteId, ym) {
         <div style="font-weight:800; margin:10px 0 6px;">${gi + 1}. ${g[0]}</div>
         <table class="a4-table"><tr><th>점검 항목</th><th style="width:20%;">근거</th><th style="width:13%;">결과</th></tr>${RA_CL.filter(c => c.g === gi).map(c => `<tr><td>${esc(c.t)}</td><td style="text-align:center;">${esc(c.b)}</td><td style="text-align:center; font-weight:800;">${au[c.id] ? au[c.id][0] : (man[c.id] || '확인 필요')}</td></tr>`).join('')}</table>`).join('') + `<div style="font-size:11px;">근거: ${RA_GOSI}, 산업안전보건법 제36조</div>`;
 }
-function raPrepPrint() { const siteId = rmSiteId(recMods.ra); if (raSetGet(siteId).status !== 'ready') return; raPrintOpen('🖨️ 위험성평가 실시규정 · 준비 서류', raPrepPrintHtml(siteId)); }
-function raSharePrint() { const siteId = rmSiteId(recMods.ra); if (raSetGet(siteId).status !== 'ready') return; raPrintOpen('🖨️ 위험성평가 결과 공유 대장', raSharePrintHtml(siteId)); }
-function raChkPrint() { const siteId = rmSiteId(recMods.ra); if (raSetGet(siteId).status !== 'ready') return; raPrintOpen('🖨️ 적정 실시 자체 점검표', raChkPrintHtml(siteId, raMonth)); }
+function raPrepPrint() { const siteId = rmSiteId(recMods.ra); if (raSetGet(siteId).status !== 'ready') return; raPrintOpen('위험성평가 실시규정 · 준비 서류', raPrepPrintHtml(siteId)); }
+function raSharePrint() { const siteId = rmSiteId(recMods.ra); if (raSetGet(siteId).status !== 'ready') return; raPrintOpen('위험성평가 결과 공유 대장', raSharePrintHtml(siteId)); }
+function raChkPrint() { const siteId = rmSiteId(recMods.ra); if (raSetGet(siteId).status !== 'ready') return; raPrintOpen('적정 실시 자체 점검표', raChkPrintHtml(siteId, raMonth)); }
 // 점검 대비 종합철: 준비 서류 + 그 달의 회의록·평가표 전부 + 공유 대장 + 자체 점검표를 한 번에 인쇄
 function raBinderPrint() {
     const M = recMods.ra, siteId = rmSiteId(M), box = rmBox(M, siteId);
@@ -4334,7 +4380,7 @@ function raBinderPrint() {
     list.forEach(e => parts.push(M.printHtml(e.rec, { siteLabel: esc(site.name || ''), siteObj: site, halfLabel: '', approvalRow: approvalPrintRow(e.ok) })));
     if (!list.length) parts.push(raDocHead(raMonthLabel(raMonth) + ' 위험성평가 회의록', siteId) + '<div style="text-align:center; padding:20px;">이 달에 작성한 회의록이 없습니다.</div>');
     parts.push(raSharePrintHtml(siteId)); parts.push(raChkPrintHtml(siteId, raMonth));
-    raPrintOpen('🖨️ 위험성평가 점검 대비 종합철 (' + raMonthLabel(raMonth) + ')', parts.join(brk));
+    raPrintOpen('위험성평가 점검 대비 종합철 (' + raMonthLabel(raMonth) + ')', parts.join(brk));
 }
 function raItemAdd() { const c = rmCur('ra'); if (c.fixed) return; c.entry.rec.items.push(raItemBlank()); raItemOpen = c.entry.rec.items.length - 1; rmMark('ra'); renderActiveModule(); }
 function raItemToggle(i) { raItemOpen = raItemOpen === i ? -1 : i; renderActiveModule(); }
@@ -4382,7 +4428,7 @@ function raPickOpen() { const c = rmCur('ra'); if (c.fixed) return; raPickSel = 
 function raPickPaint() {
     const el = document.getElementById('raPickBody'); if (!el) return;
     if (raLibSrc.status !== 'ready') {
-        el.innerHTML = `<div style="padding:28px; text-align:center; font-weight:700; color:var(--slate-600);">${raLibSrc.status === 'error' ? '위험요인 목록을 불러오지 못했습니다. 닫은 뒤 [+ 직접 등록]을 이용해 주세요.' : '⏳ 위험요인 목록을 불러오는 중입니다…'}</div><div style="padding:12px 16px; border-top:1px solid var(--slate-200); text-align:right;"><button class="btn btn-outline" onclick="raModalClose()">닫기</button></div>`;
+        el.innerHTML = `<div style="padding:28px; text-align:center; font-weight:700; color:var(--slate-600);">${raLibSrc.status === 'error' ? '위험요인 목록을 불러오지 못했습니다. 닫은 뒤 [+ 직접 등록]을 이용해 주세요.' : '위험요인 목록을 불러오는 중입니다…'}</div><div style="padding:12px 16px; border-top:1px solid var(--slate-200); text-align:right;"><button class="btn btn-outline" onclick="raModalClose()">닫기</button></div>`;
         return;
     }
     const c = rmCur('ra'), have = {}; if (c.entry) c.entry.rec.items.forEach(it => { have[it.k + '|' + it.haz] = 1; });
@@ -4469,7 +4515,7 @@ function raHzOpen(id) {
             <div><div class="form-label">예방대책</div><textarea id="raHm" class="form-textarea">${esc(r.meas)}</textarea></div>
             <div style="display:flex; gap:16px; font-size:12.5px; font-weight:700;"><label><input type="checkbox" id="raHkey" ${r.key ? 'checked' : ''}> 중점관리</label><label><input type="checkbox" id="raHoff" ${r.off ? 'checked' : ''}> 사용 안 함</label></div>
         </div>
-        <div style="padding:12px 16px; border-top:1px solid var(--slate-200); display:flex; gap:8px;"><button class="btn btn-outline" onclick="raModalClose()">취소</button><button class="btn btn-emerald" style="margin-left:auto;" onclick="raHzSave('${id || ''}')">💾 저장</button></div>`, 560);
+        <div style="padding:12px 16px; border-top:1px solid var(--slate-200); display:flex; gap:8px;"><button class="btn btn-outline" onclick="raModalClose()">취소</button><button class="btn btn-emerald" style="margin-left:auto;" onclick="raHzSave('${id || ''}')">저장</button></div>`, 560);
 }
 async function raHzSave(id) {
     const g = x => document.getElementById(x), L = raSetGet('').data;
@@ -4625,7 +4671,7 @@ function raTopHtml(siteId) {
         const row = (ok, title, sub, btns) => `<tr>${raTd('번호', ++n, 'c')}${raTd('구분', '<b>' + title + '</b>')}${raTd('이행 내용', sub)}${raTd('상태', ok === null ? raSt('해당 시', S) : ok ? raSt('완료', G) : raSt('미완료', A), 'c')}${raTd('관리', btns, 'act')}</tr>`;
         const open = (e) => raBtn(ro && e.ok ? '열람' : '열람 · 수정', `rmSelect('ra', '${e.key}')`);
         const add = (t, label) => raBtn(label || '등록', `raNew('${t}')`, 'add');
-        body = `${raHead(raMonthLabel(raMonth) + ' 위험성평가 추진 현황', `<span style="font-size:12.5px; font-weight:700; color:#111;">운영방식 <select class="form-select" style="width:auto; display:inline-block;" ${ready ? '' : 'disabled'} onchange="raModeSet(this.value)"><option ${sang ? 'selected' : ''}>상시</option><option ${sang ? '' : 'selected'}>정기·수시</option></select></span>${raBtn('🖨️ 점검 대비 종합철 인쇄', 'raBinderPrint()', 'print')}`)}
+        body = `${raHead(raMonthLabel(raMonth) + ' 위험성평가 추진 현황', `<span style="font-size:12.5px; font-weight:700; color:#111;">운영방식 <select class="form-select" style="width:auto; display:inline-block;" ${ready ? '' : 'disabled'} onchange="raModeSet(this.value)"><option ${sang ? 'selected' : ''}>상시</option><option ${sang ? '' : 'selected'}>정기·수시</option></select></span>${raBtn('점검 대비 종합철 인쇄', 'raBinderPrint()', 'print')}`)}
             ${raTable([['번호', '46px'], ['구분', '26%'], ['이행 내용'], ['상태', '80px'], ['관리', '190px']],
                 row(prepN === 5, '준비 서류 (처음 한 번)', '실시규정·수행 체계·판단 기준·교육·근로자대표 협의 ' + prepN + '/5 작성', raBtn(prepN ? '열람 · 수정' : '등록', "raGoTab('prep')", prepN ? '' : 'add'))
                 + row(!!first, '최초 위험성평가 (작업 시작 전)', first ? esc(first.rec.date) + ' 실시' : '등록된 기록이 없습니다. 현장 작업을 시작하기 전에 한 번 실시합니다.', first ? open(first) : add('F'))
@@ -4639,12 +4685,12 @@ function raTopHtml(siteId) {
             ${raHead('조치 미완료 ' + openAll.length + '건' + (late ? ' (예정일 지남 ' + late + '건)' : ''))}
             ${raTable(RA_OPEN_HEAD, openAll.slice(0, 30).map((o, i) => raOpenRow(o, i + 1)).join(''), '조치 미완료 항목이 없습니다.')}`;
     } else if (setBox.status !== 'ready') {
-        body = `<div style="padding:20px; text-align:center; font-weight:700; color:var(--slate-600);">${setBox.status === 'error' ? '서버에서 자료를 불러오지 못했습니다. 새로고침해 주세요.' : '⏳ 서버에서 자료를 불러오는 중입니다…'}</div>`;
+        body = `<div style="padding:20px; text-align:center; font-weight:700; color:var(--slate-600);">${setBox.status === 'error' ? '서버에서 자료를 불러오지 못했습니다. 새로고침해 주세요.' : '서버에서 자료를 불러오는 중입니다…'}</div>`;
     } else if (raTab === 'chk') {
         const au = raChkAuto(siteId, raMonth), man = setBox.data.chk || {}, resOf = c => au[c.id] ? au[c.id][0] : (man[c.id] || '확인 필요'), cnt = v => RA_CL.filter(c => resOf(c) === v).length;
         const col = v => v === '예' ? G : v === '아니오' ? R : v === '해당없음' ? S : A;
         let n = 0;
-        body = `${raHead('위험성평가 적정 실시 자체 점검표 (' + raMonthLabel(raMonth) + ')', raBtn('🖨️ 자체 점검표 인쇄', 'raChkPrint()', 'print'))}
+        body = `${raHead('위험성평가 적정 실시 자체 점검표 (' + raMonthLabel(raMonth) + ')', raBtn('자체 점검표 인쇄', 'raChkPrint()', 'print'))}
             <div class="ra-note">고용노동부 점검에서 확인하는 의무 사항을 과태료 갈래별로 묶었습니다. 기록으로 알 수 있는 항목은 ${raMonthLabel(raMonth)} 기록을 기준으로 자동 판정하고, 나머지는 [예] [아니오] [해당 없음]을 눌러 등록합니다(누르는 즉시 저장, [지우기]로 삭제). 과태료는 공사금액 50억원 이상 현장 2027.1.1., 50억원 미만 현장 2028.1.1.부터 적용됩니다.</div>
             ${raTable([['예'], ['아니오 (보완 필요)'], ['확인 필요'], ['해당 없음']], `<tr>${['예', '아니오', '확인 필요', '해당없음'].map(v => `<td class="c" style="font-size:18px; font-weight:900; color:${col(v)};">${cnt(v)}</td>`).join('')}</tr>`, '', '')}
             ${RA_CLG.map((g, gi) => raHead((gi + 1) + '. ' + g[0], `<span style="font-size:12px; font-weight:700; color:var(--red-700);">${g[1]}</span>`) + raTable([['번호', '46px'], ['점검 항목'], ['판정', '84px'], ['관리', '250px']], RA_CL.filter(c => c.g === gi).map(c => { const r = resOf(c); return `<tr>${raTd('번호', ++n, 'c')}${raTd('점검 항목', `<div><b>${esc(c.t)}</b><div style="font-size:11.5px; color:var(--slate-500);">${esc(c.b)}${au[c.id] ? ' · 자동 판정: ' + esc(au[c.id][1]) : ' · 직접 확인'}</div></div>`)}${raTd('판정', raSt(r === '해당없음' ? '해당 없음' : r, col(r)), 'c')}${raTd('관리', (au[c.id] ? '' : ['예', '아니오', '해당없음'].map(v => `<button type="button" class="btn btn-sm ${man[c.id] === v ? 'btn-blue' : 'btn-outline'}" onclick="${man[c.id] === v ? '' : `raChk('${c.id}', '${v}')`}">${v === '해당없음' ? '해당 없음' : v}</button>`).join('') + (man[c.id] ? raBtn('지우기', `raChk('${c.id}', '${man[c.id]}')`, 'del') : '')) + (c.go && r !== '예' ? raBtn('보완하러 가기', `raGoTab('${c.go}')`) : ''), 'act')}</tr>`; }).join(''))).join('')}
@@ -4655,7 +4701,7 @@ function raTopHtml(siteId) {
         const ta = (g, f, label, ph) => `<div><div class="form-label">${label}</div><textarea class="form-textarea" placeholder="${ph || ''}" onchange="raPrepSet('${g}', '${f}', this.value)">${esc(p[g][f] || '')}</textarea></div>`;
         const sel = (g, f, label, list) => `<div class="full"><div class="form-label">${label}</div><select class="form-select" onchange="raPrepSet('${g}', '${f}', this.value)"><option value="">선택</option>${list.map(x => `<option ${p[g][f] === x ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div>`;
         const clr = g => raBtn('내용 삭제', `raPrepClear('${g}')`, 'del');
-        body = `${raHead('위험성평가 준비 서류', raBtn('🖨️ 실시규정 · 준비 서류 인쇄', 'raPrepPrint()', 'print'))}
+        body = `${raHead('위험성평가 준비 서류', raBtn('실시규정 · 준비 서류 인쇄', 'raPrepPrint()', 'print'))}
             <div class="ra-note">현장마다 한 번 등록해 두고, 바뀌면 수정합니다. 점검 때 평가표와 함께 보여 주는 서류입니다. 칸에 적으면 등록·수정이고, 항목별 [내용 삭제]로 지웁니다.</div>${saveNote}
             ${raHead('① 위험성평가 수행 체계 (지침 제8조)', clr('org'))}<div class="ra-f two">${RA_ORG.map((o, i) => i === RA_ORG.length - 1 && RA_ORG.length % 2 ? raFull(inp('org', o[0], o[1], '직책 · 성명')) : inp('org', o[0], o[1], '직책 · 성명')).join('')}</div>
             ${raHead('② 위험성 수준 판단 기준 (지침 제11조)', raBtn('안내서 예시 넣기 (빈 칸만)', "raFillExample('crit')") + clr('crit'))}<div class="ra-f">${RA_CRIT.map(c => ta('crit', c[0], c[1] + ' 등급<br>판단 기준')).join('')}${sel('crit', 'allow', '허용 가능한<br>위험성의 수준', RA_ALLOW)}</div>
@@ -4671,7 +4717,7 @@ function raTopHtml(siteId) {
     } else if (raTab === 'share') {
         raPrep(siteId); const L = setBox.data.shareLog;
         const lateSt = r => !r.start || !r.shared ? raSt('일자 미입력', A) : r.shared > r.start ? raSt('공유 늦음', R) : raSt('작업 전 공유', G);
-        body = `${raHead('위험성평가 결과 공유 대장 · 총 ' + L.length + '명', raBtn('+ 등록', "raListAdd('shareLog')", 'add') + raBtn('🖨️ 공유 대장 인쇄', 'raSharePrint()', 'print'))}
+        body = `${raHead('위험성평가 결과 공유 대장 · 총 ' + L.length + '명', raBtn('+ 등록', "raListAdd('shareLog')", 'add') + raBtn('공유 대장 인쇄', 'raSharePrint()', 'print'))}
             <div class="ra-note">신규 채용이나 작업 대상·내용 변경으로 위험성평가 결과를 공유받지 못한 근로자에게는 작업을 시작하기 전에 결과를 공유해야 합니다(지침 제17조제2항). 공유한 근로자를 등록하고, 인쇄해서 서명을 받아 두세요.</div>${saveNote}
             ${raTable([['번호', '46px'], ['성명 (소속)', '15%'], ['구분', '100px'], ['작업 시작일', '132px'], ['공유일', '132px'], ['공유 방법 · 내용'], ['적정 여부', '96px'], ['관리', '120px']], L.map((r, i) => raEdit.shareLog === i
                 ? `<tr style="background:#f8fafc;">${raTd('번호', i + 1, 'c')}${raTd('성명 (소속)', `<input class="form-input" placeholder="성명 (소속)" value="${esc(r.name)}" onchange="raListSet('shareLog', ${i}, 'name', this.value)">`)}${raTd('구분', `<select class="form-select" onchange="raListSet('shareLog', ${i}, 'reason', this.value)"><option value="">선택</option>${['신규 채용', '작업 변경'].map(x => `<option ${r.reason === x ? 'selected' : ''}>${x}</option>`).join('')}</select>`)}${raTd('작업 시작일', `<input type="date" class="form-input" value="${esc(r.start)}" onchange="raListSet('shareLog', ${i}, 'start', this.value)">`)}${raTd('공유일', `<input type="date" class="form-input" value="${esc(r.shared)}" onchange="raListSet('shareLog', ${i}, 'shared', this.value)">`)}${raTd('공유 방법', `<input class="form-input" placeholder="예: 신규자 교육에서 12월 평가 결과 설명" value="${esc(r.method)}" onchange="raListSet('shareLog', ${i}, 'method', this.value)">`)}${raTd('적정 여부', '-', 'c')}${raTd('관리', raBtn('입력 완료', "raRowEdit('shareLog', -1)", 'main') + raBtn('삭제', `raListDel('shareLog', ${i})`, 'del'), 'act')}</tr>`
@@ -4680,7 +4726,7 @@ function raTopHtml(siteId) {
             ${raSetBarHtml(siteId)}`;
     } else {
         const coBox = raSetGet('');
-        if (raLibSrc.status !== 'ready' || coBox.status !== 'ready') body = `<div style="padding:20px; text-align:center; font-weight:700; color:var(--slate-600);">${raLibSrc.status === 'error' ? '위험요인 목록을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.' : '⏳ 위험요인 목록을 불러오는 중입니다…'}</div>`;
+        if (raLibSrc.status !== 'ready' || coBox.status !== 'ready') body = `<div style="padding:20px; text-align:center; font-weight:700; color:var(--slate-600);">${raLibSrc.status === 'error' ? '위험요인 목록을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.' : '위험요인 목록을 불러오는 중입니다…'}</div>`;
         else {
             const L = raLibRows(), cnt = {}; L.forEach(r => { if (!r.off) cnt[r.k] = (cnt[r.k] || 0) + 1; });
             const q = raLibQ.trim(), rows = L.filter(r => r.k === raLibK && (!raLibKey || r.key) && (!q || (r.haz + r.unit + r.meas + r.grp).indexOf(q) >= 0));
@@ -4756,10 +4802,10 @@ function raSel(r, field, label, list, dis) { return rmSelectField('ra', r, field
 
 makeRecordModule({
     id: 13, name: 'ra', module: 'risk', mode: 'list', approval: true, photoKeys: ['photos'],
-    title: '📋 13. 위험성평가 회의록 · 등록부',
+    title: '13. 위험성평가 회의록 · 등록부',
     itemLabel: '회의록', newLabel: '+ 회의록 등록', saveLabel: '회의록 저장', listActions: true,
     listTitle: '회의 구분 · 관리월', listStatusTitle: '등록부',
-    printTitle: '🖨️ 13. 위험성평가 및 점검 회의록', printLabel: '회의록 인쇄',
+    printTitle: '13. 위험성평가 및 점검 회의록', printLabel: '회의록 인쇄',
     blank: () => ({ date: todayStr(), month: raMonth, type: raNewType }),
     normalize: (d) => {
         const s = k => String(d[k] == null ? '' : d[k]), arr = k => (Array.isArray(d[k]) ? d[k] : []).filter(x => typeof x === 'string'), sg = d.sign || {};
@@ -4879,10 +4925,10 @@ makeRecordModule({
         ${raHead(W ? '4. 결재 · 서명' : '1. 결재 · 서명')}
         ${raTable(RA_SIGNS.map(s => [s[1] + '<br><span style="font-weight:500; font-size:11.5px;">(' + s[2] + ')</span>', '25%']), `<tr>${RA_SIGNS.map(s => `<td class="c">${signCell(s[0], r.sign[s[0]])}</td>`).join('')}</tr>${c.locked ? '' : `<tr>${RA_SIGNS.map(s => `<td class="act">${signBtns(s[0], r.sign[s[0]])}</td>`).join('')}</tr>`}`, '', '')}
         <div ${rmDropAttrs(c.name, 'photos', c.locked, '회의 사진')}>
-            ${raHead((W ? '5' : '2') + '. 순회점검 · 회의 사진 · 총 ' + r.photos.length + '장', rmUploadBtn(c.name, 'photos', '📷 + 사진 등록', 'btn-blue', c.locked))}
+            ${raHead((W ? '5' : '2') + '. 순회점검 · 회의 사진 · 총 ' + r.photos.length + '장', rmUploadBtn(c.name, 'photos', '+ 사진 등록', 'btn-blue', c.locked))}
             ${r.photos.length ? '' : '<div class="ra-note">등록한 사진이 없습니다. 사진을 등록한 뒤에는 사진마다 있는 [✕ 삭제]로 삭제합니다.</div>'}
             ${rmPhotoGrid(c.name, 'photos', r.photos, c.locked)}
-            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-top:8px;">⏳ 사진 ${c.uploading}장 올리는 중…</div>` : ''}
+            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-top:8px;">사진 ${c.uploading}장 올리는 중…</div>` : ''}
         </div></div>
         ${stepNav}`;
     },
@@ -4926,36 +4972,35 @@ function renderModule13() {
 }
    // ====== [로그인 · 권한 — 서버 연결판] ======
         const ROLE_LABELS = {
-            jino_admin: '👑 지노 관리자',
-            jino_staff: '💼 지노 담당 노무사',
-            company_hq: '🏛️ 본사',
-            site_boss: '🏗️ 현장'
+            jino_admin: '지노 관리자',
+            jino_staff: '지노 담당 노무사',
+            company_hq: '본사',
+            site_boss: '현장'
         };
 
         function showOverlay(innerHtml) {
             let ov = document.getElementById('globalLockOverlay');
             if (!ov) {
-                document.body.insertAdjacentHTML('beforeend', `<div id="globalLockOverlay" style="position:fixed; inset:0; background:linear-gradient(135deg, #0f172a 0%, #1e293b 100%); z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px;"></div>`);
+                document.body.insertAdjacentHTML('beforeend', `<div id="globalLockOverlay" style="position:fixed; inset:0; background:#eef1f5; z-index:99999; display:flex; align-items:center; justify-content:center; padding:20px;"></div>`);
                 ov = document.getElementById('globalLockOverlay');
             }
-            ov.innerHTML = `<div style="background:#fff; width:100%; max-width:440px; border-radius:16px; padding:32px 26px; box-shadow:0 25px 50px rgba(0,0,0,0.5); text-align:center; border-top:6px solid #059669;">${innerHtml}</div>`;
+            ov.innerHTML = `<div style="background:#fff; width:100%; max-width:440px; padding:32px 26px; border:1px solid #c5ccd6; text-align:center; border-top:4px solid #1f3a68;">${innerHtml}</div>`;
         }
         function hideOverlay() { const ov = document.getElementById('globalLockOverlay'); if (ov) ov.remove(); }
 
         function showBusy(text) {
-            showOverlay(`<div style="font-size:28px; margin-bottom:10px;">⏳</div><div style="font-size:14px; font-weight:800; color:#0f172a;">${text}</div>`);
+            showOverlay(`<div style="font-size:14px; font-weight:800; color:#0f172a;">${text}</div>`);
         }
 
         function showLogin(message) {
             showOverlay(`
-                <div style="width:58px; height:58px; border-radius:14px; background:#ecfdf5; color:#059669; display:inline-flex; align-items:center; justify-content:center; font-size:28px; margin-bottom:12px; border:1px solid #a7f3d0;">🔐</div>
-                <div style="font-size:11.5px; font-weight:800; color:#059669; letter-spacing:0.5px; margin-bottom:4px;">노무그룹 지노</div>
-                <h1 style="font-size:19px; font-weight:900; color:#0f172a; margin-bottom:8px;">중대재해처벌법 이행관리 로그인</h1>
+                <div style="font-size:12px; font-weight:800; color:#1f3a68; letter-spacing:0.5px; margin-bottom:6px;">노무그룹 지노</div>
+                <h1 style="font-size:19px; font-weight:900; color:#0f172a; margin-bottom:10px; padding-bottom:10px; border-bottom:2px solid #1f3a68;">중대재해처벌법 이행관리 로그인</h1>
                 <p style="font-size:12px; color:#64748b; margin-bottom:16px; line-height:1.5;">발급받은 이메일과 비밀번호로 로그인해 주세요.</p>
                 ${message ? `<div id="loginMessage" style="background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; font-size:12px; font-weight:700; border-radius:8px; padding:8px 10px; margin-bottom:12px; text-align:left;">${message}</div>` : ''}
                 <input type="email" id="loginEmail" class="form-input" placeholder="이메일" autocomplete="username" style="font-size:15px; padding:11px; margin-bottom:8px; border:2px solid #cbd5e1;" onkeydown="if(event.key==='Enter') document.getElementById('loginPw').focus()">
                 <input type="password" id="loginPw" class="form-input" placeholder="비밀번호" autocomplete="current-password" style="font-size:15px; padding:11px; margin-bottom:12px; border:2px solid #cbd5e1;" onkeydown="if(event.key==='Enter') doLogin()">
-                <button id="loginBtn" class="btn btn-emerald" style="width:100%; padding:11px; font-size:13.5px;" onclick="doLogin()">🔓 로그인</button>
+                <button id="loginBtn" class="btn btn-emerald" style="width:100%; padding:11px; font-size:13.5px;" onclick="doLogin()">로그인</button>
             `);
             const firstInput = document.getElementById('loginEmail');   // 바로 초점을 줌 (나중에 주면 입력 중인 칸에서 초점을 빼앗을 수 있음)
             if (firstInput) firstInput.focus();
@@ -5027,15 +5072,15 @@ function renderModule13() {
             const ctrl = document.querySelector('.header-controls');
             if (!ctrl) return;
             ctrl.innerHTML = `
-                <span id="saveStatusPill" style="font-size:11.5px; font-weight:800; padding:5px 10px; border-radius:6px; border:1px solid #475569; color:#94a3b8;">서버 연결됨</span>
-                <span style="font-size:12px; font-weight:700; color:#e2e8f0;">${ROLE_LABELS[appUser.role] || ''} · ${appUser.displayName}</span>
-                <button class="btn btn-outline btn-sm" style="background:#1e293b; color:#e2e8f0; border-color:#475569;" onclick="pwOpen()">🔑 비밀번호</button>
-                <button class="btn btn-outline btn-sm" style="background:#1e293b; color:#34d399; border-color:#059669;" onclick="doLogout()">로그아웃</button>
+                <span id="saveStatusPill" style="font-size:11.5px; font-weight:800; padding:5px 10px; border-radius:6px; border:1px solid #94a3b8; color:#64748b; background:#fff;">서버 연결됨</span>
+                <span style="font-size:12px; font-weight:700; color:#1e293b;">${ROLE_LABELS[appUser.role] || ''} · ${appUser.displayName}</span>
+                <button class="btn btn-outline btn-sm" onclick="pwOpen()">비밀번호</button>
+                <button class="btn btn-outline btn-sm" style="border-color:#1f3a68; color:#1f3a68;" onclick="doLogout()">로그아웃</button>
             `;
         }
 
         async function bootApp() {
-            if (!sb) return showOverlay('<div style="font-size:28px; margin-bottom:10px;">⚠️</div><div style="font-size:14px; font-weight:800; color:#0f172a; margin-bottom:8px;">서버 연결 도구를 불러오지 못했습니다</div><div style="font-size:12px; color:#64748b;">인터넷 연결을 확인한 뒤 새로고침해 주세요.</div>');
+            if (!sb) return showOverlay('<div style="font-size:28px; margin-bottom:10px;">⚠</div><div style="font-size:14px; font-weight:800; color:#0f172a; margin-bottom:8px;">서버 연결 도구를 불러오지 못했습니다</div><div style="font-size:12px; color:#64748b;">인터넷 연결을 확인한 뒤 새로고침해 주세요.</div>');
             showBusy('접속 확인 중입니다…');
             let has = false;
             try { const s = await sb.auth.getSession(); has = !!(s.data && s.data.session); } catch (e) { has = false; }
