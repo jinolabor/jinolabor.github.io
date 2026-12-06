@@ -4023,17 +4023,18 @@ function renderModule12() {
 const RA_K = [['K01', '가설공사(비계·동바리·가설울타리)'], ['K02', '추락·낙하물 방지시설'], ['K03', '토공사(굴착·되메우기)'], ['K04', '기초공사(흙막이·말뚝)'], ['K05', '철근공사'], ['K06', '거푸집공사(형틀)'], ['K07', '콘크리트 타설'], ['K08', '건설기계(굴착기·덤프·크레인)'], ['K09', '신호·유도(신호수)'], ['K10', '돌공사·조경(석재·조경석·수목)'], ['K11', '철골공사'], ['K12', '조적공사(벽돌·블록·ALC)'], ['K13', '타일공사'], ['K14', '목공사(수장목공)'], ['K15', '수장공사(천장·벽·바닥·단열)'], ['K16', '방수공사'], ['K17', '지붕 및 홈통공사'], ['K18', '금속공사'], ['K19', '미장·견출공사'], ['K20', '창호 및 유리공사'], ['K21', '칠공사(도장)'], ['K22', '배관공사'], ['K23', '덕트·보온공사'], ['K24', '위생·공조·소방설비공사'], ['K25', '전기설비공사'], ['K26', '고소작업대·고소작업차']];
 const RA_KN = {}; RA_K.forEach(k => { RA_KN[k[0]] = k[1]; });
 const RA_TYPES = { M: '상시평가 · 월간 위험성평가 회의', W: '상시평가 · 주간 점검회의', F: '최초 위험성평가', R: '정기 위험성평가', O: '수시 위험성평가' };
-const RA_REASONS = ['건설물의 설치·이전·변경 또는 해체', '기계·기구, 설비, 원재료 등의 신규 도입 또는 변경', '건설물, 기계·기구, 설비 등의 정비 또는 보수', '작업방법 또는 작업절차의 신규 도입 또는 변경', '중대산업사고 또는 산업재해(휴업 이상) 발생', '중대재해 발생(사업장 전체 재평가)', '상시평가 중 추가 유해·위험요인 발생 우려', '그 밖에 사업주가 필요하다고 판단한 경우'];
+// 수시평가 사유: 지침 제15조제2항 각 호(5가지) + 제3항(사고 원인 요인) + 제16조제2항(상시평가 중 추가 위험)
+const RA_REASONS = ['건설물의 설치·이전·변경 또는 해체', '기계·기구, 설비, 원재료 등의 신규 도입 또는 변경', '건설물, 기계·기구, 설비 등의 정비 또는 보수(이미 평가한 반복 작업 제외)', '작업방법 또는 작업절차의 신규 도입 또는 변경', '그 밖에 사업주가 필요하다고 판단한 경우', '중대산업사고·산업재해의 원인이 된 유해·위험요인', '상시평가 중 추가 유해·위험요인 발생 우려'];
 const RA_CONSIDERS = ['기계·기구, 설비 등의 기간 경과에 의한 성능 저하', '안전·보건과 관련된 지식 또는 경험의 변화', '현재 수립되어 있는 개선대책의 유효성'];
 const RA_SHARES = ['안전보건교육', '설명회 개최', '사업장 게시', '문서 전달', '작업 전 안전점검회의(TBM) 등 정기적인 회의', '전자적인 방법을 통한 전달', '기타 입증 가능한 명시적인 방법'];
 const RA_STAGES = ['① 유해·위험요인 파악', '② 위험성 결정', '③ 개선대책 수립', '④ 이행 후 확인'];
 const RA_REP = ['요구 없음', '요구 있음 · 참여시킴(일정·범위·방법 협의)'];
-const RA_NEWS = ['신규 투입자 없음', '신규 투입자에게 작업 전 공유함'];
+const RA_NEWS = ['해당 근로자 없음', '해당 근로자에게 작업 시작 전 공유함'];
 const RA_JOINT = ['도급 없음(원청 단독)', '원청·협력업체 공동 실시', '각각 실시 · 원청이 협력업체 결과 검토·개선'];
 const RA_LISTS = { reasons: RA_REASONS, considers: RA_CONSIDERS, shares: RA_SHARES, stages: RA_STAGES };
 const RA_SIGNS = [['a', '담당자', '공사담당자'], ['b', '검토자', '위험성평가 담당자'], ['c', '근로자 대표', '작업반장 등'], ['d', '승인자', '현장소장']];
 const RA_GOSI = '사업장 위험성평가에 관한 지침(고용노동부고시 제2026-73호, 2026.11.4. 시행)';
-const RA_CL = [['시기', '최초평가를 최초 작업 시작 전에 끝냈는가', '규칙 제37조'], ['시기', '새 공종·장비·작업방법을 투입하기 전에 수시평가를 했는가', '지침 제14조'], ['시기', '상시평가라면 월 1회 평가 + 주 1회 점검회의 + 매일 TBM을 모두 하는가', '지침 제15조'], ['참여', '해당 작업 근로자가 파악·결정·대책 수립·이행 확인에 참여했는가', '지침 제6조'], ['참여', '참여자 명단·서명·사진이 남아 있는가', '지침 제20조'], ['참여', '근로자대표가 요구하면 참여시키는 절차가 있는가', '지침 제7조'], ['내용', '아차사고의 원인을 평가 대상에 넣었는가', '지침 제10조'], ['내용', '허용 가능한 위험수준을 법령 기준 이상으로 정했는가', '지침 제11조'], ['내용', '개선대책을 이행한 결과를 확인한 기록이 있는가', '지침 제12조'], ['공유', '실시 전에는 일정을, 실시 후에는 결과를 근로자에게 알렸는가', '지침 제16조'], ['공유', '일용·외국인 등 신규 투입자에게 작업 전에 공유했는가', '규칙 제37조의3'], ['기록', '기록을 3년 보존하는가 (준공 후에는 본사 보관)', '지침 제20조'], ['도급', '협력업체 평가 결과를 원청이 검토·개선했는가 (또는 공동 실시)', '지침 제5조'], ['규정', '실시규정을 작성했는가 (공사금액 1억원 미만은 생략 가능)', '지침']];
+const RA_CL = [['시기', '최초평가를 최초 작업 시작 전에 끝냈는가', '지침 제13조'], ['시기', '새 공종·장비·작업방법을 투입하기 전에 수시평가를 했는가', '지침 제15조'], ['시기', '상시평가라면 월 1회 평가 + 주 1회 점검회의 + 매일 TBM을 모두 하는가', '지침 제16조'], ['참여', '해당 작업 근로자가 파악·결정·대책 수립·이행 확인에 참여했는가', '지침 제6조'], ['참여', '참여자 명단·서명·사진이 남아 있는가', '규칙 제37조의4·지침 제21조'], ['참여', '근로자대표가 요구하면 참여시키는 절차가 있는가', '지침 제7조'], ['내용', '아차사고의 원인을 평가 대상에 넣었는가', '지침 제10조'], ['내용', '허용 가능한 위험수준을 법령 기준 이상으로 정했는가', '지침 제11조'], ['내용', '개선대책을 이행한 결과를 확인한 기록이 있는가', '지침 제12조'], ['공유', '실시 전에는 일정을, 실시 후에는 결과를 근로자에게 알렸는가', '지침 제17조'], ['공유', '신규 채용·작업 변경 근로자에게 작업 시작 전에 공유했는가', '지침 제17조제2항'], ['기록', '기록을 3년 보존하는가 (준공 후에는 본사 보관)', '지침 제21조'], ['도급', '협력업체 평가 결과를 원청이 검토·개선했는가 (또는 공동 실시)', '지침 제5조'], ['규정', '실시규정을 작성했는가 (공사금액 1억원 미만은 생략 가능)', '지침 제19조']];
 const RA_GCOLOR = { '상': '#dc2626', '중': '#d97706', '하': '#059669', '': '#94a3b8' };
 
 let raMonth = todayStr().slice(0, 7), raTab = 'status', raNewType = 'M';
@@ -4133,7 +4134,7 @@ function raChkAuto(siteId, ym) {
         each(m => m.workers.trim() && m.stages.length === 4, '참여 근로자 명단과 참여 단계 4가지'), each(m => m.workers.trim() && m.sign.c && m.photos.length, '명단, 근로자 대표 서명, 회의 사진'), each(m => m.rep, '근로자대표 참여 요구 여부 기록'),
         nr ? ['예', '아차사고 반영 위험요인 ' + nr + '건'] : null, null,
         st.items.length ? [yn(dn.length > 0 && dn.every(i => i.c1 || i.c2)), '조치 완료 ' + dn.length + '건 / 등록 ' + st.items.length + '건, 이행확인 표시 여부'] : none,
-        each(m => m.pre && m.post, '실시 전 일정 공유일과 실시 후 결과 공유일'), each(m => m.newShare, '신규 투입자 공유 기록'), null, each(m => m.joint, '도급 시 실시 방식 기록'), null];
+        each(m => m.pre && m.post, '실시 전 일정 공유일과 실시 후 결과 공유일'), each(m => m.newShare, '신규 채용·작업 변경 근로자 공유 기록'), null, each(m => m.joint, '도급 시 실시 방식 기록'), null];
 }
 
 // ---------- 화면 동작 ----------
@@ -4271,7 +4272,7 @@ function raTopHtml(siteId) {
     if (raTab === 'status') {
         const openAll = []; st.all.forEach(e => e.rec.items.forEach(it => { if (!it.done) openAll.push({ it: it, key: e.key }); }));
         openAll.sort((a, b) => String(a.it.due || '9').localeCompare(String(b.it.due || '9')));
-        body = `<p style="font-size:12.5px; color:var(--slate-600); margin-bottom:10px;">${sang ? '상시평가는 매월 위험성평가, 매주 점검회의, 매 작업일 TBM 공유를 모두 하면 정기·수시평가를 한 것으로 봅니다(지침 제15조). 그래도 새 공종·장비 투입 등 추가 위험이 생기면 수시평가를 따로 합니다.' : '정기·수시평가 현장입니다. 최초평가는 최초 작업 시작 전, 수시평가는 관련 작업 시작 전, 정기평가는 매년 1회 이상 실시합니다.'}</p>
+        body = `<p style="font-size:12.5px; color:var(--slate-600); margin-bottom:10px;">${sang ? '상시평가는 최초평가를 한 뒤에 할 수 있고, 매월 위험성평가 + 매주 점검회의 + 매 작업일 TBM 공유를 모두 해야 합니다. 매월 평가를 하면 정기평가를 한 것으로 봅니다(지침 제16조). 수시평가는 대체되지 않으므로, 새 공종·장비 투입 등 추가 위험이 생기면 관련 작업 시작 전에 수시평가를 따로 합니다.' : '정기·수시평가 현장입니다. 최초평가는 작업 시작 전(제13조), 정기평가는 매년 1회 이상(제14조), 수시평가는 관련 작업 시작 전(제15조)에 실시합니다.'}</p>
             <div class="grid-3" style="margin-bottom:12px;">
                 ${sang ? raTile(st.monthly.length ? G : R, st.monthly.length ? '실시' : '미실시', '월간 위험성평가 회의', st.monthly[0] ? esc(st.monthly[0].rec.date) : '이 달의 회의록이 없습니다') : ''}
                 ${sang ? raTile(st.wkDone.filter(Boolean).length >= st.wk.length ? G : A, st.wkDone.filter(Boolean).length + ' / ' + st.wk.length + '주', '주간 점검회의', st.wk.map((w, i) => (i + 1) + '주' + (st.wkDone[i] ? '✓' : '·')).join(' ')) : ''}
@@ -4298,7 +4299,7 @@ function raTopHtml(siteId) {
                 ${au[i] ? `<span style="font-size:13px; font-weight:900; color:${col(res[i])};">${res[i]}</span>`
                     : ['예', '아니오', '해당없음'].map(v => `<button class="btn btn-sm ${man[i] === v ? 'btn-blue' : 'btn-outline'}" ${setBox.status === 'ready' ? '' : 'disabled'} onclick="raChk(${i}, '${v}')">${v === '해당없음' ? '해당 없음' : v}</button>`).join('')}
             </div>`).join('')}
-            <p style="font-size:11.5px; color:var(--slate-500); margin-top:8px;">근거: ${RA_GOSI}, 산업안전보건법 제36조. 지침 조문 번호는 확정 고시 원문과 한 번 더 대조가 필요합니다.</p>`;
+            <p style="font-size:11.5px; color:var(--slate-500); margin-top:8px;">근거: ${RA_GOSI}, 산업안전보건법 제36조. </p>`;
     } else {
         const coBox = raSetGet('');
         if (raLibSrc.status !== 'ready' || coBox.status !== 'ready') body = `<div style="padding:20px; text-align:center; font-weight:700; color:var(--slate-600);">${raLibSrc.status === 'error' ? '위험요인 목록을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.' : '⏳ 위험요인 목록을 불러오는 중입니다…'}</div>`;
@@ -4404,8 +4405,8 @@ makeRecordModule({
                 ${W ? '' : `<div><div class="form-label">관련 작업 시작(예정)일</div><input type="date" class="form-input" value="${esc(r.start)}" ${dis} onchange="raField('start', this.value)"></div>`}
             </div>
             ${late ? `<div style="background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; margin-top:10px;">평가일이 작업 시작일보다 늦습니다. ${r.type === 'F' ? '최초평가는 최초 작업 시작 전까지' : '수시평가는 관련 작업 시작 전까지'} 끝내야 합니다.</div>` : ''}
-            ${r.type === 'O' ? `<div class="form-label" style="margin-top:10px;">수시평가 사유 (지침 제14조)</div>${raChips(r, 'reasons', dis)}` : ''}
-            ${r.type === 'R' ? `<div class="form-label" style="margin-top:10px;">정기평가 고려사항 (지침 제13조)</div>${raChips(r, 'considers', dis)}` : ''}
+            ${r.type === 'O' ? `<div class="form-label" style="margin-top:10px;">수시평가 사유 (지침 제15조)</div>${raChips(r, 'reasons', dis)}` : ''}
+            ${r.type === 'R' ? `<div class="form-label" style="margin-top:10px;">정기평가 고려사항 (지침 제14조)</div>${raChips(r, 'considers', dis)}` : ''}
             ${W ? '' : `<div style="font-size:12px; color:var(--slate-500); margin-top:10px;">기록 보존 기한: <b>${raKeep(r.date)}</b>까지 (개선대책 수립을 완료한 다음 날부터 3년, 전자문서 보존 가능)</div>`}
         </div>
         ${W ? `
@@ -4436,15 +4437,15 @@ makeRecordModule({
         </div>
         <div class="section-box">
             <div class="section-title"><span>근로자 참여 기록</span></div>
-            <div style="font-size:12px; color:var(--slate-500); margin-bottom:8px;">해당 작업 근로자가 네 단계에 모두 참여해야 하고, 참여자 기록이 남아야 합니다(지침 제6조·제7조·제20조).</div>
+            <div style="font-size:12px; color:var(--slate-500); margin-bottom:8px;">해당 작업 근로자가 네 단계에 모두 참여해야 하고, 참여자 기록이 남아야 합니다(지침 제6조·제7조·제21조).</div>
             ${rmTextarea(c.name, r, 'workers', '참여 근로자 명단 (소속 · 성명)', dis, '예: ○○건업 형틀 반장 김○○, 철근공 이○○')}
             <div class="form-label" style="margin-top:10px;">근로자가 참여한 단계</div>${raChips(r, 'stages', dis)}
             <div class="grid-2" style="margin-top:10px;">${raSel(r, 'rep', '근로자대표 참여 요구', RA_REP, dis)}${raSel(r, 'joint', '도급 시 실시 방식 (지침 제5조)', RA_JOINT, dis)}</div>
         </div>
         <div class="section-box">
             <div class="section-title"><span>근로자 공유 기록</span></div>
-            <div style="font-size:12px; color:var(--slate-500); margin-bottom:8px;">실시 전에는 일정을, 실시 후에는 위험요인·결정 결과·개선대책·이행 결과를 알립니다(지침 제16조).</div>
-            <div class="grid-2">${rmInput(c.name, r, 'pre', '실시 전 일정 공유일', dis, 'date')}${rmInput(c.name, r, 'post', '실시 후 결과 공유일', dis, 'date')}${raSel(r, 'newShare', '신규 투입자(일용·외국인 등) 공유', RA_NEWS, dis)}</div>
+            <div style="font-size:12px; color:var(--slate-500); margin-bottom:8px;">실시 전에는 일정을, 실시 후에는 위험요인·결정 결과·개선대책·이행 결과를 알립니다(지침 제17조).</div>
+            <div class="grid-2">${rmInput(c.name, r, 'pre', '실시 전 일정 공유일', dis, 'date')}${rmInput(c.name, r, 'post', '실시 후 결과 공유일', dis, 'date')}${raSel(r, 'newShare', '신규 채용·작업 변경 근로자 공유 (지침 제17조제2항)', RA_NEWS, dis)}</div>
             <div class="form-label" style="margin-top:10px;">공유 방법</div>${raChips(r, 'shares', dis)}
         </div>`}
         <div class="section-box" ${rmDropAttrs(c.name, 'photos', c.locked, '회의 사진')}>
@@ -4477,7 +4478,7 @@ makeRecordModule({
             <tr><th style="width:3%;">상</th><th style="width:3%;">중</th><th style="width:3%;">하</th><th style="width:5%;">협력</th><th style="width:5%;">원청</th></tr>${rows}</table>
         ${M ? `<table class="a4-table" style="font-size:10.5px;"><tr><th style="width:9%;">주차</th><th style="width:25%;">⑧ 주간 위험성평가 결과 논의·공유 및 이행상황 점검</th><th style="width:7%;">실시일자</th><th style="width:15%;">주간 점검회의 참석자</th><th colspan="7">⑨ 일일 TBM 활동과 연계 (TBM 일지의 참석 인원)</th></tr>${wrows}</table>` : ''}
         <table class="a4-table" style="font-size:10.5px;"><tr><th style="width:12%;">논의 내용</th><td>${raBr(base.discuss)}</td><th style="width:12%;">근로자 공유 방법</th><td style="width:26%;">${esc(base.shares.join(', '))}</td></tr>
-            <tr><th>참여 근로자</th><td>${raBr(base.workers)}<br>참여 단계: ${esc(base.stages.slice().sort().join(' ')) || '-'}</td><th>공유 기록</th><td>실시 전 일정 공유 ${esc(base.pre) || '-'}<br>실시 후 결과 공유 ${esc(base.post) || '-'}<br>신규 투입자: ${esc(base.newShare) || '-'}</td></tr>
+            <tr><th>참여 근로자</th><td>${raBr(base.workers)}<br>참여 단계: ${esc(base.stages.slice().sort().join(' ')) || '-'}</td><th>공유 기록</th><td>실시 전 일정 공유 ${esc(base.pre) || '-'}<br>실시 후 결과 공유 ${esc(base.post) || '-'}<br>신규·작업변경자: ${esc(base.newShare) || '-'}</td></tr>
             <tr><th>근로자대표 · 도급</th><td>근로자대표 참여 요구: ${esc(base.rep) || '-'}<br>도급 시 실시 방식: ${esc(base.joint) || '-'}</td><th>기록 보존 기한</th><td>${raKeep(base.date)}까지 (3년)</td></tr></table>
         ${p.approvalRow}
         ${base.photos.length ? `<div style="font-weight:800; margin:8px 0 6px;">회의 사진</div>${rmPrintPhotos(base.photos)}` : ''}`;
