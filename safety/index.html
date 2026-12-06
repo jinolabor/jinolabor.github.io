@@ -184,7 +184,7 @@
         const SUPABASE_URL = 'https://vsbddasoslqmcvoppvuj.supabase.co';
         const SUPABASE_KEY = 'sb_publishable__6dfg59E_kmUEO9nkLNA_Q_gxt1jidT';
         const sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-        const SERVER_MODULES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];   // 서버에 연결된 모듈 번호 (전 모듈 연결됨)
+        const SERVER_MODULES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];   // 서버에 연결된 모듈 번호 (전 모듈 연결됨)
 
         let activeModule = 0;
         let currentSiteId = 'hq';
@@ -204,7 +204,8 @@
             { id: 9, title: '9. 안전보건 예산관리', tag: '집행내역·인쇄' },
             { id: 10, title: '10. 서식 게시판', tag: '서식·매뉴얼' },
             { id: 11, title: '11. 본사 공지·전파', tag: '확인·사진회신' },
-            { id: 12, title: '12. 순회점검 일지', tag: '일지 파일·본사확인' }
+            { id: 12, title: '12. 순회점검 일지', tag: '일지 파일·본사확인' },
+            { id: 13, title: '13. 위험성평가', tag: '회의록·등록부·점검표' }
         ];
 
         let hqOrg = { companyName: '', ceoName: '', ceoDuty: '', safetyManager: '', advisorFirm: '' };
@@ -1227,7 +1228,7 @@
 
         // ====== [자료 백업] ======
         // 본사·지노 계정이 기록(JSON·목록 CSV)과 사진·서식 파일을 ZIP 한 개로 내려받음
-        const BACKUP_MODULE_NAMES = { policy: '1_경영방침', tbm: '3_TBM일지', feedback: '4_의견청취', hazard: '5_위험요인개선', checklist: '6_법령준수점검표', drill: '7_비상훈련', eval_boss: '8_소장평가', eval_staff: '8_관리자평가', budget: '9_예산관리', forms: '10_서식게시판', notice: '11_본사공지', notice_ack: '11_공지회신', patrol: '12_순회점검', seal: '직인' };
+        const BACKUP_MODULE_NAMES = { policy: '1_경영방침', tbm: '3_TBM일지', feedback: '4_의견청취', hazard: '5_위험요인개선', checklist: '6_법령준수점검표', drill: '7_비상훈련', eval_boss: '8_소장평가', eval_staff: '8_관리자평가', budget: '9_예산관리', forms: '10_서식게시판', notice: '11_본사공지', notice_ack: '11_공지회신', patrol: '12_순회점검', risk: '13_위험성평가', risk_set: '13_위험성평가_설정', seal: '직인' };
         function backupOpen() {
             const y = new Date().getFullYear();
             document.body.insertAdjacentHTML('beforeend', `<div id="backupModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9000; display:flex; align-items:center; justify-content:center; padding:16px;">
@@ -4011,6 +4012,482 @@ function renderModule12() {
             </div>
             ${locked ? '' : `<div id="patSaveBar" style="position:sticky; bottom:0; z-index:5; background:#fff; border:2px solid var(--emerald-600); border-radius:10px; padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; box-shadow:0 -2px 10px rgba(0,0,0,0.08);">${patSaveBarInner(siteId + '|' + patSelectedDate)}</div>`}
         </div>`;
+}
+        // ====== [여기에 모듈 13 붙여넣기] ======
+// 13. 위험성평가 (서버 저장판) — 상·중·하 3단계 판단법, 회의록 + 위험성평가 등록부, 상시평가(월간·주간·TBM) 현황, 적정 실시 점검표
+// 서버 기록 한 건(module 'risk') = 회의록 한 건.  data = { date, month, type, period, start, plan, discuss, result, att, tbmNote,
+//   reasons[], considers[], shares[], workers, stages[], rep, joint, pre, post, newShare, sign{a,b,c,d}, photos[], items[] }
+//   items 한 줄 = 등록부의 위험요인 한 건 { k 공종, unit, haz, typ, grade, meas, temp, owner, due, done, c1, c2, after, key, near }
+// 설정(module 'risk_set'): 현장별 = { mode 운영방식, chk 점검표 직접 확인 항목 } / 회사 공통(현장 없음) = 위험요인 목록 수정분 { add, edit, off }
+// 위험요인 목록 원본은 같은 폴더의 hazards.js (window.RA_HAZARDS). 필요할 때 한 번만 불러옴
+const RA_K = [['K01', '가설공사(비계·동바리·가설울타리)'], ['K02', '추락·낙하물 방지시설'], ['K03', '토공사(굴착·되메우기)'], ['K04', '기초공사(흙막이·말뚝)'], ['K05', '철근공사'], ['K06', '거푸집공사(형틀)'], ['K07', '콘크리트 타설'], ['K08', '건설기계(굴착기·덤프·크레인)'], ['K09', '신호·유도(신호수)'], ['K10', '돌공사·조경(석재·조경석·수목)'], ['K11', '철골공사'], ['K12', '조적공사(벽돌·블록·ALC)'], ['K13', '타일공사'], ['K14', '목공사(수장목공)'], ['K15', '수장공사(천장·벽·바닥·단열)'], ['K16', '방수공사'], ['K17', '지붕 및 홈통공사'], ['K18', '금속공사'], ['K19', '미장·견출공사'], ['K20', '창호 및 유리공사'], ['K21', '칠공사(도장)'], ['K22', '배관공사'], ['K23', '덕트·보온공사'], ['K24', '위생·공조·소방설비공사'], ['K25', '전기설비공사'], ['K26', '고소작업대·고소작업차']];
+const RA_KN = {}; RA_K.forEach(k => { RA_KN[k[0]] = k[1]; });
+const RA_TYPES = { M: '상시평가 · 월간 위험성평가 회의', W: '상시평가 · 주간 점검회의', F: '최초 위험성평가', R: '정기 위험성평가', O: '수시 위험성평가' };
+const RA_REASONS = ['건설물의 설치·이전·변경 또는 해체', '기계·기구, 설비, 원재료 등의 신규 도입 또는 변경', '건설물, 기계·기구, 설비 등의 정비 또는 보수', '작업방법 또는 작업절차의 신규 도입 또는 변경', '중대산업사고 또는 산업재해(휴업 이상) 발생', '중대재해 발생(사업장 전체 재평가)', '상시평가 중 추가 유해·위험요인 발생 우려', '그 밖에 사업주가 필요하다고 판단한 경우'];
+const RA_CONSIDERS = ['기계·기구, 설비 등의 기간 경과에 의한 성능 저하', '안전·보건과 관련된 지식 또는 경험의 변화', '현재 수립되어 있는 개선대책의 유효성'];
+const RA_SHARES = ['안전보건교육', '설명회 개최', '사업장 게시', '문서 전달', '작업 전 안전점검회의(TBM) 등 정기적인 회의', '전자적인 방법을 통한 전달', '기타 입증 가능한 명시적인 방법'];
+const RA_STAGES = ['① 유해·위험요인 파악', '② 위험성 결정', '③ 개선대책 수립', '④ 이행 후 확인'];
+const RA_REP = ['요구 없음', '요구 있음 · 참여시킴(일정·범위·방법 협의)'];
+const RA_NEWS = ['신규 투입자 없음', '신규 투입자에게 작업 전 공유함'];
+const RA_JOINT = ['도급 없음(원청 단독)', '원청·협력업체 공동 실시', '각각 실시 · 원청이 협력업체 결과 검토·개선'];
+const RA_LISTS = { reasons: RA_REASONS, considers: RA_CONSIDERS, shares: RA_SHARES, stages: RA_STAGES };
+const RA_SIGNS = [['a', '담당자', '공사담당자'], ['b', '검토자', '위험성평가 담당자'], ['c', '근로자 대표', '작업반장 등'], ['d', '승인자', '현장소장']];
+const RA_GOSI = '사업장 위험성평가에 관한 지침(고용노동부고시 제2026-73호, 2026.11.4. 시행)';
+const RA_CL = [['시기', '최초평가를 최초 작업 시작 전에 끝냈는가', '규칙 제37조'], ['시기', '새 공종·장비·작업방법을 투입하기 전에 수시평가를 했는가', '지침 제14조'], ['시기', '상시평가라면 월 1회 평가 + 주 1회 점검회의 + 매일 TBM을 모두 하는가', '지침 제15조'], ['참여', '해당 작업 근로자가 파악·결정·대책 수립·이행 확인에 참여했는가', '지침 제6조'], ['참여', '참여자 명단·서명·사진이 남아 있는가', '지침 제20조'], ['참여', '근로자대표가 요구하면 참여시키는 절차가 있는가', '지침 제7조'], ['내용', '아차사고의 원인을 평가 대상에 넣었는가', '지침 제10조'], ['내용', '허용 가능한 위험수준을 법령 기준 이상으로 정했는가', '지침 제11조'], ['내용', '개선대책을 이행한 결과를 확인한 기록이 있는가', '지침 제12조'], ['공유', '실시 전에는 일정을, 실시 후에는 결과를 근로자에게 알렸는가', '지침 제16조'], ['공유', '일용·외국인 등 신규 투입자에게 작업 전에 공유했는가', '규칙 제37조의3'], ['기록', '기록을 3년 보존하는가 (준공 후에는 본사 보관)', '지침 제20조'], ['도급', '협력업체 평가 결과를 원청이 검토·개선했는가 (또는 공동 실시)', '지침 제5조'], ['규정', '실시규정을 작성했는가 (공사금액 1억원 미만은 생략 가능)', '지침']];
+const RA_GCOLOR = { '상': '#dc2626', '중': '#d97706', '하': '#059669', '': '#94a3b8' };
+
+let raMonth = todayStr().slice(0, 7), raTab = 'status', raNewType = 'M';
+let raLibK = 'K06', raLibQ = '', raLibKey = false, raPickK = 'K06', raPickQ = '', raPickKey = false, raPickSel = {};
+const raLibSrc = { status: 'none', rows: [] };
+const raSets = {}, raTbm = {};
+
+function raPad(n) { return String(n).padStart(2, '0'); }
+function raIso(d) { return d.getFullYear() + '-' + raPad(d.getMonth() + 1) + '-' + raPad(d.getDate()); }
+function raMd(d) { return (d.getMonth() + 1) + '.' + d.getDate(); }
+function raMonthLabel(ym) { return ym.slice(0, 4) + '년 ' + Number(ym.slice(5)) + '월'; }
+function raMonthEnd(ym) { const p = ym.split('-').map(Number); return raIso(new Date(p[0], p[1], 0)); }
+// 그 달에 걸친 주(일~토) 목록
+function raWeeks(ym) {
+    const p = ym.split('-').map(Number), f = new Date(p[0], p[1] - 1, 1), l = new Date(p[0], p[1], 0), st = new Date(f), w = [];
+    st.setDate(1 - f.getDay());
+    for (let d = new Date(st); d <= l; d.setDate(d.getDate() + 7)) { const a = new Date(d), b = new Date(d); b.setDate(b.getDate() + 6); w.push([a, b]); }
+    return w;
+}
+// 기록 보존 기한: 개선대책 수립을 완료한 다음 날부터 3년
+function raKeep(date) { if (!date || date.length < 10) return ''; return (Number(date.slice(0, 4)) + 3) + date.slice(4); }
+function raBr(s) { return esc(s).replace(/\n/g, '<br>'); }
+
+// 위험요인 목록 원본(hazards.js)을 필요할 때 불러옴
+function raLibEnsure() {
+    if (raLibSrc.status !== 'none') return;
+    raLibSrc.status = 'loading';
+    const done = (ok) => { raLibSrc.rows = ok && Array.isArray(window.RA_HAZARDS) ? window.RA_HAZARDS : []; raLibSrc.status = raLibSrc.rows.length ? 'ready' : 'error'; if (activeModule === 13) { renderActiveModule(); raPickPaint(); } };
+    if (Array.isArray(window.RA_HAZARDS)) return done(true);
+    const s = document.createElement('script');
+    s.src = 'hazards.js'; s.onload = () => done(true); s.onerror = () => done(false);
+    document.head.appendChild(s);
+}
+// 설정 기록 불러오기·저장 (siteId 가 '' 이면 회사 공통)
+function raSetGet(siteId) {
+    const k = currentCompanyId + '|' + (siteId || 'co');
+    if (raSets[k]) return raSets[k];
+    const box = raSets[k] = { status: 'loading', data: {} };
+    srvLoadRecords('risk_set', siteId || '', null, null, !siteId).then(rows => {
+        const row = rows.find(r => !r.item_key && (siteId ? r.site_id === siteId : !r.site_id));
+        box.data = (row && row.data) || {}; box.status = 'ready';
+    }).catch(err => { console.error('risk_set 불러오기 실패:', err); box.status = 'error'; })
+      .then(() => { if (activeModule === 13) renderActiveModule(); });
+    return box;
+}
+async function raSetSave(siteId) {
+    const box = raSetGet(siteId);
+    if (box.status !== 'ready') return false;
+    return srvSaveRecord('risk_set', siteId || '', null, JSON.parse(JSON.stringify(box.data)), '');
+}
+function raMode(siteId) { return raSetGet(siteId).data.mode === '정기·수시' ? '정기·수시' : '상시'; }
+async function raModeSet(v) {
+    const siteId = rmSiteId(recMods.ra), box = raSetGet(siteId);
+    if (box.status !== 'ready') return;
+    box.data.mode = v; await raSetSave(siteId); renderActiveModule();
+}
+// 위험요인 목록 = 원본 + 회사가 고친 내용
+function raLibRows() {
+    const L = raSetGet('').data, edit = L.edit || {}, off = L.off || {}, out = [];
+    raLibSrc.rows.forEach((r, i) => { const e = edit[i] || r; out.push({ id: 'h' + i, k: e[0], grp: e[1] || r[1], unit: e[2], haz: e[3], typ: e[4], meas: e[5], key: !!e[6], off: !!off['h' + i] }); });
+    (L.add || []).forEach(a => out.push({ id: a.id, k: a.k, grp: '직접 추가', unit: a.unit, haz: a.haz, typ: a.typ, meas: a.meas, key: !!a.key, off: !!off[a.id] }));
+    return out;
+}
+// 그 달의 TBM 일지(3번 모듈)에서 실시일을 가져옴
+function raTbmGet(siteId, ym) {
+    const k = currentCompanyId + '|' + siteId + '|' + ym;
+    if (raTbm[k]) return raTbm[k];
+    const box = raTbm[k] = { status: 'loading', days: {} };
+    if (!/^\d{4}-\d{2}$/.test(ym)) { box.status = 'ready'; return box; }
+    srvLoadRecords('tbm', siteId, ym + '-01', raMonthEnd(ym)).then(rows => {
+        rows.forEach(r => { if (r.record_date) box.days[r.record_date] = String((r.data && r.data.people) || ''); });
+        box.status = 'ready';
+    }).catch(err => { console.error('TBM 불러오기 실패:', err); box.status = 'error'; })
+      .then(() => { if (activeModule === 13) renderActiveModule(); });
+    return box;
+}
+function raEntries(siteId) {
+    const box = rmBox(recMods.ra, siteId);
+    return box.status === 'ready' ? Object.keys(box.entries).map(k => ({ key: k, rec: box.entries[k].rec, ok: box.entries[k].ok })) : [];
+}
+function raStats(siteId, ym) {
+    const all = raEntries(siteId), mm = all.filter(e => e.rec.month === ym), wk = raWeeks(ym), W = mm.filter(e => e.rec.type === 'W'), tb = raTbmGet(siteId, ym);
+    const items = []; mm.forEach(e => e.rec.items.forEach(it => items.push(it)));
+    return { all: all, mm: mm, wk: wk, items: items, monthly: mm.filter(e => e.rec.type === 'M'),
+        wkDone: wk.map(w => W.find(e => e.rec.date >= raIso(w[0]) && e.rec.date <= raIso(w[1]))),
+        tbDays: Object.keys(tb.days).length, tbReady: tb.status === 'ready', open: items.filter(i => !i.done), hi: items.filter(i => i.grade === '상').length };
+}
+// 적정 실시 점검표: 기록으로 알 수 있는 항목은 [판정, 근거]를 돌려주고, 직접 확인할 항목은 null
+function raChkAuto(siteId, ym) {
+    const st = raStats(siteId, ym), mm = st.mm.filter(e => e.rec.type !== 'W').map(e => e.rec), yn = c => c ? '예' : '아니오';
+    const F = st.all.filter(e => e.rec.type === 'F').map(e => e.rec), O = st.all.filter(e => e.rec.type === 'O').map(e => e.rec);
+    const none = ['확인 필요', '이 달의 위험성평가 회의록이 없습니다'], dn = st.items.filter(i => i.done), nr = st.items.filter(i => i.near).length;
+    const tm = (L, t) => L.every(m => m.start) ? [yn(L.every(m => m.date <= m.start)), t + ' ' + L.length + '건의 회의일과 작업 시작일 비교'] : ['확인 필요', t + ' 회의록에 작업 시작일을 넣어 주세요'];
+    const each = (f, t) => mm.length ? [yn(mm.every(f)), t] : none;
+    return [F.length ? tm(F, '최초평가') : ['아니오', '최초 위험성평가 회의록이 없습니다'], O.length ? tm(O, '수시평가') : null,
+        raMode(siteId) === '상시' ? [yn(st.monthly.length && st.wkDone.every(Boolean) && st.tbDays > 0), '월간 ' + (st.monthly.length ? '실시' : '미실시') + ' · 주간 ' + st.wkDone.filter(Boolean).length + '/' + st.wk.length + '주 · TBM ' + st.tbDays + '일'] : ['해당없음', '정기·수시평가 현장'],
+        each(m => m.workers.trim() && m.stages.length === 4, '참여 근로자 명단과 참여 단계 4가지'), each(m => m.workers.trim() && m.sign.c && m.photos.length, '명단, 근로자 대표 서명, 회의 사진'), each(m => m.rep, '근로자대표 참여 요구 여부 기록'),
+        nr ? ['예', '아차사고 반영 위험요인 ' + nr + '건'] : null, null,
+        st.items.length ? [yn(dn.length > 0 && dn.every(i => i.c1 || i.c2)), '조치 완료 ' + dn.length + '건 / 등록 ' + st.items.length + '건, 이행확인 표시 여부'] : none,
+        each(m => m.pre && m.post, '실시 전 일정 공유일과 실시 후 결과 공유일'), each(m => m.newShare, '신규 투입자 공유 기록'), null, each(m => m.joint, '도급 시 실시 방식 기록'), null];
+}
+
+// ---------- 화면 동작 ----------
+function raMoveMonth(d) { const p = raMonth.split('-').map(Number), t = new Date(p[0], p[1] - 1 + d, 1); raMonth = t.getFullYear() + '-' + raPad(t.getMonth() + 1); renderActiveModule(); }
+function raGoTab(t) { raTab = t; renderActiveModule(); }
+function raNew(type) { raNewType = type; rmCreate('ra'); }
+function raField(field, value) { rmSet('ra', field, value); renderActiveModule(); }
+function raToggle(field, idx) {
+    const c = rmCur('ra'); if (c.fixed) return;
+    const arr = c.entry.rec[field], v = RA_LISTS[field][idx], i = arr.indexOf(v);
+    if (i < 0) arr.push(v); else arr.splice(i, 1);
+    rmMark('ra'); renderActiveModule();
+}
+function raItemBlank() { return { k: 'K06', unit: '', haz: '', typ: '', grade: '', meas: '', temp: '', owner: '', due: '', done: '', c1: false, c2: false, after: '', key: false, near: false }; }
+function raItemAdd() { const c = rmCur('ra'); if (c.fixed) return; c.entry.rec.items.push(raItemBlank()); rmMark('ra'); renderActiveModule(); }
+function raItemDel(idx) {
+    const c = rmCur('ra'); if (c.fixed || !c.entry.rec.items[idx]) return;
+    if (!confirm('이 위험요인을 등록부에서 삭제하시겠습니까?')) return;
+    c.entry.rec.items.splice(idx, 1); rmMark('ra'); renderActiveModule();
+}
+function raModalClose() { const m = document.getElementById('raModal'); if (m) m.remove(); }
+function raModal(inner, width) {
+    raModalClose();
+    document.body.insertAdjacentHTML('beforeend', `<div id="raModal" style="position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:9000; display:flex; align-items:center; justify-content:center; padding:12px;">
+        <div style="background:#fff; width:100%; max-width:${width || 760}px; max-height:92vh; border-radius:14px; display:flex; flex-direction:column; overflow:hidden; border-top:6px solid var(--blue-600);">${inner}</div></div>`);
+}
+function raKChips(sel, fn, cnt) {
+    return `<div style="display:flex; flex-wrap:wrap; gap:5px;">${RA_K.map(k => `<button type="button" class="btn btn-sm ${k[0] === sel ? 'btn-blue' : 'btn-outline'}" onclick="${fn}('${k[0]}')">${esc(k[1])} <span style="opacity:.7;">${cnt[k[0]] || 0}</span></button>`).join('')}</div>`;
+}
+// 위험요인 불러오기 창
+function raPickOpen() { const c = rmCur('ra'); if (c.fixed) return; raPickSel = {}; raLibEnsure(); raModal('<div id="raPickBody" style="display:flex; flex-direction:column; min-height:0; flex:1;"></div>'); raPickPaint(); }
+function raPickPaint() {
+    const el = document.getElementById('raPickBody'); if (!el) return;
+    if (raLibSrc.status !== 'ready') {
+        el.innerHTML = `<div style="padding:28px; text-align:center; font-weight:700; color:var(--slate-600);">${raLibSrc.status === 'error' ? '위험요인 목록을 불러오지 못했습니다. 닫은 뒤 [직접 입력]을 이용해 주세요.' : '⏳ 위험요인 목록을 불러오는 중입니다…'}</div><div style="padding:12px 16px; border-top:1px solid var(--slate-200); text-align:right;"><button class="btn btn-outline" onclick="raModalClose()">닫기</button></div>`;
+        return;
+    }
+    const L = raLibRows().filter(r => !r.off), cnt = {}; L.forEach(r => { cnt[r.k] = (cnt[r.k] || 0) + 1; });
+    const q = raPickQ.trim(), rows = L.filter(r => r.k === raPickK && (!raPickKey || r.key) && (!q || (r.haz + r.unit + r.grp).indexOf(q) >= 0));
+    let g = '';
+    el.innerHTML = `<div style="padding:12px 16px; border-bottom:1px solid var(--slate-200); display:flex; align-items:center; gap:10px;"><b style="flex:1; font-size:15px;">위험요인 불러오기</b><button class="btn btn-outline btn-sm" onclick="raModalClose()">닫기</button></div>
+        <div style="padding:12px 16px; overflow:auto; flex:1;">
+            <div style="font-size:12px; color:var(--slate-600); margin-bottom:8px;">1. 공종을 고르고 2. 이번 작업에 해당하는 위험요인에 표시한 뒤 3. 아래 버튼으로 가져옵니다.</div>
+            ${raKChips(raPickK, 'raPickTrade', cnt)}
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;"><input type="search" class="form-input" style="flex:1; min-width:160px;" placeholder="검색 (예: 추락, 갱폼)" value="${esc(raPickQ)}" onchange="raPickQ=this.value; raPickPaint()"><label style="font-size:12.5px; font-weight:700;"><input type="checkbox" ${raPickKey ? 'checked' : ''} onchange="raPickKey=this.checked; raPickPaint()"> 중점관리만</label></div>
+            ${rows.map(r => {
+                const hd = r.grp !== g ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-top:10px;">${esc(g = r.grp)}</div>` : '';
+                return hd + `<label style="display:flex; gap:10px; padding:8px 4px; border-bottom:1px solid var(--slate-200); cursor:pointer;"><input type="checkbox" style="width:18px; height:18px; flex:none; margin-top:3px;" ${raPickSel[r.id] ? 'checked' : ''} onchange="raPickToggle('${r.id}', this.checked)"><span><b>${esc(r.haz)}</b>${r.key ? ' <span style="font-size:11px; font-weight:800; color:var(--blue-700);">[중점관리]</span>' : ''}<br><span style="font-size:11.5px; color:var(--slate-500);">${esc(r.unit)} · ${esc(r.typ)}</span></span></label>`;
+            }).join('') || '<div style="color:var(--slate-500); padding:16px 0;">해당하는 위험요인이 없습니다. 닫은 뒤 [직접 입력]을 이용해 주세요.</div>'}
+        </div>
+        <div style="padding:12px 16px; border-top:1px solid var(--slate-200); display:flex; align-items:center; gap:10px;"><span id="raPickN" style="flex:1; font-size:12.5px; font-weight:700;">선택 ${Object.keys(raPickSel).length}건</span><button class="btn btn-emerald" onclick="raPickAdd()">선택한 위험요인 가져오기</button></div>`;
+}
+function raPickTrade(k) { raPickK = k; raPickPaint(); }
+function raPickToggle(id, on) { if (on) raPickSel[id] = 1; else delete raPickSel[id]; const n = document.getElementById('raPickN'); if (n) n.innerText = '선택 ' + Object.keys(raPickSel).length + '건'; }
+// 가져올 때 위험도 등급·담당자·예정일은 비워 둠 (현장에서 판단해 입력)
+function raPickAdd() {
+    const c = rmCur('ra'); if (c.fixed) return;
+    if (!Object.keys(raPickSel).length) return alert('가져올 위험요인에 표시해 주세요.');
+    raLibRows().forEach(r => { if (raPickSel[r.id]) c.entry.rec.items.push(Object.assign(raItemBlank(), { k: r.k, unit: r.unit, haz: r.haz, typ: r.typ, meas: r.meas, key: r.key })); });
+    rmMark('ra'); raModalClose(); renderActiveModule();
+}
+// 서명 창
+function raSignOpen(k) {
+    const c = rmCur('ra'); if (c.fixed) return;
+    const lab = RA_SIGNS.find(s => s[0] === k)[1];
+    raModal(`<div style="padding:12px 16px; border-bottom:1px solid var(--slate-200);"><b style="font-size:15px;">${lab} 서명</b></div>
+        <div style="padding:12px 16px;"><canvas id="raPad" width="680" height="240" style="width:100%; background:#fff; border:1px solid var(--slate-300); border-radius:8px; touch-action:none;"></canvas><div style="font-size:12px; color:var(--slate-500); margin-top:6px;">손가락이나 마우스로 서명하세요.</div></div>
+        <div style="padding:12px 16px; border-top:1px solid var(--slate-200); display:flex; gap:8px;"><button class="btn btn-outline" onclick="raModalClose()">취소</button><button class="btn btn-outline" onclick="raSignClear()">다시 쓰기</button><button class="btn btn-emerald" style="margin-left:auto;" onclick="raSignSave('${k}')">서명 넣기</button></div>`);
+    const cv = document.getElementById('raPad'), x = cv.getContext('2d');
+    x.lineWidth = 3.2; x.lineCap = 'round'; x.strokeStyle = '#111';
+    let on = false; cv.dataset.used = '';
+    const p = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+    cv.onpointerdown = e => { on = true; cv.dataset.used = '1'; try { cv.setPointerCapture(e.pointerId); } catch (err) {} const q = p(e); x.beginPath(); x.moveTo(q[0], q[1]); };
+    cv.onpointermove = e => { if (on) { const q = p(e); x.lineTo(q[0], q[1]); x.stroke(); } };
+    cv.onpointerup = cv.onpointercancel = () => { on = false; };
+}
+function raSignClear() { const cv = document.getElementById('raPad'); if (!cv) return; cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); cv.dataset.used = ''; }
+function raSignSave(k) {
+    const c = rmCur('ra'), cv = document.getElementById('raPad'); if (c.fixed || !cv) return;
+    let url = '';
+    if (cv.dataset.used) { const s = document.createElement('canvas'); s.width = 340; s.height = 120; s.getContext('2d').drawImage(cv, 0, 0, 340, 120); url = s.toDataURL('image/png'); }
+    c.entry.rec.sign[k] = url; rmMark('ra'); raModalClose(); renderActiveModule();
+}
+// 점검표의 직접 확인 항목 (누르는 즉시 서버에 저장)
+async function raChk(i, v) {
+    const siteId = rmSiteId(recMods.ra), box = raSetGet(siteId);
+    if (box.status !== 'ready') return;
+    box.data.chk = box.data.chk || {};
+    box.data.chk[i] = box.data.chk[i] === v ? '' : v;
+    await raSetSave(siteId); renderActiveModule();
+}
+// 위험요인 목록 수정 (본사·지노 계정만. 회사 공통으로 저장)
+function raLibTrade(k) { raLibK = k; renderActiveModule(); }
+function raHzOpen(id) {
+    if (isSiteBoss() || raSetGet('').status !== 'ready') return;
+    const r = id ? raLibRows().find(x => x.id === id) : { k: raLibK, unit: '', haz: '', typ: '', meas: '', key: false, off: false };
+    if (!r) return;
+    raModal(`<div style="padding:12px 16px; border-bottom:1px solid var(--slate-200);"><b style="font-size:15px;">${id ? '위험요인 수정' : '위험요인 추가'}</b></div>
+        <div style="padding:12px 16px; overflow:auto; display:grid; gap:8px;">
+            <div><div class="form-label">공종</div><select id="raHk" class="form-select">${RA_K.map(k => `<option value="${k[0]}" ${k[0] === r.k ? 'selected' : ''}>${esc(k[1])}</option>`).join('')}</select></div>
+            <div><div class="form-label">단위작업</div><input id="raHu" class="form-input" value="${esc(r.unit)}"></div>
+            <div><div class="form-label">위험요인</div><textarea id="raHh" class="form-textarea">${esc(r.haz)}</textarea></div>
+            <div><div class="form-label">재해형태</div><input id="raHt" class="form-input" value="${esc(r.typ)}" placeholder="예: 떨어짐"></div>
+            <div><div class="form-label">예방대책</div><textarea id="raHm" class="form-textarea">${esc(r.meas)}</textarea></div>
+            <div style="display:flex; gap:16px; font-size:12.5px; font-weight:700;"><label><input type="checkbox" id="raHkey" ${r.key ? 'checked' : ''}> 중점관리</label><label><input type="checkbox" id="raHoff" ${r.off ? 'checked' : ''}> 사용 안 함</label></div>
+        </div>
+        <div style="padding:12px 16px; border-top:1px solid var(--slate-200); display:flex; gap:8px;"><button class="btn btn-outline" onclick="raModalClose()">취소</button><button class="btn btn-emerald" style="margin-left:auto;" onclick="raHzSave('${id || ''}')">💾 저장</button></div>`, 560);
+}
+async function raHzSave(id) {
+    const g = x => document.getElementById(x), L = raSetGet('').data;
+    const v = [g('raHk').value, '', g('raHu').value.trim(), g('raHh').value.trim(), g('raHt').value.trim(), g('raHm').value.trim(), g('raHkey').checked ? 1 : 0];
+    if (!v[3]) return alert('위험요인을 입력해 주세요.');
+    L.add = L.add || []; L.edit = L.edit || {}; L.off = L.off || {};
+    let nid = id;
+    if (!id) { nid = 'a' + srvRandomId(); L.add.push({ id: nid, k: v[0], unit: v[2], haz: v[3], typ: v[4], meas: v[5], key: v[6] }); }
+    else if (/^h\d+$/.test(id)) { const i = Number(id.slice(1)); v[1] = (raLibSrc.rows[i] || [])[1] || ''; L.edit[i] = v; }
+    else { const a = L.add.find(x => x.id === id); if (a) Object.assign(a, { k: v[0], unit: v[2], haz: v[3], typ: v[4], meas: v[5], key: v[6] }); }
+    if (g('raHoff').checked) L.off[nid] = 1; else delete L.off[nid];
+    raLibK = v[0];
+    if (await raSetSave('')) { raModalClose(); renderActiveModule(); }
+}
+
+// ---------- 화면 조각 ----------
+function raTile(color, big, label, sub) { return `<div style="border:1px solid var(--slate-200); border-left:5px solid ${color}; border-radius:10px; padding:12px; background:#fff;"><div style="font-size:22px; font-weight:900;">${big}</div><div style="font-size:13px; font-weight:800;">${label}</div><div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">${sub || ''}</div></div>`; }
+function raItemLine(it) {
+    return `<div style="border:1px solid var(--slate-200); border-left:5px solid ${RA_GCOLOR[it.grade] || RA_GCOLOR['']}; border-radius:8px; padding:8px 10px; background:#fff; margin-bottom:6px;">
+        <div style="font-size:13px; font-weight:800;">[${it.grade || '등급 미정'}] ${esc(it.haz) || '(위험요인 미입력)'}${it.done ? ' <span style="color:var(--emerald-700);">· 조치 완료 ' + esc(it.done) + '</span>' : (it.due && it.due < todayStr() ? ' <span style="color:var(--red-700);">· 예정일 지남</span>' : '')}</div>
+        <div style="font-size:11.5px; color:var(--slate-500);">${esc(RA_KN[it.k] || '')} · ${esc(it.unit)} · 담당 ${esc(it.owner || '미정')} · 예정 ${esc(it.due || '미정')}</div></div>`;
+}
+function raTopHtml(siteId) {
+    const st = raStats(siteId, raMonth), setBox = raSetGet(siteId), sang = raMode(siteId) === '상시', ro = isSiteBoss();
+    const tab = (id, label) => `<button class="btn ${raTab === id ? 'btn-blue' : 'btn-outline'}" onclick="raGoTab('${id}')">${label}</button>`;
+    const G = 'var(--emerald-600)', R = 'var(--red-600)', A = 'var(--amber-500)';
+    let body = '';
+    if (raTab === 'status') {
+        const openAll = []; st.all.forEach(e => e.rec.items.forEach(it => { if (!it.done) openAll.push({ it: it, key: e.key }); }));
+        openAll.sort((a, b) => String(a.it.due || '9').localeCompare(String(b.it.due || '9')));
+        body = `<p style="font-size:12.5px; color:var(--slate-600); margin-bottom:10px;">${sang ? '상시평가는 매월 위험성평가, 매주 점검회의, 매 작업일 TBM 공유를 모두 하면 정기·수시평가를 한 것으로 봅니다(지침 제15조). 그래도 새 공종·장비 투입 등 추가 위험이 생기면 수시평가를 따로 합니다.' : '정기·수시평가 현장입니다. 최초평가는 최초 작업 시작 전, 수시평가는 관련 작업 시작 전, 정기평가는 매년 1회 이상 실시합니다.'}</p>
+            <div class="grid-3" style="margin-bottom:12px;">
+                ${sang ? raTile(st.monthly.length ? G : R, st.monthly.length ? '실시' : '미실시', '월간 위험성평가 회의', st.monthly[0] ? esc(st.monthly[0].rec.date) : '이 달의 회의록이 없습니다') : ''}
+                ${sang ? raTile(st.wkDone.filter(Boolean).length >= st.wk.length ? G : A, st.wkDone.filter(Boolean).length + ' / ' + st.wk.length + '주', '주간 점검회의', st.wk.map((w, i) => (i + 1) + '주' + (st.wkDone[i] ? '✓' : '·')).join(' ')) : ''}
+                ${sang ? raTile(st.tbDays ? G : A, st.tbReady ? st.tbDays + '일' : '…', 'TBM 실시', '3. 일일 TBM 일지에 작성한 날') : ''}
+                ${raTile(st.items.length ? G : A, st.items.length + '건', '등록 위험요인', '상 등급 ' + st.hi + '건 · 등급 미정 ' + st.items.filter(i => !i.grade).length + '건')}
+                ${raTile(st.open.length ? A : G, st.open.length + '건', '조치 미완료', '예정일 지남 ' + st.open.filter(i => i.due && i.due < todayStr()).length + '건')}
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+                <button class="btn btn-emerald" onclick="raNew('${sang ? 'M' : 'R'}')">+ ${sang ? '월간 위험성평가 회의 작성' : '정기 위험성평가 작성'}</button>
+                ${sang ? `<button class="btn btn-outline" onclick="raNew('W')">+ 주간 점검회의 기록</button>` : ''}
+                <button class="btn btn-outline" onclick="raNew('O')">+ 수시 위험성평가</button>
+                <button class="btn btn-outline" onclick="raNew('F')">+ 최초 위험성평가</button>
+                <span style="margin-left:auto; font-size:12.5px; font-weight:700;">운영방식 <select class="form-select" style="width:auto; display:inline-block;" ${setBox.status === 'ready' ? '' : 'disabled'} onchange="raModeSet(this.value)"><option ${sang ? 'selected' : ''}>상시</option><option ${sang ? '' : 'selected'}>정기·수시</option></select></span>
+            </div>
+            <div style="font-size:13px; font-weight:800; margin-bottom:6px;">조치 미완료 ${openAll.length}건 (전체 기간, 예정일 빠른 순)</div>
+            ${openAll.length ? openAll.slice(0, 30).map(o => `<div style="cursor:pointer;" onclick="rmSelect('ra', '${o.key}')">${raItemLine(o.it)}</div>`).join('') : '<div style="font-size:12.5px; color:var(--slate-500);">미완료 항목이 없습니다.</div>'}`;
+    } else if (raTab === 'chk') {
+        const au = raChkAuto(siteId, raMonth), man = setBox.data.chk || {}, res = RA_CL.map((_, i) => au[i] ? au[i][0] : (man[i] || '확인 필요')), cnt = v => res.filter(x => x === v).length;
+        const col = v => v === '예' ? G : v === '아니오' ? R : v === '해당없음' ? 'var(--slate-500)' : A;
+        body = `<p style="font-size:12.5px; color:var(--slate-600); margin-bottom:10px;">개정 법과 지침 기준 14항목입니다. 기록으로 알 수 있는 항목은 자동으로 판정하고, 나머지는 직접 표시합니다(누르는 즉시 저장). 하나라도 아니오이면 과태료 적용(공사금액 50억원 이상 2027.1.1., 50억원 미만 2028.1.1.) 전에 보완해야 합니다.</p>
+            <div class="grid-3" style="margin-bottom:12px;">${raTile(G, cnt('예'), '예')}${raTile(R, cnt('아니오'), '아니오')}${raTile(A, cnt('확인 필요'), '확인 필요')}</div>
+            ${RA_CL.map((c, i) => `<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; border:1px solid var(--slate-200); border-radius:8px; padding:8px 10px; background:#fff; margin-bottom:6px;">
+                <div style="flex:1; min-width:220px;"><div style="font-size:13px; font-weight:800;">${i + 1}. [${c[0]}] ${esc(c[1])}</div><div style="font-size:11.5px; color:var(--slate-500);">${esc(c[2])}${au[i] ? ' · 자동 판정: ' + esc(au[i][1]) : ' · 직접 확인'}</div></div>
+                ${au[i] ? `<span style="font-size:13px; font-weight:900; color:${col(res[i])};">${res[i]}</span>`
+                    : ['예', '아니오', '해당없음'].map(v => `<button class="btn btn-sm ${man[i] === v ? 'btn-blue' : 'btn-outline'}" ${setBox.status === 'ready' ? '' : 'disabled'} onclick="raChk(${i}, '${v}')">${v === '해당없음' ? '해당 없음' : v}</button>`).join('')}
+            </div>`).join('')}
+            <p style="font-size:11.5px; color:var(--slate-500); margin-top:8px;">근거: ${RA_GOSI}, 산업안전보건법 제36조. 지침 조문 번호는 확정 고시 원문과 한 번 더 대조가 필요합니다.</p>`;
+    } else {
+        const coBox = raSetGet('');
+        if (raLibSrc.status !== 'ready' || coBox.status !== 'ready') body = `<div style="padding:20px; text-align:center; font-weight:700; color:var(--slate-600);">${raLibSrc.status === 'error' ? '위험요인 목록을 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 새로고침해 주세요.' : '⏳ 위험요인 목록을 불러오는 중입니다…'}</div>`;
+        else {
+            const L = raLibRows(), cnt = {}; L.forEach(r => { if (!r.off) cnt[r.k] = (cnt[r.k] || 0) + 1; });
+            const q = raLibQ.trim(), rows = L.filter(r => r.k === raLibK && (!raLibKey || r.key) && (!q || (r.haz + r.unit + r.meas + r.grp).indexOf(q) >= 0));
+            body = `<p style="font-size:12.5px; color:var(--slate-600); margin-bottom:10px;">전체 ${L.length}건 · 중점관리 ${L.filter(r => r.key).length}건. ${ro ? '목록 수정은 본사에서 합니다.' : '회사와 맞지 않는 내용은 고치거나 사용 안 함으로 바꿀 수 있습니다. 고친 내용은 이 회사의 모든 현장에 적용됩니다.'}</p>
+                ${raKChips(raLibK, 'raLibTrade', cnt)}
+                <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:10px 0;"><input type="search" class="form-input" style="flex:1; min-width:160px;" placeholder="위험요인·대책 검색" value="${esc(raLibQ)}" onchange="raLibQ=this.value; renderActiveModule()"><label style="font-size:12.5px; font-weight:700;"><input type="checkbox" ${raLibKey ? 'checked' : ''} onchange="raLibKey=this.checked; renderActiveModule()"> 중점관리만</label>${ro ? '' : `<button class="btn btn-emerald" onclick="raHzOpen('')">+ 위험요인 추가</button>`}</div>
+                ${rows.map(r => `<div style="display:flex; gap:10px; align-items:flex-start; border:1px solid var(--slate-200); border-radius:8px; padding:8px 10px; background:#fff; margin-bottom:6px; ${r.off ? 'opacity:.5;' : ''}"><div style="flex:1;"><div style="font-size:11.5px; color:var(--slate-500);">${esc(r.grp)} · ${esc(r.unit)} · ${esc(r.typ)}${r.key ? ' · <b>중점관리</b>' : ''}${r.off ? ' · 사용 안 함' : ''}</div><div style="font-size:13px; font-weight:800;">${esc(r.haz)}</div><div style="font-size:12px;">${esc(r.meas)}</div></div>${ro ? '' : `<button class="btn btn-outline btn-sm" onclick="raHzOpen('${r.id}')">수정</button>`}</div>`).join('') || '<div style="font-size:12.5px; color:var(--slate-500);">이 공종에는 등록된 위험요인이 없습니다.</div>'}`;
+        }
+    }
+    return `<div class="card">
+        <div class="section-title"><h2>📋 13. 위험성평가 — ${raMonthLabel(raMonth)} 현황</h2>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><button class="btn btn-outline btn-sm" onclick="raMoveMonth(-1)">◀ 이전 달</button><span style="font-weight:900; min-width:90px; text-align:center;">${raMonthLabel(raMonth)}</span><button class="btn btn-outline btn-sm" onclick="raMoveMonth(1)">다음 달 ▶</button></div></div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">${tab('status', '이번 달 현황')}${tab('chk', '적정 실시 점검표')}${tab('lib', '위험요인 목록')}</div>
+        ${body}
+    </div>`;
+}
+function raChips(r, field, dis) {
+    return `<div style="display:flex; flex-wrap:wrap; gap:5px;">${RA_LISTS[field].map((x, i) => `<button type="button" class="btn btn-sm ${r[field].indexOf(x) >= 0 ? 'btn-blue' : 'btn-outline'}" ${dis} onclick="raToggle('${field}', ${i})">${esc(x)}</button>`).join('')}</div>`;
+}
+function raItemCard(it, i, dis) {
+    const set = (sub, val, re) => `onchange="rmRowSet('ra', 'items', ${i}, '${sub}', ${val}${re ? ', true' : ''})"`;
+    const hint = it.grade === '상' ? '상: 공법 변경 → 작업 변경 → 안전시설물 → 개인보호구 순으로 대책' : it.grade === '중' ? '중: 관리자 배치(신호수 등) → 위험저감 교육 순으로 대책' : it.grade === '하' ? '하: 현재 조치 유지, TBM에서 주지' : '현장에서 판단해 상·중·하를 고르세요';
+    return `<div class="section-box" style="background:#fff; border-left:5px solid ${RA_GCOLOR[it.grade] || RA_GCOLOR['']};">
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:12px; font-weight:800; margin-bottom:8px;"><span>${i + 1}번</span>${it.key ? '<span style="color:var(--blue-700);">[중점관리]</span>' : ''}${it.near ? '<span style="color:var(--blue-700);">[아차사고 반영]</span>' : ''}${it.done ? '<span style="color:var(--emerald-700);">조치 완료</span>' : (it.due && it.due < todayStr() ? '<span style="color:var(--red-700);">예정일 지남</span>' : '')}</div>
+        <div class="grid-2" style="margin-bottom:8px;">
+            <div><div class="form-label">① 공종</div><select class="form-select" ${dis} ${set('k', 'this.value')}>${RA_K.map(k => `<option value="${k[0]}" ${k[0] === it.k ? 'selected' : ''}>${esc(k[1])}</option>`).join('')}</select></div>
+            <div><div class="form-label">② 단위작업</div><input class="form-input" value="${esc(it.unit)}" ${dis} ${set('unit', 'this.value')}></div>
+        </div>
+        <div class="form-label">③ 위험요인</div><textarea class="form-textarea" ${dis} ${set('haz', 'this.value')}>${esc(it.haz)}</textarea>
+        <label style="display:block; font-size:12.5px; font-weight:700; margin:6px 0 10px;"><input type="checkbox" ${it.near ? 'checked' : ''} ${dis} ${set('near', 'this.checked', true)}> 아차사고에서 확인된 원인을 반영한 위험요인 (지침 제10조)</label>
+        <div class="form-label">④ 위험도 등급</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">${['상', '중', '하'].map(g => `<button type="button" class="btn" style="padding:7px 18px; ${it.grade === g ? 'background:' + RA_GCOLOR[g] + '; color:#fff; border-color:' + RA_GCOLOR[g] + ';' : 'background:#fff; border:1px solid var(--slate-300); color:var(--slate-700);'}" ${dis} onclick="rmRowSet('ra', 'items', ${i}, 'grade', '${g}', true)">${g}</button>`).join('')}<span style="font-size:12px; color:var(--slate-500);">${hint}</span></div>
+        <div class="form-label">⑤ 위험방지대책(개선대책)</div><textarea class="form-textarea" ${dis} ${set('meas', 'this.value')}>${esc(it.meas)}</textarea>
+        <div class="form-label" style="margin-top:8px;">잠정조치 (대책 이행에 시간이 걸릴 때 먼저 하는 조치, 지침 제12조)</div><input class="form-input" value="${esc(it.temp)}" placeholder="예: 해당 구간 작업 중지, 출입 통제" ${dis} ${set('temp', 'this.value')}>
+        <div class="grid-2" style="margin-top:8px;">
+            <div><div class="form-label">⑥ 개선조치 담당자</div><input class="form-input" value="${esc(it.owner)}" placeholder="예: 형틀 반장" ${dis} ${set('owner', 'this.value')}></div>
+            <div><div class="form-label">조치 예정일</div><input type="date" class="form-input" value="${esc(it.due)}" ${dis} ${set('due', 'this.value', true)}></div>
+        </div>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-top:10px; font-size:12.5px; font-weight:700;">
+            <span>⑦ 이행확인</span>
+            <label><input type="checkbox" ${it.c1 ? 'checked' : ''} ${dis} ${set('c1', 'this.checked')}> 협력업체</label>
+            <label><input type="checkbox" ${it.c2 ? 'checked' : ''} ${dis} ${set('c2', 'this.checked')}> 원청</label>
+            <label>완료일 <input type="date" class="form-input" style="width:auto; display:inline-block;" value="${esc(it.done)}" ${dis} ${set('done', 'this.value', true)}></label>
+            <label>개선 후 <select class="form-select" style="width:auto; display:inline-block;" ${dis} ${set('after', 'this.value')}><option value="">-</option>${['상', '중', '하'].map(g => `<option ${it.after === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label>
+            ${dis ? '' : `<button class="btn btn-outline btn-sm" style="margin-left:auto; color:var(--red-700);" onclick="raItemDel(${i})">삭제</button>`}
+        </div>
+    </div>`;
+}
+function raSel(r, field, label, list, dis) { return rmSelectField('ra', r, field, label, [['', '선택']].concat(list.map(x => [x, x])), dis); }
+
+makeRecordModule({
+    id: 13, name: 'ra', module: 'risk', mode: 'list', approval: true, photoKeys: ['photos'],
+    title: '📋 13. 위험성평가 회의록 · 등록부',
+    itemLabel: '회의록', newLabel: '+ 새 회의록', saveLabel: '회의록 저장',
+    listTitle: '회의 구분 · 관리월', listStatusTitle: '등록부',
+    printTitle: '🖨️ 13. 위험성평가 및 점검 회의록', printLabel: '회의록 인쇄',
+    blank: () => ({ date: todayStr(), month: raMonth, type: raNewType }),
+    normalize: (d) => {
+        const s = k => String(d[k] == null ? '' : d[k]), arr = k => (Array.isArray(d[k]) ? d[k] : []).filter(x => typeof x === 'string'), sg = d.sign || {};
+        return {
+            date: s('date'), month: /^\d{4}-\d{2}$/.test(s('month')) ? s('month') : s('date').slice(0, 7), type: RA_TYPES[d.type] ? d.type : 'M',
+            period: s('period'), start: s('start'), plan: s('plan'), discuss: s('discuss'), result: s('result'), att: s('att'), tbmNote: s('tbmNote'),
+            reasons: arr('reasons'), considers: arr('considers'), shares: arr('shares'), stages: arr('stages'),
+            workers: s('workers'), rep: s('rep'), joint: s('joint'), pre: s('pre'), post: s('post'), newShare: s('newShare'),
+            sign: { a: sg.a || '', b: sg.b || '', c: sg.c || '', d: sg.d || '' }, photos: normPhotos(d.photos),
+            items: (Array.isArray(d.items) ? d.items : []).filter(x => x).map(x => { const o = raItemBlank(); Object.keys(o).forEach(k => { if (x[k] != null) o[k] = typeof o[k] === 'boolean' ? !!x[k] : String(x[k]); }); return o; })
+        };
+    },
+    listCols: (r) => ({
+        date: r.date, text: RA_TYPES[r.type] + ' · ' + raMonthLabel(r.month),
+        sub: (r.type === 'W' ? r.result : r.plan).split('\n')[0].slice(0, 60),
+        status: r.type === 'W' ? '주간 점검' : '위험요인 ' + r.items.length + '건 · 미완료 ' + r.items.filter(i => !i.done).length + '건',
+        statusColor: r.items.some(i => !i.done) ? 'var(--amber-600)' : 'var(--emerald-700)'
+    }),
+    confirmWarn: (r) => {
+        const w = [];
+        if (r.type !== 'W') {
+            if (!r.items.length) w.push('등록한 위험요인이 없습니다');
+            if (r.items.some(i => !i.grade)) w.push('위험도 등급을 정하지 않은 위험요인이 있습니다');
+            if (r.items.some(i => !i.done)) w.push('조치 미완료 위험요인이 ' + r.items.filter(i => !i.done).length + '건 있습니다 (확인 후에는 현장에서 이행확인을 입력할 수 없습니다)');
+            if (!r.workers.trim()) w.push('참여 근로자 명단이 비어 있습니다');
+        }
+        if (!r.sign.c) w.push('근로자 대표 서명이 없습니다');
+        return w;
+    },
+    formHtml: (r, c) => {
+        const W = r.type === 'W', dis = c.dis;
+        raTbmGet(c.siteId, r.month);
+        const late = !W && r.start && r.date > r.start && (r.type === 'F' || r.type === 'O');
+        const monthItems = []; if (W) raEntries(c.siteId).forEach(e => { if (e.rec.month === r.month && e.rec.type !== 'W') e.rec.items.forEach(it => monthItems.push({ it: it, key: e.key })); });
+        return `
+        <div class="section-box" style="border-left:4px solid var(--blue-600);">
+            <div class="grid-2" style="margin-bottom:10px;">
+                <div><div class="form-label">회의 구분</div><select class="form-select" ${dis} onchange="raField('type', this.value)">${Object.keys(RA_TYPES).map(k => `<option value="${k}" ${k === r.type ? 'selected' : ''}>${esc(RA_TYPES[k])}</option>`).join('')}</select></div>
+                <div><div class="form-label">${W ? '실시일' : '회의일(작성일)'}</div><input type="date" class="form-input" value="${esc(r.date)}" ${dis} onchange="raField('date', this.value)"></div>
+            </div>
+            <div class="grid-2">
+                <div><div class="form-label">관리월</div><input type="month" class="form-input" value="${esc(r.month)}" ${dis} onchange="raField('month', this.value)"></div>
+                ${W ? '' : rmInput(c.name, r, 'period', '관리기간', dis, 'text', '예: 12.01 ~ 12.31')}
+                ${W ? '' : `<div><div class="form-label">관련 작업 시작(예정)일</div><input type="date" class="form-input" value="${esc(r.start)}" ${dis} onchange="raField('start', this.value)"></div>`}
+            </div>
+            ${late ? `<div style="background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:700; margin-top:10px;">평가일이 작업 시작일보다 늦습니다. ${r.type === 'F' ? '최초평가는 최초 작업 시작 전까지' : '수시평가는 관련 작업 시작 전까지'} 끝내야 합니다.</div>` : ''}
+            ${r.type === 'O' ? `<div class="form-label" style="margin-top:10px;">수시평가 사유 (지침 제14조)</div>${raChips(r, 'reasons', dis)}` : ''}
+            ${r.type === 'R' ? `<div class="form-label" style="margin-top:10px;">정기평가 고려사항 (지침 제13조)</div>${raChips(r, 'considers', dis)}` : ''}
+            ${W ? '' : `<div style="font-size:12px; color:var(--slate-500); margin-top:10px;">기록 보존 기한: <b>${raKeep(r.date)}</b>까지 (개선대책 수립을 완료한 다음 날부터 3년, 전자문서 보존 가능)</div>`}
+        </div>
+        ${W ? `
+        <div class="section-box">
+            ${rmTextarea(c.name, r, 'result', '⑧ 주간 위험성평가 결과 논의·공유 및 이행상황 점검', dis, '예: 8층 철근 조립 개선조치 5건 중 3건 완료, 2건 지연(다음 주 확인)')}
+            <div style="height:10px;"></div>
+            ${rmTextarea(c.name, r, 'att', '참석자', dis, '현장소장, 근로자 대표, 공사과장, 위험성평가 담당자, 협력업체 소장')}
+        </div>
+        <div class="section-box">
+            <div class="form-label">${raMonthLabel(r.month)} 등록 위험요인의 조치 현황 (${monthItems.length}건)</div>
+            <div style="font-size:12px; color:var(--slate-500); margin-bottom:8px;">줄을 누르면 해당 위험성평가 회의록으로 이동합니다. 이행확인과 완료일은 그 회의록에서 입력합니다.</div>
+            ${monthItems.length ? monthItems.map(o => `<div style="cursor:pointer;" onclick="rmSelect('ra', '${o.key}')">${raItemLine(o.it)}</div>`).join('') : '<div style="font-size:12.5px; color:var(--slate-500);">이 달에 등록한 위험요인이 없습니다. 월간 위험성평가 회의를 먼저 작성하세요.</div>'}
+        </div>` : `
+        <div class="section-box">
+            ${rmTextarea(c.name, r, 'plan', '이번 기간 예정 공정 현황', dis, '예: 지상 8~10층 구조물 공사, 지하 1층 마감공사 예정')}
+            <div style="height:10px;"></div>
+            ${rmTextarea(c.name, r, 'discuss', '논의 내용', dis)}
+        </div>
+        <div class="section-box" style="border-left:4px solid var(--amber-500);">
+            <div class="section-title"><span>위험성평가 등록부 (${r.items.length}건)</span>
+                ${c.locked ? '' : `<div style="display:flex; gap:6px; flex-wrap:wrap;"><button class="btn btn-blue" onclick="raPickOpen()">위험요인 불러오기</button><button class="btn btn-outline" onclick="raItemAdd()">직접 입력</button></div>`}</div>
+            ${r.items.length ? r.items.map((it, i) => raItemCard(it, i, dis)).join('') : '<div style="font-size:12.5px; color:var(--slate-600);">[위험요인 불러오기]를 누르면 공종별 위험요인 목록에서 여러 건을 한 번에 가져옵니다. 위험도 등급·담당자·예정일은 가져온 뒤 현장에서 판단해 입력합니다.</div>'}
+        </div>
+        <div class="section-box">
+            ${rmTextarea(c.name, r, 'att', '참석자', dis, '현장소장, 근로자 대표, 공사과장, 협력업체 소장')}
+            <div style="height:10px;"></div>
+            ${rmTextarea(c.name, r, 'tbmNote', '⑨ TBM 전달 사항', dis, '예: 상 등급 위험요인 2건을 매일 TBM에서 전달')}
+        </div>
+        <div class="section-box">
+            <div class="section-title"><span>근로자 참여 기록</span></div>
+            <div style="font-size:12px; color:var(--slate-500); margin-bottom:8px;">해당 작업 근로자가 네 단계에 모두 참여해야 하고, 참여자 기록이 남아야 합니다(지침 제6조·제7조·제20조).</div>
+            ${rmTextarea(c.name, r, 'workers', '참여 근로자 명단 (소속 · 성명)', dis, '예: ○○건업 형틀 반장 김○○, 철근공 이○○')}
+            <div class="form-label" style="margin-top:10px;">근로자가 참여한 단계</div>${raChips(r, 'stages', dis)}
+            <div class="grid-2" style="margin-top:10px;">${raSel(r, 'rep', '근로자대표 참여 요구', RA_REP, dis)}${raSel(r, 'joint', '도급 시 실시 방식 (지침 제5조)', RA_JOINT, dis)}</div>
+        </div>
+        <div class="section-box">
+            <div class="section-title"><span>근로자 공유 기록</span></div>
+            <div style="font-size:12px; color:var(--slate-500); margin-bottom:8px;">실시 전에는 일정을, 실시 후에는 위험요인·결정 결과·개선대책·이행 결과를 알립니다(지침 제16조).</div>
+            <div class="grid-2">${rmInput(c.name, r, 'pre', '실시 전 일정 공유일', dis, 'date')}${rmInput(c.name, r, 'post', '실시 후 결과 공유일', dis, 'date')}${raSel(r, 'newShare', '신규 투입자(일용·외국인 등) 공유', RA_NEWS, dis)}</div>
+            <div class="form-label" style="margin-top:10px;">공유 방법</div>${raChips(r, 'shares', dis)}
+        </div>`}
+        <div class="section-box" ${rmDropAttrs(c.name, 'photos', c.locked, '회의 사진')}>
+            <div class="section-title"><span>서명 · 회의 사진</span>${rmUploadBtn(c.name, 'photos', '📷 + 회의 사진 추가', 'btn-blue', c.locked)}</div>
+            <div class="grid-2" style="margin-bottom:10px;">${RA_SIGNS.map(s => `<div><div class="form-label">${s[1]} <span style="font-weight:500;">(${s[2]})</span></div>
+                <div ${c.locked ? '' : `onclick="raSignOpen('${s[0]}')" role="button" tabindex="0"`} style="border:1px dashed var(--slate-300); border-radius:8px; height:64px; display:flex; align-items:center; justify-content:center; background:#fff; color:var(--slate-500); font-size:12.5px; ${c.locked ? '' : 'cursor:pointer;'}">${r.sign[s[0]] ? `<img src="${r.sign[s[0]]}" alt="${s[1]} 서명" style="max-height:58px; max-width:100%;">` : (c.locked ? '서명 없음' : '눌러서 서명')}</div></div>`).join('')}</div>
+            ${rmPhotoGrid(c.name, 'photos', r.photos, c.locked)}
+            ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-top:8px;">⏳ 사진 ${c.uploading}장 올리는 중…</div>` : ''}
+        </div>`;
+    },
+    printHtml: (r, p) => {
+        const M = r.type === 'M' || r.type === 'W', mo = Number(r.month.slice(5)) || '', siteId = rmSiteId(recMods.ra);
+        // 주간 점검회의를 인쇄하면 그 달의 월간 회의록 양식에 담아 냄
+        const base = r.type === 'W' ? ((raEntries(siteId).find(e => e.rec.month === r.month && e.rec.type === 'M') || {}).rec || r) : r;
+        const wk = /^\d{4}-\d{2}$/.test(r.month) ? raWeeks(r.month) : [], W = raEntries(siteId).filter(e => e.rec.month === r.month && e.rec.type === 'W').map(e => e.rec), tb = raTbmGet(siteId, r.month).days;
+        const c = 'style="text-align:center;"';
+        const rows = base.items.map(it => `<tr><td>${esc(RA_KN[it.k] || '')}</td><td>${esc(it.unit)}</td><td>${esc(it.haz)}${it.near ? ' (아차사고 반영)' : ''}</td>${['상', '중', '하'].map(g => `<td ${c}>${it.grade === g ? '√' : ''}</td>`).join('')}<td>${raBr(it.meas)}${it.temp ? '<br>[잠정조치] ' + esc(it.temp) : ''}</td><td ${c}>${esc(it.owner)}${it.due ? '<br>(' + esc(it.due.slice(5).replace('-', '.')) + ')' : ''}</td><td ${c}>${it.c1 ? '√' : ''}</td><td ${c}>${it.c2 ? '√' : ''}</td></tr>`).join('') || `<tr><td colspan="10" ${c}>등록한 위험요인이 없습니다</td></tr>`;
+        const wrows = wk.map((w, i) => {
+            const m = W.find(x => x.date >= raIso(w[0]) && x.date <= raIso(w[1]));
+            let days = ''; for (let j = 0; j < 7; j++) { const d = new Date(w[0]); d.setDate(d.getDate() + j); const v = tb[raIso(d)]; days += `<td ${c}>${d.getDate()}일<br>${v == null ? '' : (esc(v) || '실시')}</td>`; }
+            return `<tr><th>${i + 1}주차<br>(${raMd(w[0])}~${raMd(w[1])})</th><td>${m ? raBr(m.result) : ''}</td><td ${c}>${m ? esc(m.date.slice(5).replace('-', '.')) : ''}</td><td>${m ? esc(m.att) : ''}</td>${days}</tr>`;
+        }).join('');
+        return `
+        <div style="font-size:11px;">1. 3등급(상·중·하) 판단법</div>
+        <table class="a4-table" style="font-size:10.5px;"><tr><th style="width:9%;">업체명</th><td style="width:15%;">${esc(hqOrg.companyName)}</td><td rowspan="2" style="width:34%; text-align:center;"><div style="font-size:17px; font-weight:900;">( ${mo}월 ) ${M ? '위험성평가 및 점검 회의록' : esc(RA_TYPES[base.type]) + ' 회의록'}</div><div>[위험성평가 → 위험성평가 회의 → 이행확인 → 교육·TBM 전파]</div></td>${RA_SIGNS.map(s => `<th>${s[1]}<br><span style="font-weight:400;">(${s[2]})</span></th>`).join('')}</tr>
+            <tr><th>현장명</th><td>${esc(p.siteObj.name || '')}<br>작성일자 ${esc(base.date)}<br>관리기간 ${esc(base.period)}</td>${RA_SIGNS.map(s => `<td ${c}><div style="height:42px;">${base.sign[s[0]] ? `<img src="${base.sign[s[0]]}" alt="" style="max-height:40px; max-width:100%;">` : ''}</div></td>`).join('')}</tr>
+            <tr><th>( ${mo} )월 예정공정 현황</th><td colspan="6">${raBr(base.plan)}</td></tr>
+            ${base.type === 'O' ? `<tr><th>수시평가 사유</th><td colspan="6">${esc(base.reasons.join(' / '))}</td></tr>` : ''}${base.type === 'R' ? `<tr><th>정기평가 고려사항</th><td colspan="6">${esc(base.considers.join(' / '))}</td></tr>` : ''}</table>
+        <table class="a4-table" style="font-size:10.5px;"><tr><th rowspan="2" style="width:9%;">① 공종분류</th><th rowspan="2" style="width:9%;">② 단위작업</th><th rowspan="2" style="width:23%;">③ 위험요인</th><th colspan="3">④ 위험도 등급</th><th rowspan="2">⑤ 위험방지대책<br><span style="font-weight:400;">상: 공법변경→작업변경→안전시설물→개인보호구 / 중: 관리자 배치(신호수 등)→위험저감 교육</span></th><th rowspan="2" style="width:10%;">⑥ 개선조치 담당자<br>(조치예정일)</th><th colspan="2">⑦ 이행확인</th></tr>
+            <tr><th style="width:3%;">상</th><th style="width:3%;">중</th><th style="width:3%;">하</th><th style="width:5%;">협력</th><th style="width:5%;">원청</th></tr>${rows}</table>
+        ${M ? `<table class="a4-table" style="font-size:10.5px;"><tr><th style="width:9%;">주차</th><th style="width:25%;">⑧ 주간 위험성평가 결과 논의·공유 및 이행상황 점검</th><th style="width:7%;">실시일자</th><th style="width:15%;">주간 점검회의 참석자</th><th colspan="7">⑨ 일일 TBM 활동과 연계 (TBM 일지의 참석 인원)</th></tr>${wrows}</table>` : ''}
+        <table class="a4-table" style="font-size:10.5px;"><tr><th style="width:12%;">논의 내용</th><td>${raBr(base.discuss)}</td><th style="width:12%;">근로자 공유 방법</th><td style="width:26%;">${esc(base.shares.join(', '))}</td></tr>
+            <tr><th>참여 근로자</th><td>${raBr(base.workers)}<br>참여 단계: ${esc(base.stages.slice().sort().join(' ')) || '-'}</td><th>공유 기록</th><td>실시 전 일정 공유 ${esc(base.pre) || '-'}<br>실시 후 결과 공유 ${esc(base.post) || '-'}<br>신규 투입자: ${esc(base.newShare) || '-'}</td></tr>
+            <tr><th>근로자대표 · 도급</th><td>근로자대표 참여 요구: ${esc(base.rep) || '-'}<br>도급 시 실시 방식: ${esc(base.joint) || '-'}</td><th>기록 보존 기한</th><td>${raKeep(base.date)}까지 (3년)</td></tr></table>
+        ${p.approvalRow}
+        ${base.photos.length ? `<div style="font-weight:800; margin:8px 0 6px;">회의 사진</div>${rmPrintPhotos(base.photos)}` : ''}`;
+    }
+});
+function renderModule13() {
+    const M = recMods.ra, siteId = rmSiteId(M), box = rmBox(M, siteId);
+    raLibEnsure(); raSetGet(siteId); raSetGet('');
+    const open = box.status === 'ready' && M.sel[siteId] && box.entries[M.sel[siteId]];
+    return (open ? '' : raTopHtml(siteId)) + rmRender('ra');
 }
    // ====== [로그인 · 권한 — 서버 연결판] ======
         const ROLE_LABELS = {
