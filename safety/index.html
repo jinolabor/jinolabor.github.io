@@ -4552,6 +4552,8 @@ const RA_CSS = `
 .ra-tb td{border:1px solid var(--gl);padding:6px 8px;vertical-align:middle;}
 .ra-tb td.c,.ra-tb td.act{text-align:center;}
 .ra-tb td.act .btn{margin:1px;}
+.ra-tb td.act{white-space:nowrap;}
+.ra-tb td.act .btn{white-space:nowrap;}
 .ra-tb td>.form-input,.ra-tb td>.form-select{width:100%;}
 .ra-tb td>input.form-input{padding-left:6px;padding-right:4px;font-size:12.5px;}
 .ra-f{display:grid;grid-template-columns:1fr;border-top:2px solid var(--gn);border-left:1px solid var(--gl);margin-bottom:8px;background:#fff;}
@@ -4896,7 +4898,7 @@ makeRecordModule({
         </div><div style="${sh(2)}">
         ${raHead('위험성평가 등록부 · 총 ' + r.items.length + '건', c.locked ? '' : raBtn('+ 목록에서 등록', 'raPickOpen()', 'add') + raBtn('+ 직접 등록', 'raItemAdd()', 'add'))}
         <div class="ra-guide"><b>작성 순서</b> &nbsp;① 위험성 <b>상·중·하</b>를 누릅니다 → ② <b>담당자</b>(조치할 사람)와 ③ <b>조치 예정일</b>(언제까지)을 줄에서 바로 적습니다 → 조치가 끝나면 ④ <b>조치 완료일</b>을 적습니다.<br>「이행 상태」 칸이 지금 입력할 것을 알려 줍니다. 대책 문구, 이행확인(협력업체·원청), 개선 후 위험성은 줄의 <b>[수정]</b>에서 적습니다.</div>
-        ${raTable([['번호', '36px'], ['공종 · 단위작업', '11%'], ['유해·위험요인'], ['① 위험성<small>상·중·하 선택</small>', '106px'], ['② 담당자<small>조치할 사람</small>', '112px'], ['③ 조치 예정일<small>언제까지</small>', '126px'], ['④ 조치 완료일<small>끝나면 입력</small>', '126px'], ['이행 상태<small>지금 할 일</small>', '98px'], ['관리', '58px']], r.items.map((it, i) => raItemRow(it, i, dis)).join(''), '등록한 위험요인이 없습니다. [+ 목록에서 등록]을 누르면 공종별 위험요인 목록에서 여러 건을 한 번에 가져옵니다.')}
+        ${raTable([['번호', '36px'], ['공종 · 단위작업', '11%'], ['유해·위험요인'], ['① 위험성<small>상·중·하 선택</small>', '106px'], ['② 담당자<small>조치할 사람</small>', '112px'], ['③ 조치 예정일<small>언제까지</small>', '124px'], ['④ 조치 완료일<small>끝나면 입력</small>', '124px'], ['이행 상태<small>지금 할 일</small>', '96px'], ['관리', '102px']], r.items.map((it, i) => raItemRow(it, i, dis)).join(''), '등록한 위험요인이 없습니다. [+ 목록에서 등록]을 누르면 공종별 위험요인 목록에서 여러 건을 한 번에 가져옵니다.')}
         <div class="ra-note">※ 등록: [+ 목록에서 등록] 또는 [+ 직접 등록] · 수정: 줄에서 바로 입력하거나 [수정] · 삭제: 줄의 [삭제]<br>※ 위험성 등급·담당자·예정일·완료일은 프로그램이 정하지 않습니다. 현장에서 판단해 사실대로 입력합니다.</div>
         </div><div style="${sh(3)}">
         ${raHead('1. 참석자 · TBM 전달')}
