@@ -78,13 +78,16 @@
         .a4-table th, .a4-table td { border: 1px solid #334155; padding: 6px 8px; }
         .a4-table th { background: #e2e8f0; font-weight: 800; text-align: center; }
         .hidden { display: none !important; }
+        /* 인쇄: 미리보기 창의 서식만 남기고 나머지 화면은 자리까지 없앰 (가려 두기만 하면 빈 쪽이 따라 나옴) */
         @media print {
-            body * { visibility: hidden; }
-            #printModal, #printModal .a4-sheet, #printModal .a4-sheet * { visibility: visible; }
-            #printModal { position: absolute; left: 0; top: 0; width: 100%; background: #fff; padding: 0; }
+            @page { size: A4; margin: 12mm; }
+            body > *:not(#printModal) { display: none !important; }
+            body { background: #fff; }
+            #printModal { position: static; display: block !important; background: #fff; padding: 0; }
+            #printModal .modal-box { display: block; max-width: none; max-height: none; overflow: visible; border: 0; box-shadow: none; }
             #printModal .modal-header { display: none !important; }
             #printModal .modal-body { padding: 0; background: #fff; overflow: visible; }
-            #printModal .a4-sheet { box-shadow: none; border: none; max-width: 100%; padding: 6mm; }
+            #printModal .a4-sheet { box-shadow: none; border: none; max-width: 100%; padding: 0; }
         }
         /* ---------- 휴대폰·좁은 화면 ---------- */
         .menu-toggle { display: none; }
