@@ -2009,18 +2009,50 @@ async function tbmUploadFiles(files, siteId) {
     }
 }
 
-function openMod3Print() {
+// 인쇄 서식에 넣을 그 달의 중점관리(상·중) 위험요인: 13. 위험성평가에 등록된 내용을 그대로 보여 줌 (새로 만들어 넣지 않음)
+async function tbmRiskItems(siteId, date) {
+    const month = String(date).slice(0, 7);   // 위험성평가 기록은 날짜 칸 없이 저장되므로 현장 전체를 불러와 관리월로 거름
+    let rows = [];
+    try {   // 읽기만 함: 13번 메뉴의 '다른 사람이 고쳤는지' 확인 기록을 건드리지 않도록 공통 불러오기를 쓰지 않음
+        const res = await sb.from('records').select('site_id, record_date, item_key, data, updated_at').eq('company_id', currentCompanyId).eq('module', 'risk').eq('site_id', siteId).order('record_date');
+        if (res.error) return null;
+        rows = res.data || [];
+    } catch (e) { return null; }
+    const out = [];
+    (rows || []).forEach(r => { const x = r.data || {}; if (x.type === 'W' || x.month !== month) return; (x.items || []).forEach(it => { if (it.grade === '상' || it.grade === '중') out.push(it); }); });
+    out.sort((a, b) => (a.grade === b.grade ? 0 : a.grade === '상' ? -1 : 1));
+    return out;
+}
+async function openMod3Print() {
     const siteId = getCurTbmSiteId();
     const rec = tbmRec();
     if (!rec) return alert(tbmDateLabel(tbmSelectedDate) + '에 작성된 TBM 일지가 없습니다.');
-    const chk = (i) => (rec.checks[i] ? '☑' : '☐') + ' ' + TBM_LABELS[i];
+    const date = tbmSelectedDate, chk = (i) => (rec.checks[i] ? '☑' : '☐') + ' ' + TBM_LABELS[i];
+    const risk = await tbmRiskItems(siteId, date);
+    if (tbmSelectedDate !== date || !tbmRec()) return;
+    const kn = (k) => (typeof RA_KN !== 'undefined' && RA_KN[k]) || '';
+    const mLabel = Number(String(date).slice(0, 4)) + '년 ' + Number(String(date).slice(5, 7)) + '월';
+    const MAX = 10, shown = (risk || []).slice(0, MAX);
+    const riskHtml = `
+        <table class="a4-table">
+            <thead><tr><th colspan="6">${mLabel} 중점관리 위험요인 (위험성평가 등록 내용 · TBM 전달 대상)</th></tr>
+            <tr><th style="width:7%;">번호</th><th style="width:16%;">공종 · 단위작업</th><th style="width:29%;">유해·위험요인</th><th style="width:7%;">위험성</th><th>개선대책 · 준수사항</th><th style="width:11%;">담당자</th></tr></thead>
+            <tbody>${risk === null ? '<tr><td colspan="6" style="text-align:center;">위험성평가 기록을 불러오지 못했습니다.</td></tr>'
+                : shown.length ? shown.map((it, i) => `<tr><td style="text-align:center;">${i + 1}</td><td>${tbmEsc(kn(it.k))}${it.unit ? '<br>' + tbmEsc(it.unit) : ''}</td><td>${tbmEsc(it.haz)}</td><td style="text-align:center; font-weight:800;">${tbmEsc(it.grade)}</td><td>${tbmEsc(it.meas)}${it.done ? ' <span style="font-weight:700;">(조치 완료 ' + tbmEsc(it.done) + ')</span>' : ''}</td><td style="text-align:center;">${tbmEsc(it.owner)}</td></tr>`).join('')
+                : '<tr><td colspan="6" style="text-align:center;">이 달에 등록된 상·중 등급 위험요인이 없습니다. (13. 위험성평가에서 등록)</td></tr>'}</tbody>
+        </table>
+        ${risk && risk.length > MAX ? `<div style="font-size:11px; margin:-6px 0 10px;">※ 상·중 등급 위험요인 총 ${risk.length}건 중 ${MAX}건을 표시했습니다. 전체는 위험성평가 회의록에서 확인합니다.</div>` : ''}`;
     document.getElementById('printModalTitle').innerText = '3. 일일 안전점검회의(TBM) 실시 일지 (공식 A4)';
     document.getElementById('printSheetContent').innerHTML = `
-        <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
-            <h1 style="font-size:20px; font-weight:900;">일일 안전점검회의(TBM) 실시 결과 보고서</h1>
+        <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:12px; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
+            <h1 style="font-size:20px; font-weight:900; flex:1; text-align:center;">일일 안전점검회의(TBM) 실시 결과 보고서</h1>
+            <table class="a4-table" style="width:150px; margin:0; flex:none;">
+                <tr><th style="width:50%; padding:3px;">작성</th><th style="padding:3px;">확인</th></tr>
+                <tr><td style="height:46px;"></td><td></td></tr>
+            </table>
         </div>
         <table class="a4-table">
-            <tr><th style="width:18%;">현장 명칭</th><td style="width:32%; font-weight:800;">${tbmEsc(getSiteLabelById(siteId))}</td><th style="width:18%;">실시 일자</th><td style="width:32%; font-weight:800;">${tbmDateLabel(tbmSelectedDate)}</td></tr>
+            <tr><th style="width:18%;">현장 명칭</th><td style="width:32%; font-weight:800;">${tbmEsc(getSiteLabelById(siteId))}</td><th style="width:18%;">실시 일자</th><td style="width:32%; font-weight:800;">${tbmDateLabel(date)}</td></tr>
             <tr><th>실시 시간 / 인원</th><td>${tbmTimeLabel(rec)} ${rec.people ? '(' + tbmEsc(rec.people) + ')' : ''}</td><th>진행자</th><td>${tbmEsc(rec.presenter)}</td></tr>
         </table>
         <table class="a4-table">
@@ -2031,11 +2063,12 @@ function openMod3Print() {
                 <tr><td>${chk(4)}</td><td>${chk(5)}</td></tr>
             </tbody>
         </table>
+        ${riskHtml}
         <table class="a4-table"><tr><th style="width:18%;">특이사항 및 전달</th><td style="white-space:pre-line;">${tbmEsc(rec.note)}</td></tr></table>
-        <div style="font-weight:800; font-size:12px; margin:10px 0 6px;">당일 TBM 현장 실사진 증빙</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-            ${rec.photos.map(p => `<div style="border:1px solid #334155; padding:6px; text-align:center;"><img src="${photoUrl(p.path)}" style="max-height:160px; max-width:100%; object-fit:cover;"><div style="font-size:11px; margin-top:4px; font-weight:700;">${tbmEsc(p.caption)}</div></div>`).join('')}
-        </div>
+        <table class="a4-table" style="page-break-inside:avoid;">
+            <thead><tr><th colspan="2">당일 TBM 현장 사진</th></tr></thead>
+            <tbody>${rec.photos.length ? rec.photos.reduce((acc, p, i) => { if (i % 2 === 0) acc.push([]); acc[acc.length - 1].push(p); return acc; }, []).map(pair => `<tr>${[0, 1].map(j => pair[j] ? `<td style="width:50%; text-align:center; padding:6px;"><img src="${photoUrl(pair[j].path)}" style="width:100%; height:210px; object-fit:cover; display:block;"><div style="font-size:11px; margin-top:4px; font-weight:700;">${tbmEsc(pair[j].caption)}</div></td>` : '<td style="width:50%;"></td>').join('')}</tr>`).join('') : '<tr><td colspan="2" style="text-align:center; height:60px;">등록된 사진이 없습니다.</td></tr>'}</tbody>
+        </table>
     `;
     document.getElementById('printModal').classList.remove('hidden');
 }
