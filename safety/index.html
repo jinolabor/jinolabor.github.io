@@ -5048,16 +5048,16 @@ function renderModule13() {
 //   보고서는 발표 자료(가로 슬라이드) 모양으로 보여 주고 인쇄·PDF 저장한다.
 //   점검 결과·지적 사항·날짜는 적은 그대로만 싣는다. 「이행 기록 현황」 숫자는 프로그램에 저장된 기록을 센 값이다.
 const HI_ITEMS = [
-    ['경영방침·목표 게시와 근로자 공유', '시행령 제4조제1호'],
-    ['위험성평가 실시와 개선조치 이행', '시행령 제4조제3호'],
-    ['일일 TBM 실시와 기록', '시행령 제4조제3호'],
-    ['안전보건 예산 집행 (보호구·안전시설)', '시행령 제4조제4호'],
-    ['현장소장 등 책임자의 업무 수행', '시행령 제4조제5호'],
-    ['종사자 의견청취와 조치', '시행령 제4조제7호'],
-    ['비상사태 대비 매뉴얼과 훈련', '시행령 제4조제8호'],
-    ['협력업체(수급인) 안전보건 관리', '시행령 제4조제9호'],
-    ['안전보건교육 실시', '시행령 제5조'],
-    ['현장 안전시설·보호구 착용 상태', '현장 확인']
+    ['경영방침·목표 게시와 근로자 공유', '시행령 제4조제1호', '방침과 목표가 현장에 게시되어 있고, 근로자가 그 내용을 알고 있는지'],
+    ['위험성평가 실시와 개선조치 이행', '시행령 제4조제3호', '위험성평가를 주기대로 실시하고, 정한 개선대책을 기한 안에 조치했는지'],
+    ['일일 TBM 실시와 기록', '시행령 제4조제3호', '작업 전 TBM을 매일 실시하고, 참석자와 전달 내용을 기록했는지'],
+    ['안전보건 예산 집행 (보호구·안전시설)', '시행령 제4조제4호', '보호구와 안전시설에 필요한 예산이 제때 집행되는지'],
+    ['현장소장 등 책임자의 업무 수행', '시행령 제4조제5호', '현장소장과 관리감독자가 맡은 안전보건 업무를 수행하는지'],
+    ['종사자 의견청취와 조치', '시행령 제4조제7호', '근로자 의견을 듣는 절차가 있고, 접수된 의견을 조치·회신했는지'],
+    ['비상사태 대비 매뉴얼과 훈련', '시행령 제4조제8호', '비상조치 매뉴얼을 알고 있고, 반기 훈련을 실시했는지'],
+    ['협력업체(수급인) 안전보건 관리', '시행령 제4조제9호', '협력업체의 안전보건 수준을 확인하고, 작업 전 위험요인을 공유하는지'],
+    ['안전보건교육 실시', '시행령 제5조', '법정 안전보건교육을 실시하고 그 기록을 보관하는지'],
+    ['현장 안전시설·보호구 착용 상태', '현장 확인', '추락·낙하 방지 시설과 근로자 보호구 착용 상태가 적정한지']
 ];
 const HI_RES = ['양호', '보완 필요', '해당 없음'];
 const HI_COL = { '양호': '#16794a', '보완 필요': '#c2410c', '해당 없음': '#64748b', '': '#94a3b8' };
@@ -5079,19 +5079,35 @@ function hiStats(siteId, half) {
     sb.from('records').select('site_id, module, record_date, item_key, data, updated_at').eq('company_id', currentCompanyId).eq('site_id', siteId).in('module', ['tbm', 'patrol', 'risk', 'hazard', 'feedback', 'drill'])
         .then(res => {
             if (res.error) throw res.error;
-            const s = { tbm: 0, patrol: 0, riskMeet: 0, riskItems: 0, riskDone: 0, hazard: 0, feedback: 0, drill: 0 };
+            const y = half.slice(0, 4), m0 = half.slice(-1) === '1' ? 1 : 7, months = [];
+            for (let i = 0; i < 6; i++) months.push({ ym: y + '-' + String(m0 + i).padStart(2, '0'), tbm: 0, risk: 0, patrol: 0 });
+            const mOf = d => months.find(x => x.ym === String(d || '').slice(0, 7));
+            const s = { tbm: 0, patrol: 0, riskMeet: 0, riskItems: 0, riskDone: 0, hazard: 0, feedback: 0, fbDone: 0, drill: 0, months: months, grades: { '상': 0, '중': 0, '하': 0, '': 0 }, items: [], cases: [], drills: [] };
             (res.data || []).forEach(r => {
                 const d = r.data || {};
-                if (r.module === 'tbm' && inR(r.record_date)) s.tbm++;
-                else if (r.module === 'patrol' && inR(r.record_date)) s.patrol++;
-                else if (r.module === 'drill' && inR(r.record_date)) s.drill++;
-                else if (r.module === 'hazard' && inR(d.date)) s.hazard++;
-                else if (r.module === 'feedback' && inR(d.date)) s.feedback++;
+                if (r.module === 'tbm' && inR(r.record_date)) { s.tbm++; mOf(r.record_date).tbm++; }
+                else if (r.module === 'patrol' && inR(r.record_date)) { s.patrol++; mOf(r.record_date).patrol++; }
+                else if (r.module === 'drill' && inR(r.record_date)) { s.drill++; s.drills.push({ date: d.date || '', scenario: d.scenario || '' }); }
+                else if (r.module === 'hazard' && inR(d.date)) {
+                    s.hazard++;
+                    const b = normPhotos(d.beforePhotos)[0], a = normPhotos(d.afterPhotos)[0];
+                    s.cases.push({ date: d.date, location: d.location || '', hazardType: d.hazardType || '', riskChange: d.riskChange || '', beforeDesc: d.beforeDesc || '', afterDesc: d.afterDesc || '', before: b ? b.path : '', after: a ? a.path : '' });
+                }
+                else if (r.module === 'feedback' && inR(d.date)) { s.feedback++; if (d.status === '조치완료') s.fbDone++; }
                 else if (r.module === 'risk' && d.month && inR(d.month + '-01')) {
-                    s.riskMeet++;
-                    if (d.type !== 'W') (Array.isArray(d.items) ? d.items : []).forEach(it => { s.riskItems++; if (it && it.done) s.riskDone++; });
+                    s.riskMeet++; mOf(d.month + '-01').risk++;
+                    if (d.type !== 'W') (Array.isArray(d.items) ? d.items : []).forEach(it => {
+                        if (!it) return;
+                        s.riskItems++; if (it.done) s.riskDone++;
+                        const g = ['상', '중', '하'].indexOf(it.grade) >= 0 ? it.grade : ''; s.grades[g]++;
+                        if (g === '상' || g === '중') s.items.push({ grade: g, unit: it.unit || '', haz: it.haz || '', meas: it.meas || '', owner: it.owner || '', due: it.due || '', done: it.done || '' });
+                    });
                 }
             });
+            s.items.sort((a, b) => (a.grade === b.grade ? 0 : a.grade === '상' ? -1 : 1));
+            s.cases.sort((a, b) => (a.date < b.date ? 1 : -1));
+            const paths = []; s.cases.slice(0, 2).forEach(c => { if (c.before) paths.push(c.before); if (c.after) paths.push(c.after); });
+            if (paths.length) srvSignPhotos(paths).then(() => { if (activeModule === 14) renderActiveModule(); });
             Object.assign(box, s); box.status = 'ready';
         })
         .catch(err => { console.error('이행 기록 현황 불러오기 실패:', err); box.status = 'error'; })
@@ -5129,7 +5145,7 @@ const HI_CSS = `
 .hi-lab{font-size:4.2mm;font-weight:900;color:#1f3a68;margin:0 0 2.5mm;}
 .hi-tb{width:100%;border-collapse:collapse;font-size:4.1mm;}
 .hi-tb th{background:#1f3a68;color:#fff;font-weight:800;padding:2.4mm 3mm;text-align:center;border:.3mm solid #1f3a68;white-space:nowrap;}
-.hi-tb td{padding:2.1mm 3mm;border:.3mm solid #c5cedb;vertical-align:middle;line-height:1.45;}
+.hi-tb td{padding:1.7mm 3mm;border:.3mm solid #c5cedb;vertical-align:middle;line-height:1.45;}
 .hi-tb td.c{text-align:center;}
 .hi-chip{display:inline-block;min-width:21mm;padding:1.1mm 2.5mm;font-weight:900;font-size:3.8mm;color:#fff;text-align:center;}
 .hi-ph{display:grid;gap:5mm;height:100%;}
@@ -5138,7 +5154,23 @@ const HI_CSS = `
 .hi-ph figcaption{font-size:3.6mm;font-weight:700;padding:1.6mm 3mm;text-align:center;background:#fff;border-top:.3mm solid #c5cedb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .hi-sign{width:100%;border-collapse:collapse;font-size:4.4mm;}
 .hi-sign th{background:#eef2f8;border:.3mm solid #8a97a8;padding:3mm;font-weight:800;width:33.33%;}
-.hi-sign td{border:.3mm solid #8a97a8;height:30mm;text-align:center;vertical-align:bottom;padding:3mm;color:#5b6b82;font-size:3.6mm;}
+.hi-sign td{border:.3mm solid #8a97a8;height:24mm;text-align:center;vertical-align:bottom;padding:3mm;color:#5b6b82;font-size:3.6mm;}
+.hi-sm .hi-tile{padding:4.5mm 6mm 4mm;} .hi-sm .hi-tile .n{font-size:13mm;} .hi-sm .hi-tile .l{margin-top:2mm;font-size:4mm;}
+.hi-box.hi-c{padding:3.6mm 7mm;font-size:4.3mm;line-height:1.55;max-height:31mm;overflow:hidden;}
+.hi-kv{width:100%;border-collapse:collapse;font-size:4.3mm;}
+.hi-kv th{background:#eef2f8;border:.3mm solid #c5cedb;padding:2.6mm 4mm;text-align:left;font-weight:800;color:#1f3a68;width:32mm;white-space:nowrap;}
+.hi-kv td{border:.3mm solid #c5cedb;padding:2.6mm 4mm;line-height:1.5;}
+.hi-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm;}
+.hi-steps div{background:#eef2f8;padding:5mm 5mm 4.5mm;font-size:4mm;line-height:1.5;}
+.hi-steps b{display:block;color:#1f3a68;font-size:4.5mm;margin-bottom:1.5mm;}
+.hi-steps i{font-style:normal;display:inline-block;width:7mm;height:7mm;line-height:7mm;text-align:center;background:#1f3a68;color:#fff;font-weight:900;font-family:Arial,sans-serif;margin-bottom:2.5mm;}
+.hi-bar{display:inline-block;height:3.2mm;background:#2f6fd0;vertical-align:middle;margin-right:2mm;}
+.hi-ba{display:grid;grid-template-columns:1fr 1fr;gap:6mm;height:100%;}
+.hi-ba .col{display:flex;flex-direction:column;min-height:0;border:.3mm solid #c5cedb;}
+.hi-ba .hd{padding:2.4mm 4mm;font-weight:900;font-size:4.4mm;color:#fff;}
+.hi-ba .im{flex:1;min-height:0;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:4mm;}
+.hi-ba .im img{width:100%;height:100%;object-fit:cover;display:block;}
+.hi-ba .tx{padding:3mm 4mm;font-size:3.9mm;line-height:1.55;height:40mm;overflow:hidden;white-space:pre-line;border-top:.3mm solid #c5cedb;}
 @media screen{ #printModal.slide-mode .modal-box{max-width:1000px;} #printModal.slide-mode .a4-sheet{max-width:none;padding:0;background:transparent;border:0;box-shadow:none;} .hi-deck{zoom:.76;} }
 @media screen and (max-width:920px){ .hi-deck{zoom:.3;} }
 @page hislide{size:A4 landscape;margin:0;}
@@ -5150,21 +5182,38 @@ function hiSlides(r, p) {
     const M = recMods.hi, siteId = rmSiteId(M), st = hiStats(siteId, M.period), n = hiCount(r);
     const co = esc(hqOrg.companyName || ''), site = esc(p.siteObj.name || ''), half = p.halfLabel.replace(/ \(.*\)$/, '');
     const pages = []; let pn = 0;
+    const need = HI_ITEMS.filter((it, i) => r.checks[i].r === '보완 필요').map(it => it[0]);
+    const ok = st.status === 'ready';
+    const auto = ok ? { 1: '위험성평가 회의록 ' + st.riskMeet + '건', 2: 'TBM 일지 ' + st.tbm + '일', 5: '의견청취 ' + st.feedback + '건 (조치완료 ' + st.fbDone + '건)', 6: '비상훈련 기록 ' + st.drill + '건', 9: '순회점검 일지 ' + st.patrol + '건 · 개선사례 ' + st.hazard + '건' } : {};
     const slide = (title, body) => { pn++; return `<section class="hi-slide"><div class="hi-top"><h2>${title}</h2><span>${site} · ${half}</span></div><div class="hi-pad">${body}</div><div class="hi-foot"><span>${co} 본사 현장점검 결과 보고서</span><span>${pn + 1}</span></div></section>`; };
     const chip = v => `<span class="hi-chip" style="background:${HI_COL[v || '']};">${v || '미점검'}</span>`;
     // 1. 표지
     pages.push(`<section class="hi-slide hi-cover"><div class="hi-band"></div><div class="hi-in"><div class="hi-k">${co}</div><h1>${half}<br>본사 현장점검 결과 보고서</h1><div class="hi-site">${site}</div></div>
         <div class="hi-meta"><div>점검일<b>${esc(r.date) || '-'}</b></div><div>점검자<b>${esc(r.inspector) || '-'}</b></div>${r.accompany.trim() ? `<div>현장 동행<b>${esc(r.accompany)}</b></div>` : ''}<div>현장소장<b>${esc(p.siteObj.boss) || '-'}</b></div></div></section>`);
+    // 점검 개요
+    pages.push(slide('점검 개요', `<div style="display:grid; grid-template-columns:1.05fr 1fr; gap:9mm;">
+        <div><div class="hi-lab">점검 대상과 일정</div><table class="hi-kv">
+            <tr><th>대상 현장</th><td><b>${site}</b></td></tr><tr><th>현장소장</th><td>${esc(p.siteObj.boss) || '-'}</td></tr><tr><th>점검 반기</th><td>${esc(p.halfLabel)}</td></tr>
+            <tr><th>점검일</th><td>${esc(r.date) || '-'}</td></tr><tr><th>점검자</th><td>${esc(r.inspector) || '-'}</td></tr>${r.accompany.trim() ? `<tr><th>현장 동행</th><td>${esc(r.accompany)}</td></tr>` : ''}</table></div>
+        <div><div class="hi-lab">점검 목적과 근거</div><div class="hi-box" style="font-size:4.3mm;">현장의 안전보건 관리체계가 계획대로 운영되는지 본사가 직접 확인하고, 부족한 부분을 찾아 개선하기 위한 점검입니다.
+
+근거: 「중대재해 처벌 등에 관한 법률 시행령」 제4조·제5조 (반기 1회 이상 점검)</div></div></div>
+        <div style="margin-top:9mm;"><div class="hi-lab">점검 범위와 순서</div><div class="hi-steps">
+            <div><i>1</i><b>기록 확인</b>이행관리 프로그램에 저장된 그 반기의 기록 건수를 확인</div>
+            <div><i>2</i><b>항목별 점검</b>열 가지 항목을 양호 · 보완 필요 · 해당 없음으로 판정</div>
+            <div><i>3</i><b>지적 · 조치 계획</b>보완이 필요한 사항의 담당자와 조치 기한을 정함</div>
+            <div><i>4</i><b>보고 · 사후 확인</b>결과를 보고하고, 조치 완료일을 기록해 다음 점검에서 확인</div></div></div>`));
     // 2. 종합 결과
     const tile = (num, unit, label, col) => `<div class="hi-tile"><span class="n" style="color:${col};">${num}</span><span class="u" style="color:${col};">${unit}</span><div class="l">${label}</div></div>`;
     pages.push(slide('점검 결과 요약', `
-        <div class="hi-tiles" style="grid-template-columns:repeat(4,1fr);">${tile(HI_ITEMS.length - n[''], '개', '점검한 항목 (전체 ' + HI_ITEMS.length + '개)', '#1f3a68')}${tile(n['양호'], '개', '양호', HI_COL['양호'])}${tile(n['보완 필요'], '개', '보완 필요', HI_COL['보완 필요'])}${tile(r.findings.length, '건', '지적 사항', '#1f3a68')}</div>
-        <div style="margin-top:8mm;"><div class="hi-lab">항목별 결과 분포</div><div style="display:flex; height:9mm; background:#e2e8f0;">${HI_RES.concat(['']).map(v => n[v] ? `<div style="flex:${n[v]}; background:${HI_COL[v]}; color:#fff; font-size:3.8mm; font-weight:800; display:flex; align-items:center; justify-content:center; white-space:nowrap; overflow:hidden;">${v || '미점검'} ${n[v]}</div>` : '').join('')}</div></div>
-        <div style="margin-top:8mm;"><div class="hi-lab">총평</div><div class="hi-box">${esc(r.summary) || '(총평을 적지 않았습니다)'}</div></div>
-        ${r.good.trim() ? `<div style="margin-top:7mm;"><div class="hi-lab">잘하고 있는 점</div><div class="hi-box" style="border-left-color:#16794a;">${esc(r.good)}</div></div>` : ''}`));
-    // 3. 항목별 결과
-    pages.push(slide('항목별 점검 결과', `<table class="hi-tb"><thead><tr><th style="width:15mm;">번호</th><th style="width:92mm;">점검 항목</th><th style="width:42mm;">근거</th><th style="width:29mm;">결과</th><th>확인 내용</th></tr></thead><tbody>
-        ${HI_ITEMS.map((it, i) => `<tr><td class="c">${i + 1}</td><td><b>${it[0]}</b></td><td class="c" style="font-size:3.5mm; color:#5b6b82; white-space:nowrap;">${it[1]}</td><td class="c">${chip(r.checks[i].r)}</td><td>${esc(r.checks[i].note)}</td></tr>`).join('')}</tbody></table>`));
+        <div class="hi-tiles hi-sm" style="grid-template-columns:repeat(4,1fr);">${tile(HI_ITEMS.length - n[''], '개', '점검한 항목 (전체 ' + HI_ITEMS.length + '개)', '#1f3a68')}${tile(n['양호'], '개', '양호', HI_COL['양호'])}${tile(n['보완 필요'], '개', '보완 필요', HI_COL['보완 필요'])}${tile(r.findings.length, '건', '지적 사항', '#1f3a68')}</div>
+        <div style="margin-top:5mm;"><div class="hi-lab">항목별 결과 분포</div><div style="display:flex; height:8mm; background:#e2e8f0;">${HI_RES.concat(['']).map(v => n[v] ? `<div style="flex:${n[v]}; background:${HI_COL[v]}; color:#fff; font-size:3.8mm; font-weight:800; display:flex; align-items:center; justify-content:center; white-space:nowrap; overflow:hidden;">${v || '미점검'} ${n[v]}</div>` : '').join('')}</div></div>
+        <div style="margin-top:5mm;"><div class="hi-lab">총평</div><div class="hi-box hi-c">${esc(r.summary) || '(총평을 적지 않았습니다)'}</div></div>
+        <div style="margin-top:5mm;"><div class="hi-lab">판정 결과</div><div class="hi-box hi-c" style="border-left-color:#5b6b82;">${'점검 항목 ' + HI_ITEMS.length + '개 중 ' + (HI_ITEMS.length - n['']) + '개를 점검하여 양호 ' + n['양호'] + '개, 보완 필요 ' + n['보완 필요'] + '개, 해당 없음 ' + n['해당 없음'] + '개로 판정하였습니다.' + (need.length ? '\n보완 필요 항목: ' + need.join(' / ') : '') + (r.findings.length ? '\n지적 사항 ' + r.findings.length + '건 중 ' + r.findings.filter(f => f.done).length + '건은 조치 완료일이 입력되어 있습니다.' : '')}</div></div>
+        ${r.good.trim() ? `<div style="margin-top:5mm;"><div class="hi-lab">잘하고 있는 점</div><div class="hi-box hi-c" style="border-left-color:#16794a;">${esc(r.good)}</div></div>` : ''}`));
+    // 3. 항목별 결과 (점검 기준 · 판정 · 확인 내용 · 프로그램 기록)
+    pages.push(slide('항목별 점검 결과', `<table class="hi-tb" style="font-size:3.6mm;"><thead><tr><th style="width:12mm;">번호</th><th style="width:66mm;">점검 항목</th><th>점검 기준</th><th style="width:27mm;">결과</th><th style="width:62mm;">확인 내용 · 관련 기록</th></tr></thead><tbody>
+        ${HI_ITEMS.map((it, i) => `<tr><td class="c">${i + 1}</td><td><b>${it[0]}</b><div style="font-size:3.1mm; color:#5b6b82;">${it[1]}</div></td><td style="font-size:3.4mm;">${it[2]}</td><td class="c">${chip(r.checks[i].r)}</td><td style="font-size:3.4mm;">${esc(r.checks[i].note)}${auto[i] ? `<div style="color:#1f3a68; font-weight:700;">${r.checks[i].note ? '' : ''}기록: ${auto[i]}</div>` : ''}</td></tr>`).join('')}</tbody></table>`));
     // 4. 지적 사항 (있을 때만, 한 장에 5건씩)
     for (let i = 0; i < r.findings.length; i += 5) {
         pages.push(slide('지적 사항과 조치 계획' + (r.findings.length > 5 ? ' (' + (i / 5 + 1) + ')' : ''), `<table class="hi-tb"><thead><tr><th style="width:15mm;">번호</th><th>지적 내용</th><th>조치 계획</th><th style="width:30mm;">담당자</th><th style="width:28mm;">조치 기한</th><th style="width:28mm;">조치 완료일</th></tr></thead><tbody>
@@ -5173,17 +5222,33 @@ function hiSlides(r, p) {
     // 5. 이행 기록 현황 (프로그램에 저장된 기록을 센 값)
     pages.push(slide('이행 기록 현황', st.status !== 'ready'
         ? `<div class="hi-box">${st.status === 'error' ? '기록을 불러오지 못했습니다. 창을 닫고 [새로고침] 후 다시 열어 주세요.' : '기록을 세는 중입니다. 잠시 뒤 창을 닫았다가 다시 열어 주세요.'}</div>`
-        : `<div class="hi-tiles" style="grid-template-columns:repeat(3,1fr);">${hiStatList(st).map(x => tile(x[1], x[2], x[0], x[1] ? '#1f3a68' : '#c2410c')).join('')}</div>
-           <div style="margin-top:8mm;" class="hi-box">${half} 동안 이행관리 프로그램에 저장된 기록의 건수입니다.${st.riskItems ? '\n위험성평가에 등록된 위험요인 ' + st.riskItems + '건 중 ' + st.riskDone + '건의 조치 완료일이 입력되어 있습니다.' : ''}</div>`));
+        : `<div class="hi-tiles" style="grid-template-columns:repeat(6,1fr); gap:4mm;">${hiStatList(st).map(x => `<div class="hi-tile" style="padding:5mm;"><span class="n" style="font-size:12mm; color:${x[1] ? '#1f3a68' : '#c2410c'};">${x[1]}</span><span class="u" style="font-size:4mm; color:${x[1] ? '#1f3a68' : '#c2410c'};">${x[2]}</span><div class="l" style="font-size:3.6mm;">${x[0]}</div></div>`).join('')}</div>
+           <div style="margin-top:7mm;"><div class="hi-lab">월별 기록 건수</div><table class="hi-tb"><thead><tr><th style="width:56mm;">구분</th>${st.months.map(m => `<th>${Number(m.ym.slice(5))}월</th>`).join('')}<th style="width:26mm;">합계</th></tr></thead><tbody>
+           ${[['일일 TBM 일지 (일)', 'tbm'], ['위험성평가 회의록 (건)', 'risk'], ['순회점검 일지 (건)', 'patrol']].map(row => { const mx = Math.max(1, ...st.months.map(m => m[row[1]])); return `<tr><td><b>${row[0]}</b></td>${st.months.map(m => `<td><span class="hi-bar" style="width:${Math.round(m[row[1]] / mx * 13)}mm;"></span><b>${m[row[1]]}</b></td>`).join('')}<td class="c"><b>${st.months.reduce((a, m) => a + m[row[1]], 0)}</b></td></tr>`; }).join('')}</tbody></table></div>
+           <div style="margin-top:6mm; font-size:4.2mm;" class="hi-box">${half} 동안 이행관리 프로그램에 저장된 기록의 건수입니다. 종이로만 남긴 기록은 포함되지 않습니다.${st.feedback ? '\n종사자 의견청취 ' + st.feedback + '건 중 ' + st.fbDone + '건이 조치완료 상태입니다.' : ''}${st.drills.length ? '\n비상사태 대비훈련: ' + st.drills.map(d => esc((d.date || '') + ' ' + (d.scenario || ''))).join(' / ') : ''}</div>`));
+    // 위험성평가 현황 (등록된 위험요인이 있을 때만)
+    if (ok && st.riskItems) pages.push(slide('위험성평가 현황', `
+        <div class="hi-tiles" style="grid-template-columns:repeat(5,1fr); gap:4mm;">${[['등록 위험요인', st.riskItems, '건', '#1f3a68'], ['상 등급', st.grades['상'], '건', '#c81e1e'], ['중 등급', st.grades['중'], '건', '#c2410c'], ['하 등급', st.grades['하'], '건', '#16794a'], ['조치 완료', st.riskDone, '건', '#1f3a68']].map(x => `<div class="hi-tile" style="padding:5mm;"><span class="n" style="font-size:12mm; color:${x[3]};">${x[1]}</span><span class="u" style="font-size:4mm; color:${x[3]};">${x[2]}</span><div class="l" style="font-size:3.6mm;">${x[0]}</div></div>`).join('')}</div>
+        <div style="margin-top:7mm;"><div class="hi-lab">주요 위험요인 (상 · 중 등급${st.items.length > 5 ? ', ' + st.items.length + '건 중 5건' : ''})</div>
+        ${st.items.length ? `<table class="hi-tb" style="font-size:3.6mm;"><thead><tr><th style="width:17mm;">등급</th><th style="width:44mm;">단위작업</th><th>유해 · 위험요인</th><th>개선대책</th><th style="width:26mm;">담당자</th><th style="width:27mm;">조치 완료일</th></tr></thead><tbody>${st.items.slice(0, 5).map(it => `<tr><td class="c"><span class="hi-chip" style="min-width:11mm; background:${it.grade === '상' ? '#c81e1e' : '#c2410c'};">${it.grade}</span></td><td>${esc(it.unit)}</td><td>${esc(it.haz)}</td><td>${esc(it.meas)}</td><td class="c">${esc(it.owner)}</td><td class="c">${it.done ? esc(it.done) : '<span style="color:#c2410c; font-weight:800;">조치 중</span>'}</td></tr>`).join('')}</tbody></table>` : '<div class="hi-box">상 · 중 등급으로 등록된 위험요인이 없습니다.</div>'}</div>`));
+    // 위험요인 개선사례 (그 반기에 등록된 사례, 최근 2건까지)
+    if (ok) st.cases.slice(0, 2).forEach((c, i) => {
+        const col = (label, bg, path, text) => `<div class="col"><div class="hd" style="background:${bg};">${label}</div><div class="im">${path ? `<img src="${photoUrl(path)}">` : '사진 없음'}</div><div class="tx">${esc(text)}</div></div>`;
+        pages.push(slide('위험요인 개선사례' + (st.cases.length > 1 ? ' (' + (i + 1) + ')' : ''), `<div style="position:absolute; left:0; right:0; top:0; font-size:4.2mm; font-weight:800; color:#3b4a61;">${esc([c.date, c.location, c.hazardType, c.riskChange ? '위험성 ' + c.riskChange : ''].filter(Boolean).join('  ·  '))}</div>
+            <div style="position:absolute; left:0; right:0; top:10mm; bottom:0;"><div class="hi-ba">${col('개선 전', '#c81e1e', c.before, c.beforeDesc)}${col('개선 후', '#16794a', c.after, c.afterDesc)}</div></div>`));
+    });
     // 6. 사진 (있을 때만, 한 장에 4장씩)
     for (let i = 0; i < r.photos.length; i += 4) {
         const part = r.photos.slice(i, i + 4), cols = part.length === 1 ? 1 : 2, rows = part.length > 2 ? 2 : 1;
         pages.push(slide('현장 사진' + (r.photos.length > 4 ? ' (' + (i / 4 + 1) + ')' : ''), `<div class="hi-ph" style="grid-template-columns:repeat(${cols},1fr); grid-template-rows:repeat(${rows},1fr);">${part.map(ph => `<figure><img src="${photoUrl(ph.path)}"><figcaption>${esc(ph.caption) || '&nbsp;'}</figcaption></figure>`).join('')}</div>`));
     }
     // 7. 확인
-    pages.push(slide('확인', `<div class="hi-box" style="margin-bottom:10mm;">위와 같이 ${half} 본사 현장점검을 실시하고 그 결과를 보고합니다.\n보완이 필요한 사항은 조치 기한 안에 조치하고, 조치 완료일을 기록합니다.</div>
+    pages.push(slide('후속 조치와 확인', `<div class="hi-lab">후속 조치 절차</div><div class="hi-steps" style="margin-bottom:8mm;">
+            <div><i>1</i><b>결과 전달</b>점검 결과와 지적 사항을 현장소장에게 전달</div><div><i>2</i><b>기한 안 조치</b>담당자가 조치 기한 안에 조치</div>
+            <div><i>3</i><b>완료일 기록</b>조치 완료일을 이 보고서에 기록</div><div><i>4</i><b>다음 점검 확인</b>다음 반기 점검에서 조치 상태를 다시 확인</div></div>
+        <div class="hi-box" style="margin-bottom:8mm; font-size:4.4mm;">위와 같이 ${half} 본사 현장점검을 실시하고 그 결과를 보고합니다.\n보완이 필요한 사항은 조치 기한 안에 조치하고, 조치 완료일을 기록합니다.</div>
         <table class="hi-sign"><tr><th>점검자</th><th>현장소장</th><th>안전보건최고책임자</th></tr><tr><td>${esc(r.inspector)} (서명)</td><td>${esc(p.siteObj.boss)} (서명)</td><td>(서명)</td></tr></table>
-        <div style="margin-top:8mm; font-size:3.7mm; color:#5b6b82; line-height:1.6;">근거: 「중대재해 처벌 등에 관한 법률 시행령」 제4조·제5조에 따른 반기 1회 이상 점검 · 점검일 ${esc(r.date) || '-'}</div>`));
+        <div style="margin-top:5mm; font-size:3.7mm; color:#5b6b82; line-height:1.6;">근거: 「중대재해 처벌 등에 관한 법률 시행령」 제4조·제5조에 따른 반기 1회 이상 점검 · 점검일 ${esc(r.date) || '-'}</div>`));
     return `<div class="hi-deck">${pages.join('')}</div>`;
 }
 
@@ -5217,7 +5282,7 @@ makeRecordModule({
             <div class="ra-f">${raFull(rmTextarea(c.name, r, 'summary', '총평 (한두 줄)', c.dis, '예: 일일 TBM과 위험성평가 회의가 꾸준히 이루어지고 있음. 개구부 난간 1건은 기한 안에 조치하기로 함.'))}${raFull(rmTextarea(c.name, r, 'good', '잘하고 있는 점 (선택)', c.dis, '예: 근로자 서명과 사진이 빠짐없이 남아 있음'))}</div>
             ${raHead('⑤ 이행 기록 현황 (프로그램 기록에서 자동으로 셈)')}
             ${st.status === 'ready' ? raTable(hiStatList(st).map(x => [x[0]]), '<tr>' + hiStatList(st).map(x => raTd(x[0], `<b style="font-size:15px; color:${x[1] ? 'var(--gov-navy, #1f3a68)' : 'var(--amber-600)'};">${x[1]}${x[2]}</b>`, 'c')).join('') + '</tr>') : `<div class="ra-note">${st.status === 'error' ? '기록을 불러오지 못했습니다. [새로고침]을 눌러 주세요.' : '기록을 세는 중입니다…'}</div>`}
-            <div class="ra-note">※ ${halfLabel(recMods.hi.period)}에 이 현장이 프로그램에 저장한 기록 건수입니다. 직접 고칠 수 없고, 보고서의 「이행 기록 현황」 쪽에 그대로 들어갑니다.</div>
+            <div class="ra-note">※ ${halfLabel(recMods.hi.period)}에 이 현장이 프로그램에 저장한 기록 건수입니다. 직접 고칠 수 없습니다. 보고서에는 이 건수와 함께 월별 건수, 위험성평가에 등록된 주요 위험요인, 5번 메뉴의 개선사례(최근 2건, 사진 포함)가 자동으로 들어갑니다.</div>
             <div ${rmDropAttrs(c.name, 'photos', lock)}>
                 ${raHead('⑥ 현장 사진 — ' + r.photos.length + '장 (보고서에는 한 쪽에 4장씩)', rmUploadBtn(c.name, 'photos', '+ 사진 등록', 'btn-blue', lock))}
                 ${c.uploading > 0 ? `<div style="font-size:12px; font-weight:800; color:var(--blue-700); margin-bottom:6px;">사진 ${c.uploading}장 올리는 중…</div>` : ''}
