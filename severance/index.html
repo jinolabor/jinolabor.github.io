@@ -504,6 +504,7 @@ if(typeof module!=='undefined')module.exports=SevCalc;
 var C=SevCalc,num=C.num;
 var $=function(s,r){return (r||document).querySelector(s)},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+function nfit(f,v){if(!f||f.indexOf('.##')<0)return f;var x=v&&typeof v==='object'&&v.result!==undefined?v.result:v;return typeof x==='number'&&x===Math.floor(x)?f.replace('.##',''):f}
 var won=function(n,d){return (Number(n)||0).toLocaleString('ko-KR',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})};
 var kd=function(s){var d=C.pd(s);return d?d.getUTCFullYear()+'. '+(d.getUTCMonth()+1)+'. '+d.getUTCDate()+'.':''};
 function toast(t){var e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){e.classList.remove('on')},3200)}
@@ -915,7 +916,7 @@ function sheetOne(wb,c,r,name){
   var dec=AVG_DEC(),nf=dec?'#,##0.00':'#,##0',o=CO.opts,L='ABCDEF',isD=r.kind==='daily';
   var af=function(x){return o.rAvg==='f2'?'ROUNDDOWN('+x+',2)':o.rAvg==='f0'?'ROUNDDOWN('+x+',0)':o.rAvg==='w'?'ROUND('+x+',0)':'ROUND('+x+',2)'};
   var sf=function(x){return o.rSev==='r10'?'ROUND('+x+',-1)':o.rSev==='floor'?'ROUNDDOWN('+x+',0)':o.rSev==='round'?'ROUND('+x+',0)':'ROUNDUP('+x+',0)'};
-  function put(a,v,q){q=q||{};var cell=ws.getCell(a);cell.value=v;cell.font={name:FONT,size:q.sz||10,bold:!!q.b,color:q.color};cell.alignment={vertical:'middle',horizontal:q.h||'center',wrapText:true};if(q.border!==false)cell.border=BD;if(q.fmt)cell.numFmt=q.fmt;if(q.fill)cell.fill=q.fill;return cell}
+  function put(a,v,q){q=q||{};var cell=ws.getCell(a);cell.value=v;cell.font={name:FONT,size:q.sz||10,bold:!!q.b,color:q.color};cell.alignment={vertical:'middle',horizontal:q.h||'center',wrapText:true};if(q.border!==false)cell.border=BD;if(q.fmt)cell.numFmt=nfit(q.fmt,v);if(q.fill)cell.fill=q.fill;return cell}
   function mg(a,b,v,q){ws.mergeCells(a+':'+b);var s=a.match(/[A-Z]+/)[0],e=b.match(/[A-Z]+/)[0],rw=a.match(/\d+/)[0];for(var i=L.indexOf(s);i<=L.indexOf(e);i++)ws.getCell(L[i]+rw).border=BD;return put(a,v,q)}
   function lab(a,v){return put(a,v,{b:true,fill:HEAD})}
   function mlab(a,b,v){return mg(a,b,v,{b:true,fill:HEAD})}
@@ -1007,7 +1008,7 @@ function sheetOne(wb,c,r,name){
 }
 function sheetDaily(wb,c,r,name){
   var D=r.daily,nm=function(t){return (name.slice(0,22)+'_'+t).replace(/[\\/?*\[\]:]/g,'')};
-  var cellW=function(ws,a,v,q){q=q||{};var cl=ws.getCell(a);cl.value=v;cl.font={name:FONT,size:q.sz||10,bold:!!q.b};cl.alignment={horizontal:q.h||'center',vertical:'middle'};if(q.border!==false)cl.border=BD;if(q.fill)cl.fill=q.fill;if(q.fmt)cl.numFmt=q.fmt;return cl};
+  var cellW=function(ws,a,v,q){q=q||{};var cl=ws.getCell(a);cl.value=v;cl.font={name:FONT,size:q.sz||10,bold:!!q.b};cl.alignment={horizontal:q.h||'center',vertical:'middle'};if(q.border!==false)cl.border=BD;if(q.fill)cl.fill=q.fill;if(q.fmt)cl.numFmt=nfit(q.fmt,v);return cl};
   var W=wb.addWorksheet(nm('주별판정'),{views:[{state:'frozen',ySplit:8,showGridLines:false}],pageSetup:{paperSize:9,orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true}});
   W.columns=[{width:6},{width:13},{width:13},{width:8},{width:10},{width:9},{width:11},{width:13},{width:9},{width:11},{width:10}];
   W.mergeCells('A1:H1');cellW(W,'A1','주별 근로시간 및 '+D.th+'시간 판정',{sz:15,b:true,border:false});W.getRow(1).height=30;
@@ -1039,7 +1040,7 @@ async function exportXlsx(list,fname,valOnly){
     if(list.some(function(c){return res(c).int.on}))COLS.push(['지연이자',13,function(c,r){return r.int.amt},N,function(r){return r.int.amt}]);
     if(TAX_ON())COLS=COLS.concat([['퇴직소득세',13,function(c,r){return r.due.income},N,function(r){return r.due.income}],['지방소득세',12,function(c,r){return r.due.local},N,function(r){return r.due.local}],['세후 지급액',15,function(c,r){return r.paid},N,function(r){return r.paid}]]);
     var NC=COLS.length,LT=function(k){return String.fromCharCode(65+k)},last=LT(NC-1);
-    var cellS=function(a,v,q){q=q||{};var cl=S.getCell(a);cl.value=v;cl.font={name:FONT,size:10,bold:!!q.b};cl.border=BD;cl.alignment={horizontal:q.h||'center',vertical:'middle',wrapText:true};if(q.fill)cl.fill=q.fill;if(q.fmt)cl.numFmt=q.fmt;return cl};
+    var cellS=function(a,v,q){q=q||{};var cl=S.getCell(a);cl.value=v;cl.font={name:FONT,size:10,bold:!!q.b};cl.border=BD;cl.alignment={horizontal:q.h||'center',vertical:'middle',wrapText:true};if(q.fill)cl.fill=q.fill;if(q.fmt)cl.numFmt=nfit(q.fmt,v);return cl};
     if(list.length>1){S=wb.addWorksheet('요약',{views:[{state:'frozen',ySplit:4,showGridLines:false}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true}});
       S.columns=COLS.map(function(x){return {width:x[1]}});
       S.mergeCells('A1:'+last+'1');var tc=S.getCell('A1');tc.value='퇴직금 산정 총괄표';tc.font={name:FONT,size:16,bold:true};tc.alignment={horizontal:'center',vertical:'middle'};S.getRow(1).height=34;
@@ -1411,7 +1412,7 @@ function sheetLeave(wb,c,r,name){
   var L=r.lv;if(!L||!L.on)return;var d=L.isD,ws=wb.addWorksheet((name.slice(0,25)+'_연차').replace(/[\\/?*\[\]:]/g,''),{views:[{showGridLines:false}],pageSetup:{paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true}});
   var H=['구분','대상 기간 (부터)','(까지)'].concat(d?['소정근로일','출근']:[]).concat(['발생일','발생','사용','수당 지급','잔여','평균임금 구분','비고']),N=H.length,LT=function(k){return String.fromCharCode(65+k)},last=LT(N-1);
   ws.columns=H.map(function(t,i){return {width:i===0?22:i===N-1?28:i===N-2?16:12}});
-  var cw=function(a,v,q){q=q||{};var cl=ws.getCell(a);cl.value=v;cl.font={name:FONT,size:q.sz||10,bold:!!q.b};cl.alignment={horizontal:q.h||'center',vertical:'middle',wrapText:true};if(q.border!==false)cl.border=BD;if(q.fill)cl.fill=q.fill;if(q.fmt)cl.numFmt=q.fmt;return cl};
+  var cw=function(a,v,q){q=q||{};var cl=ws.getCell(a);cl.value=v;cl.font={name:FONT,size:q.sz||10,bold:!!q.b};cl.alignment={horizontal:q.h||'center',vertical:'middle',wrapText:true};if(q.border!==false)cl.border=BD;if(q.fill)cl.fill=q.fill;if(q.fmt)cl.numFmt=nfit(q.fmt,v);return cl};
   ws.mergeCells('A1:'+last+'1');cw('A1','연차유급휴가 산정내역',{sz:16,b:true,border:false});ws.getRow(1).height=32;
   ws.mergeCells('A2:'+last+'2');cw('A2','사업장 '+CO.name+' · 성명 '+(c.name||'')+' ('+(d?'일용직':'상용직')+') · '+'입사일 '+r.hire+' · 퇴직일 '+r.event,{h:'left',border:false,b:true});
   ws.mergeCells('A3:'+last+'3');cw('A3','산정 기준: '+(L.basis==='fiscal'?'회계연도 기준 ('+L.fm+'월 1일 시작)':'입사일 기준')+(d?' · 소정근로일 '+LVW_TXT[L.work]+' (관공서 공휴일 제외)'+(L.exU?' · 15시간 미만 주 제외':''):' · 출근율은 충족한 것으로 봄'),{h:'left',border:false,sz:9});
