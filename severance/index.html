@@ -1118,17 +1118,59 @@ $('#file').onchange=async function(){
 };
 
 /* ---------- 일용직: 노임내역(노무비명세서) 올리기 ---------- */
-// 여러 회사 양식을 읽음. 공통점만 씀: 「성명」 칸이 있는 제목 줄, 1~15일이 적힌 줄과 그 아래 16~31일이 적힌 줄, 사람마다 두 줄(윗줄 1~15일, 아랫줄 16~31일), 칸의 1은 1공수.
+// 여러 회사 양식을 읽음. 양식 ②(한 줄에 1~31일)는 parseNoimLong. 양식 ①은 공통점만 씀: 「성명」 칸이 있는 제목 줄, 1~15일이 적힌 줄과 그 아래 16~31일이 적힌 줄, 사람마다 두 줄(윗줄 1~15일, 아랫줄 16~31일), 칸의 1은 1공수.
 // 주민등록번호는 저장하지 않고 생년월일만 뽑아 씁니다.
 function rrnBirth(v){var m=String(v||'').replace(/\s/g,'').match(/^(\d{2})(\d{2})(\d{2})-?(\d)\d{6}$/);if(!m)return '';var g=+m[4],cy=(g===1||g===2||g===5||g===6)?'19':(g===3||g===4||g===7||g===8)?'20':'18',d=cy+m[1]+'-'+m[2]+'-'+m[3];return C.pd(d)?d:''}
-function dayNo(v){if(typeof v==='number')return v>=1&&v<=31&&v%1===0?v:0;var m=String(v==null?'':v).trim().match(/^(\d{1,2})\s*(?:[\r\n ]+\s*[월화수목금토일]?)?$/);return m&&+m[1]>=1&&+m[1]<=31?+m[1]:0}
+function dayNo(v){if(typeof v==='number')return v>=1&&v<=31&&v%1===0?v:0;var m=String(v==null?'':v).trim().match(/^(\d{1,2})\s*일?\s*(?:[\r\n ]+\s*[월화수목금토일]?)?$/);return m&&+m[1]>=1&&+m[1]<=31?+m[1]:0}
 // 한 줄에서 start 부터 1씩 늘어나는 날짜 칸의 묶음을 찾음 (가장 왼쪽 것) → {날짜: 칸}
 function dayRun(row,start,min){
   for(var i=0;i<row.length;i++){if(dayNo(row[i])!==start)continue;var map={},n=start,j=i;while(j<row.length&&dayNo(row[j])===n&&n<=31){map[n]=j;n++;j++}if(n-start>=min)return map}
   return null;
 }
 function serialYm(v){if(typeof v!=='number'||v<36526||v>73050)return '';var d=new Date(Math.round((Math.floor(v)-25569)*864e5));return d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)}
+// 양식 ②: 한 줄 = 한 사람의 한 달. 1~31일이 한 줄에 나란히 있고 연월(출역년도+출역월, 근로월 등)이 줄마다 적힌 자료.
+// 「성명」 칸이 없으면 한 사람의 자료로 보고 제목·파일 이름에서 이름을 찾음. 같은 달에 내용이 똑같은 줄(현장 코드만 다른 중복)은 한 번만 넣음.
+function ymOf(y,m){
+  var t=String(m==null?'':m).trim(),x;
+  if(y!==undefined&&y!==''){var yy=parseInt(y,10),mm=parseInt(t,10);return yy>=2000&&yy<=2100&&mm>=1&&mm<=12?yy+'-'+('0'+mm).slice(-2):''}
+  if(typeof m==='number'){if(m>=200001&&m<=210012&&m%100>=1&&m%100<=12)return Math.floor(m/100)+'-'+('0'+m%100).slice(-2);x=serialYm(m);if(x)return x;t=m.toFixed(2)}
+  x=t.match(/^(20\d{2})\s*[.\-\/년]?\s*(\d{1,2})\s*월?$/);return x&&+x[2]>=1&&+x[2]<=12?x[1]+'-'+('0'+(+x[2])).slice(-2):'';
+}
+function parseNoimLong(A,fname,sheet){
+  var R=-1,dm=null;
+  for(var r=0;r<Math.min(A.length,40)&&R<0;r++){var a=dayRun(A[r]||[],1,28);if(a){R=r;dm=a}}
+  if(R<0)return null;
+  var nameC=-1,rrnC=-1,yC=-1,mC=-1,rateC=-1,payC=-1,jobC=-1,d1=dm[1];
+  for(r=Math.max(0,R-2);r<=R;r++)(A[r]||[]).forEach(function(v,ci){var t=sq(v);if(!t||typeof v==='number'||dayNo(v))return;
+    if(nameC<0&&(t==='성명'||t==='이름'))nameC=ci;
+    if(rrnC<0&&/^주민/.test(t))rrnC=ci;
+    if(yC<0&&/(년도|연도)$/.test(t))yC=ci;
+    if(mC<0&&/^(출역월|근로월|귀속월|지급월|근무월|년월|연월|월)$/.test(t))mC=ci;
+    if(rateC<0&&(t==='일당'||/단가$/.test(t)))rateC=ci;
+    if(payC<0&&(/총액$/.test(t)||t==='금액'||t==='노무비'))payC=ci;
+    if(jobC<0&&/^직종/.test(t))jobC=ci});
+  if(mC<0)return {err:'연월이 적힌 칸(출역월·근로월 등)을 찾지 못했습니다.'};
+  var solo='';
+  if(nameC<0){var src=[];for(r=0;r<R;r++)(A[r]||[]).forEach(function(v){if(typeof v==='string')src.push(v)});src.push(String(fname||'').replace(/\.[^.]+$/,''));
+    src.some(function(t){return t.split(/[_\s\-()\[\]·.,]+/).some(function(w){if(/^[가-힣]{2,5}$/.test(w)&&!/(노임|내역|명세|노무비|출역|현황|대장|자료|일용|현장|지급|개인)/.test(w)){solo=w;return true}})});
+    if(!solo)return {err:'「성명」 칸이 없고 제목·파일 이름에서도 이름을 찾지 못했습니다.'}}
+  var by={},order=[],dup=0;
+  for(r=R+1;r<A.length;r++){var a=A[r]||[],ym=ymOf(yC>=0?a[yC]:undefined,a[mC]);if(!ym)continue;
+    var name=nameC<0?solo:(typeof a[nameC]==='string'?a[nameC].replace(/\s+/g,' ').trim():'');
+    if(!name||/\d/.test(name)||name.length>20||/^(성명|이름|합계|소계|총계|계)$/.test(sq(name)))continue;
+    var day={},g=0,sig='';Object.keys(dm).forEach(function(d){var v=num(a[dm[d]]);if(v>0&&v<=3){day[d]=v;g+=v;sig+=d+':'+v+','}});
+    if(!g)continue;
+    var birth=rrnC>=0?rrnBirth(a[rrnC]):'',rate=rateC>=0?num(a[rateC]):0,pay=payC>=0?num(a[payC]):0,k=name+'|'+birth+'|'+ym,P=by[k];sig+='|'+pay;
+    if(!P){P=by[k]={ym:ym,name:name,birth:birth,job:jobC>=0?String(a[jobC]||'').replace(/\s+/g,' ').trim():'',rate:rate,pay:pay,g:g,day:day,sigs:[sig]};order.push(k);continue}
+    if(P.sigs.indexOf(sig)>=0){dup++;continue}
+    P.sigs.push(sig);Object.keys(day).forEach(function(d){P.day[d]=Math.min(3,(P.day[d]||0)+day[d])});P.g=0;Object.keys(P.day).forEach(function(d){P.g+=P.day[d]});P.pay+=pay;if(P.g)P.rate=P.pay?Math.round(P.pay/P.g):(rate||P.rate);
+  }
+  if(!order.length)return {err:'출역(공수)이 적힌 근로자가 없습니다.',empty:true};
+  var ents={},yms=[];order.forEach(function(k){var P=by[k];delete P.sigs;if(!ents[P.ym]){ents[P.ym]={ym:P.ym,people:[]};yms.push(P.ym)}ents[P.ym].people.push(P)});
+  return {long:true,dup:dup,ents:yms.sort().map(function(y){return ents[y]})};
+}
 function parseNoim(A,fname,sheet){
+  var LG=parseNoimLong(A,fname,sheet);if(LG)return LG;
   var R1=-1,R2=-1,m1=null,m2=null;
   for(var r=0;r<Math.min(A.length,40)&&R1<0;r++){var a=dayRun(A[r]||[],1,10);if(!a)continue;
     for(var k=1;k<=2;k++){var b=dayRun(A[r+k]||[],16,10);if(b){R1=r;R2=r+k;m1=a;m2=b;break}}}
@@ -1167,7 +1209,7 @@ $('#imp-daily').onclick=function(){$('#file-d').value='';$('#file-d').click()};
 $('#file-d').onchange=async function(){
   var files=Array.prototype.slice.call(this.files||[]);if(!files.length||!CO)return;
   try{
-    var X=await loadSheetJS(),ents=[],log=[];
+    var X=await loadSheetJS(),ents=[],log=[],dupN=0;
     for(var i=0;i<files.length;i++){
       var f=files[i],wb=X.read(await f.arrayBuffer(),{type:'array'}),got=0,why='';
       for(var s=0;s<wb.SheetNames.length;s++){
@@ -1175,18 +1217,21 @@ $('#file-d').onchange=async function(){
         var rg=X.utils.decode_range(ws['!ref']);if(rg.e.r>3000){rg.e.r=3000;ws['!ref']=X.utils.encode_range(rg)}
         var R=parseNoim(X.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}),f.name,wb.SheetNames[s]);
         if(R.err){why=why||R.err;continue}
+        if(R.long){R.ents.forEach(function(e){ents.push({label:f.name+(wb.SheetNames.length>1?' › '+wb.SheetNames[s]:''),ym:e.ym,people:e.people,auto:true})});dupN+=R.dup;got++;continue}
         ents.push({label:f.name+(wb.SheetNames.length>1?' › '+wb.SheetNames[s]:''),ym:R.ym,people:R.people});got++;
       }
       if(!got)log.push(f.name+': '+(why||'읽을 수 있는 시트가 없습니다.'));
     }
     var ADMIN='관리자(김동환 010-8959-8558)',ASK='이 프로그램이 읽지 못하는 노무비명세서 양식이 있습니다. 아래 파일은 <b>'+ADMIN+'에게 문의하세요.</b>',failBox=function(){return '<div class="warn" style="margin:8px 0">'+ASK+'<ul style="margin:6px 0 0;padding-left:18px">'+log.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>'};
-    if(!ents.length){modal('<h3>노임내역 올리기 (일용직)</h3><p style="margin:0">올린 파일을 읽지 못했습니다.</p>'+failBox()+'<p class="note">읽을 수 있는 양식: 「성명」 칸이 있고, 1~15일이 적힌 줄 아래에 16~31일이 적힌 줄이 있으며, 사람마다 두 줄로 출역(공수)을 적은 엑셀(.xls, .xlsx).</p><div class="act"><button class="btn pri" id="px">닫기</button></div>');$('#px').onclick=closeModal;return}
+    if(!ents.length){modal('<h3>노임내역 올리기 (일용직)</h3><p style="margin:0">올린 파일을 읽지 못했습니다.</p>'+failBox()+'<p class="note">읽을 수 있는 양식: ① 「성명」 칸이 있고, 1~15일이 적힌 줄 아래에 16~31일이 적힌 줄이 있으며, 사람마다 두 줄로 출역(공수)을 적은 엑셀 ② 1~31일이 한 줄에 나란히 있고 줄마다 연월(출역월·근로월)이 적힌 엑셀 (.xls, .xlsx).</p><div class="act"><button class="btn pri" id="px">닫기</button></div>');$('#px').onclick=closeModal;return}
     var keyOf=function(P){return P.name+'|'+P.birth},order=[],seen={};
     ents.forEach(function(e){e.people.forEach(function(P){var k=keyOf(P);if(!seen[k]){seen[k]={name:P.name,birth:P.birth,job:P.job,n:0,g:0,pay:0};order.push(k)}seen[k].n++;seen[k].g+=P.g;seen[k].pay+=P.pay||Math.round(P.g*P.rate)})});
+    var autoG={};ents.forEach(function(e){if(e.auto)(autoG[e.label]=autoG[e.label]||[]).push(e.ym)});
     var bg=modal('<h3>노임내역 올리기 (일용직)</h3>'
-      +'<p class="note" style="margin:0 0 6px">읽은 자료입니다. <b>연월이 맞는지 확인</b>하고 틀리면 고쳐 주세요.</p>'
-      +'<div class="pick" style="max-height:24vh">'+ents.map(function(e,i){return '<label style="cursor:default"><input type="month" data-ent="'+i+'" value="'+esc(e.ym)+'" style="height:30px;border:1px solid #b9c3cf;border-radius:4px;padding:0 6px"> <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.label)+'</span><span class="d">'+e.people.length+'명</span></label>'}).join('')+'</div>'
+      +'<p class="note" style="margin:0 0 6px">읽은 자료입니다. '+(ents.some(function(e){return !e.auto})?'<b>연월이 맞는지 확인</b>하고 틀리면 고쳐 주세요.':'연월은 자료의 줄마다 적힌 값을 읽었습니다.')+'</p>'
+      +'<div class="pick" style="max-height:24vh">'+Object.keys(autoG).map(function(l){var y=autoG[l].slice().sort();return '<label style="cursor:default"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(l)+'</span><span class="d">'+y[0]+' ~ '+y[y.length-1]+' · '+y.length+'개월</span></label>'}).join('')+ents.map(function(e,i){return e.auto?'':'<label style="cursor:default"><input type="month" data-ent="'+i+'" value="'+esc(e.ym)+'" style="height:30px;border:1px solid #b9c3cf;border-radius:4px;padding:0 6px"> <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(e.label)+'</span><span class="d">'+e.people.length+'명</span></label>'}).join('')+'</div>'
       +(log.length?failBox():'')
+      +(dupN?'<p class="note" style="color:#b3261e">같은 달에 날짜·금액이 똑같은 줄 '+dupN+'개는 한 번만 넣었습니다 (현장 코드만 다른 중복으로 봄). 실제로 따로 일한 것이면 자료를 확인해 주세요.</p>':'')
       +'<p class="note">퇴직금을 산정할 사람을 고르세요. 같은 이름·생년월일의 일용근로자가 이미 있으면 그 사람에게 달을 더하고, 같은 달은 새 자료로 바꿉니다. 주민등록번호는 저장하지 않습니다.</p>'
       +'<label class="chk" style="margin:6px 0"><input type="checkbox" id="pall"> 전체 선택 ('+order.length+'명)</label><div class="pick" id="ppl" style="max-height:30vh">'
       +order.map(function(k,i){var p=seen[k];return '<label><input type="checkbox" value="'+i+'"> <b>'+esc(p.name)+'</b> '+(p.birth?'<span style="color:var(--muted);font-size:12.5px">'+p.birth+'</span>':'')+(p.job?' <span style="color:var(--muted);font-size:12.5px">'+esc(p.job)+'</span>':'')+'<span class="d">'+p.n+'개월분 · '+won(p.g,p.g%1?1:0)+'공수 · '+won(p.pay)+'원</span></label>'}).join('')
