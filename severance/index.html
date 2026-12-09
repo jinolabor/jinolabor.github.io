@@ -360,7 +360,7 @@ var SevCalc=(function(){
   function gHours(g,h1,h15){g=num(g);return g<=0?0:g<=1?g*h1:h1+(g-1)*(h15-h1)/0.5}
   function daily(c,startOv,exP,d){d=d||{};
     var days=c.days||{},keys=Object.keys(days).filter(function(k){return num(days[k])>0&&pd(k)}).sort();
-    var h1=num(c.h1)||num(d.h1)||8,h15=num(c.h15)||num(d.h15)||10,th=num(c.th)||num(d.th)||15,inc=(c.under15||d.under15)==='include',full=(c.partWeek||d.partWeek||'full')==='full',wbv=c.weekBase||d.weekBase,wb=wbv==='start'||wbv==='end'?wbv:'mon',judge=(c.judge||d.judge)==='week'?'week':'4w',bf=(c.blkFrom||d.blkFrom)==='start'?'start':'end';
+    var h1=num(c.h1)||num(d.h1)||8,h15=num(c.h15)||num(d.h15)||10,th=num(c.th)||num(d.th)||15,inc=(c.under15||d.under15)==='include',full=(c.partWeek||d.partWeek||'clip')==='full',wbv=c.weekBase||d.weekBase,wb=wbv==='start'||wbv==='end'?wbv:'mon',judge=(c.judge||d.judge)==='week'?'week':'4w',bf=(c.blkFrom||d.blkFrom)==='start'?'start':'end';
     var first=keys[0]||'',lastWork=keys[keys.length-1]||'',S=pd(startOv)||pd(c.start)||pd(first),L=pd(c.last)||pd(lastWork);
     var mg={},months=[],mk={};keys.forEach(function(k){var m=k.slice(0,7);mg[m]=(mg[m]||0)+num(days[k]);if(!mk[m]){mk[m]={ym:m,wd:0,g:0};months.push(mk[m])}mk[m].wd++;mk[m].g+=num(days[k])});
     Object.keys(c.mpay||{}).forEach(function(m){if(!mk[m]&&/^\d{4}-\d{2}$/.test(m)){mk[m]={ym:m,wd:0,g:0};months.push(mk[m])}});
@@ -703,7 +703,7 @@ function renderMid(){
       +'</div></div>':'')
     +(TAB==='daily'?'<div class="feat"><b>일용직 판정 기준</b> <span>이 회사 일용근로자의 기본값 — 사람별로 따로 바꿀 수 있습니다</span><div class="grid" style="margin-top:8px">'
       +[['h1','1공수의 시간','8'],['h15','1.5공수의 시간','10'],['th','1주 기준 시간','15']].map(function(x){return '<label class="f">'+x[1]+'<input type="text" inputmode="numeric" class="num" data-d="'+x[0]+'" value="'+(num(o.d[x[0]])||'')+'" placeholder="'+x[2]+'"></label>'}).join('')+'</div>'
-      +'<div class="grid" style="margin-top:10px"><label class="f">1주의 구분<select data-d="weekBase">'+opts(WB_OPT,o.d.weekBase||'mon')+'</select></label><label class="f">기준 시간 미만인 주<select data-d="under15">'+opts(U15_OPT,o.d.under15||'exclude')+'</select></label><label class="f">첫 주 · 마지막 주<select data-d="partWeek">'+opts(PW_OPT,o.d.partWeek||'full')+'</select></label></div>'
+      +'<div class="grid" style="margin-top:10px"><label class="f">1주의 구분<select data-d="weekBase">'+opts(WB_OPT,o.d.weekBase||'mon')+'</select></label><label class="f">기준 시간 미만인 주<select data-d="under15">'+opts(U15_OPT,o.d.under15||'exclude')+'</select></label><label class="f">첫 주 · 마지막 주<select data-d="partWeek">'+opts(PW_OPT,o.d.partWeek||'clip')+'</select></label></div>'
       +'<div class="grid" style="margin-top:10px"><label class="f">산입 판정 단위<select data-d="judge">'+opts(JG_OPT,o.d.judge||'4w')+'</select></label><label class="f">4주를 묶는 방향<select data-d="blkFrom">'+opts(BF_OPT,o.d.blkFrom||'end')+'</select></label><div></div></div></div>':'')
     +'<p class="note">통상임금 비교는 근로자별 「통상임금」 칸에 통상임금(월급·일급·시급 중 하나)을 넣어야 이루어집니다. 근로자마다 다르게 하려면 그 칸에서 따로 고를 수 있습니다.</p></div>';
   if(!CUR){m.innerHTML=h+'<div class="welcome" style="margin-top:30px"><p>'+(TAB==='daily'?'왼쪽 아래 <b>일용직 노임내역 올리기</b>로 노무비명세서(노임내역) 엑셀을 올리면 일용근로자가 들어옵니다. 여러 달 파일을 한꺼번에 올릴 수 있습니다.':'<b>[+ 근로자]</b>로 한 명씩 넣거나, 아래 <b>페이롤에서 불러오기</b>·<b>명단 엑셀 올리기</b>로 여러 명을 한꺼번에 넣으세요.')+'</p></div>';bindCo();$('#right').hidden=true;return}
@@ -860,8 +860,8 @@ function report(c,r){
       :r.ordU==='h'?'<table><tr><th>시간급 통상임금</th><th>1일 소정근로시간</th><th>1일 통상임금</th></tr><tr><td class="r">'+won(r.ordM,r.ordM%1?2:0)+'</td><td class="r">'+r.dayH+'시간</td><td class="r"><b>'+won(r.ord,dec)+'</b></td></tr></table>'
       :'<table><tr><th>월 통상임금</th><th>월 소정근로시간</th><th>시간급</th><th>1일 통상임금 <span class="fx">('+r.dayH+'시간)</span></th></tr><tr><td class="r">'+won(r.ordM)+'</td><td class="r">'+r.ordH+'시간</td><td class="r">'+won(r.ordHour,r.ordHour%1?2:0)+'</td><td class="r"><b>'+won(r.ord,dec)+'</b></td></tr></table>'))
    +(r.kind==='daily'?'<div class="cav">※ 일용근로자: 재직일수는 1주 '+r.daily.th+'시간 '+(r.daily.inc?'미만인 주를 포함한 전체 기간':'이상인 주의 일수')+'입니다 (별지 「주별 근로시간 판정」 참조).</div>':'')
-   +'<h4><i>3</i>퇴직금 <span>적용 1일 '+(r.useOrd?'통상임금':'평균임금')+' × 30일 × 재직일수 ÷ 365 ('+SEV_TXT[CO.opts.rSev||'ceil']+')</span></h4>'
-   +'<table><tr><th>적용 1일 '+(r.useOrd?'통상임금':'평균임금')+'</th><th>퇴직금</th><th>퇴직연금</th><th>중간정산금</th><th>기지급퇴직금</th><th>차인지급액</th></tr>'
+   +'<h4><i>3</i>퇴직금 <span>적용 1일 임금'+(r.useOrd?' (통상임금)':' (평균임금)')+' × 30일 × 재직일수 ÷ 365 ('+SEV_TXT[CO.opts.rSev||'ceil']+')</span></h4>'
+   +'<table><tr><th>적용 1일 임금'+(r.useOrd?' (통상임금)':' (평균임금)')+'</th><th>퇴직금</th><th>퇴직연금</th><th>중간정산금</th><th>기지급퇴직금</th><th>차인지급액</th></tr>'
    +'<tr><td class="r">'+won(r.applied,dec)+'</td><td class="r"><b>'+won(r.sev)+'</b></td><td class="r">'+won(r.pension)+'</td><td class="r">'+won(r.midDed)+'</td><td class="r">'+won(r.prepaid)+'</td><td class="r key">'+won(r.pay)+'</td></tr></table>'
    +'<div class="cav">※ 적용 기준: '+(r.useOrd?'1일 통상임금':'1일 평균임금')+' — '+ORD_TXT[r.mode]+(r.mode==='auto'&&r.useOrd?' (평균임금이 통상임금보다 적어 통상임금 적용, 근로기준법 제2조 제2항)':'')+'</div>'
    +(r.eligible?'':'<div class="cav">※ 계속근로기간이 1년 미만이어서 법정 퇴직금 지급 대상이 아닙니다. 위 금액은 참고용입니다.</div>')
@@ -965,12 +965,12 @@ function sheetOne(wb,c,r,name){
   mg('E'+r32,'F'+r32,{formula:'IF(OR(A'+r32+'=0,C'+r32+'=0),0,'+af('A'+r32+'/C'+r32+'*D'+r32)+')',result:r.ord},{h:'right',fmt:nf,b:true});}
   edge(r31,'top');edge(r32,'bottom');
   sec(q(34),'3. 퇴직금');
-  ['적용 1일 '+(r.useOrd?'통상임금':'평균임금'),'퇴직금','퇴직연금','중간정산금','기지급퇴직금','차인지급액'].forEach(function(t,i){lab(L[i]+r35,t)});
+  ['적용 1일 임금'+(r.useOrd?' (통상임금)':' (평균임금)'),'퇴직금','퇴직연금','중간정산금','기지급퇴직금','차인지급액'].forEach(function(t,i){lab(L[i]+r35,t)});
   var AV='E'+r28,OD='E'+r32,AP='A'+r36,PY='F'+r36;
   money(AP,{formula:r.mode==='avg'?AV:r.mode==='ord'?'IF('+OD+'>0,'+OD+','+AV+')':'MAX('+AV+','+OD+')',result:r.applied},{fmt:nf});
   money('B'+r36,{formula:sf(AP+'*30*E9/365'),result:r.sev},{b:true});money('C'+r36,r.pension);money('D'+r36,r.midDed);money('E'+r36,r.prepaid);
   money(PY,{formula:'MAX(0,B'+r36+'-SUM(C'+r36+':E'+r36+'))',result:r.pay},{b:true,fill:KEYF,sz:11,color:NAVY});ws.getRow(r36).height=24;edge(r35,'top');edge(r36,'bottom');
-  var n=q(37);mg('A'+n,'F'+n,'※ 퇴직금 = 적용 1일 '+(r.useOrd?'통상임금':'평균임금')+' × 30일 × 재직일수 ÷ 365 ('+SEV_TXT[o.rSev||'ceil']+')',{h:'left',border:false,sz:9});n+=2;
+  var n=q(37);mg('A'+n,'F'+n,'※ 퇴직금 = 적용 1일 임금'+(r.useOrd?' (통상임금)':' (평균임금)')+' × 30일 × 재직일수 ÷ 365 ('+SEV_TXT[o.rSev||'ceil']+')',{h:'left',border:false,sz:9});n+=2;
   if(o.prio){sub(n,'최우선변제분 — 최종 3년간의 퇴직급여 (근로자퇴직급여 보장법 제12조 제2항)');n++;
     mlab('A'+n,'B'+n,'직전 1년');lab('C'+n,'직전 2년');lab('D'+n,'직전 3년');mlab('E'+n,'F'+n,'계');edge(n,'top');n++;
     mg('A'+n,'B'+n,{formula:'MIN('+PY+',ROUND('+AP+'*30,0))',result:r.prio[0]},{h:'right',fmt:'#,##0'});money('C'+n,{formula:'MIN('+PY+'-A'+n+',ROUND('+AP+'*30,0))',result:r.prio[1]});money('D'+n,{formula:'MIN('+PY+'-A'+n+'-C'+n+',ROUND('+AP+'*30,0))',result:r.prio[2]});
