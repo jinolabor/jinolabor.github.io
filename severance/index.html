@@ -1181,6 +1181,8 @@ function parseNoimDated(A,fname){
   for(var r=0;r<Math.min(A.length,40)&&R1<0;r++){var a=domRun(A[r]||[],1,10);if(!a)continue;
     for(var k=1;k<=2;k++){var b=domRun(A[r+k]||[],16,10);if(b){R1=r;R2=r+k;m1=a;m2=b;break}}}
   if(R1<0)return null;
+  var isSer=function(v){return typeof v==='number'&&v>=36526&&v<=73050};
+  if(!isSer(A[R1][m1[1]])||!isSer(A[R2][m2[16]]))return null; // 날짜 칸 제목이 엑셀 날짜일 때만 (1~31 숫자 제목은 기존 두 줄 양식이 읽음)
   var h=-1,nameC=-1;
   for(r=R1;r>=Math.max(0,R1-3)&&h<0;r--)for(var c=0;c<(A[r]||[]).length;c++){var t0=sq(A[r][c]);if(t0==='성명'||t0==='이름'||t0==='근무자명'||t0==='근로자명'){h=r;nameC=c;break}}
   if(h<0)return {err:'「성명」 칸을 찾지 못했습니다.'};
@@ -1203,12 +1205,12 @@ function parseNoimDated(A,fname){
     Object.keys(m2).forEach(function(d){var v=num(b[m2[d]]);if(v>0&&v<=3){day[d]=v;g+=v;sig+=d+':'+v+','}});
     if(!g)continue;
     var birth=rrnBirth(rrnC>=0?a[rrnC]:'')||rrnBirth(rrnC>=0?b[rrnC]:'')||rrnBirth(b[nameC])||rrnBirth(a[nameC]),rate=rateC>=0?(num(a[rateC])||num(b[rateC])):0,pay=payC>=0?(num(a[payC])||num(b[payC])):0,k=name+'|'+birth+'|'+ym,P=by[k];sig+='|'+pay;
-    if(!P){P=by[k]={ym:ym,name:name,birth:birth,job:jobC>=0?String(a[jobC]||b[jobC]||'').replace(/\s+/g,' ').trim():'',rate:rate,pay:pay,g:g,day:day,sigs:[sig]};order.push(k);continue}
+    if(!P){P=by[k]={ym:ym,name:name,birth:birth,job:jobC>=0?String(a[jobC]||b[jobC]||'').replace(/\s+/g,' ').trim():'',rate:rate,pay:pay,g:g,day:day,sigs:[sig],rg:rate*g,rn:rate?g:0};order.push(k);continue}
     if(P.sigs.indexOf(sig)>=0){dup++;continue}
-    P.sigs.push(sig);Object.keys(day).forEach(function(d){P.day[d]=Math.min(3,(P.day[d]||0)+day[d])});P.g=0;Object.keys(P.day).forEach(function(d){P.g+=P.day[d]});P.pay+=pay;if(P.g)P.rate=P.pay?Math.round(P.pay/P.g):(rate||P.rate);
+    P.sigs.push(sig);Object.keys(day).forEach(function(d){P.day[d]=Math.min(3,(P.day[d]||0)+day[d])});P.g=0;Object.keys(P.day).forEach(function(d){P.g+=P.day[d]});P.pay+=pay;P.rg+=rate*g;P.rn+=rate?g:0;if(P.rn)P.rate=Math.round(P.rg/P.rn);
   }
   if(!order.length)return {err:'출역(공수)이 적힌 근로자가 없습니다.',empty:true};
-  var ents={},yms=[];order.forEach(function(k){var P=by[k];delete P.sigs;if(!ents[P.ym]){ents[P.ym]={ym:P.ym,people:[]};yms.push(P.ym)}ents[P.ym].people.push(P)});
+  var ents={},yms=[];order.forEach(function(k){var P=by[k];delete P.sigs;delete P.rg;delete P.rn;if(!ents[P.ym]){ents[P.ym]={ym:P.ym,people:[]};yms.push(P.ym)}ents[P.ym].people.push(P)});
   return {long:true,dup:dup,ents:yms.sort().map(function(y){return ents[y]})};
 }
 function parseNoim(A,fname,sheet){
