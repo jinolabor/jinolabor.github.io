@@ -1170,8 +1170,50 @@ function parseNoimLong(A,fname,sheet){
   var ents={},yms=[];order.forEach(function(k){var P=by[k];delete P.sigs;if(!ents[P.ym]){ents[P.ym]={ym:P.ym,people:[]};yms.push(P.ym)}ents[P.ym].people.push(P)});
   return {long:true,dup:dup,ents:yms.sort().map(function(y){return ents[y]})};
 }
+// 양식 ③: 사람마다 두 줄(위 줄 1~15일, 아래 줄 16~31일)인데 날짜 칸 제목이 엑셀 날짜(2025-04-01 …)이고, 한 시트에 여러 달이 쌓여 있으며 연월이 줄마다(년월·근무월·1일 날짜) 적힌 자료.
+function domOf(v){if(typeof v==='number'&&v>=36526&&v<=73050)return new Date(Math.round((Math.floor(v)-25569)*864e5)).getUTCDate();return dayNo(v)}
+function domRun(row,start,min){
+  for(var i=0;i<row.length;i++){if(domOf(row[i])!==start)continue;var map={},n=start,j=i;while(j<row.length&&domOf(row[j])===n&&n<=31){map[n]=j;n++;j++}if(n-start>=min)return map}
+  return null;
+}
+function parseNoimDated(A,fname){
+  var R1=-1,R2=-1,m1=null,m2=null;
+  for(var r=0;r<Math.min(A.length,40)&&R1<0;r++){var a=domRun(A[r]||[],1,10);if(!a)continue;
+    for(var k=1;k<=2;k++){var b=domRun(A[r+k]||[],16,10);if(b){R1=r;R2=r+k;m1=a;m2=b;break}}}
+  if(R1<0)return null;
+  var h=-1,nameC=-1;
+  for(r=R1;r>=Math.max(0,R1-3)&&h<0;r--)for(var c=0;c<(A[r]||[]).length;c++){var t0=sq(A[r][c]);if(t0==='성명'||t0==='이름'||t0==='근무자명'||t0==='근로자명'){h=r;nameC=c;break}}
+  if(h<0)return {err:'「성명」 칸을 찾지 못했습니다.'};
+  var rateC=-1,payC=-1,rrnC=-1,jobC=-1,mC=-1;
+  for(r=h;r<=R2;r++)(A[r]||[]).forEach(function(v,ci){var t=sq(v);if(!t||typeof v==='number')return;
+    if(rateC<0&&(t==='일당'||/단가$/.test(t)))rateC=ci;
+    if(payC<0&&/총액$/.test(t))payC=ci;
+    if(rrnC<0&&/^주민/.test(t))rrnC=ci;
+    if(jobC<0&&/^직종/.test(t))jobC=ci;
+    if(mC<0&&/^(년월|연월|근무연월|귀속연월)$/.test(t))mC=ci});
+  var by={},order=[],dup=0;
+  for(r=R2+1;r<A.length;r++){
+    var a=A[r]||[],b=A[r+1]||[],name=typeof a[nameC]==='string'?a[nameC].replace(/\s+/g,' ').trim():'';
+    if(!name||/\d/.test(name)||name.length>20||/^(성명|이름|근무자명|합계|소계|총계|계)$/.test(sq(name)))continue;
+    var ym=mC>=0?(ymOf(undefined,a[mC])||ymOf(undefined,b[mC])):'';
+    if(!ym)for(var q=0;q<nameC&&!ym;q++)ym=serialYm(a[q]);
+    r++;if(!ym)continue;
+    var day={},g=0,sig='';
+    Object.keys(m1).forEach(function(d){var v=num(a[m1[d]]);if(v>0&&v<=3){day[d]=v;g+=v;sig+=d+':'+v+','}});
+    Object.keys(m2).forEach(function(d){var v=num(b[m2[d]]);if(v>0&&v<=3){day[d]=v;g+=v;sig+=d+':'+v+','}});
+    if(!g)continue;
+    var birth=rrnBirth(rrnC>=0?a[rrnC]:'')||rrnBirth(rrnC>=0?b[rrnC]:'')||rrnBirth(b[nameC])||rrnBirth(a[nameC]),rate=rateC>=0?(num(a[rateC])||num(b[rateC])):0,pay=payC>=0?(num(a[payC])||num(b[payC])):0,k=name+'|'+birth+'|'+ym,P=by[k];sig+='|'+pay;
+    if(!P){P=by[k]={ym:ym,name:name,birth:birth,job:jobC>=0?String(a[jobC]||b[jobC]||'').replace(/\s+/g,' ').trim():'',rate:rate,pay:pay,g:g,day:day,sigs:[sig]};order.push(k);continue}
+    if(P.sigs.indexOf(sig)>=0){dup++;continue}
+    P.sigs.push(sig);Object.keys(day).forEach(function(d){P.day[d]=Math.min(3,(P.day[d]||0)+day[d])});P.g=0;Object.keys(P.day).forEach(function(d){P.g+=P.day[d]});P.pay+=pay;if(P.g)P.rate=P.pay?Math.round(P.pay/P.g):(rate||P.rate);
+  }
+  if(!order.length)return {err:'출역(공수)이 적힌 근로자가 없습니다.',empty:true};
+  var ents={},yms=[];order.forEach(function(k){var P=by[k];delete P.sigs;if(!ents[P.ym]){ents[P.ym]={ym:P.ym,people:[]};yms.push(P.ym)}ents[P.ym].people.push(P)});
+  return {long:true,dup:dup,ents:yms.sort().map(function(y){return ents[y]})};
+}
 function parseNoim(A,fname,sheet){
   var LG=parseNoimLong(A,fname,sheet);if(LG)return LG;
+  var DT=parseNoimDated(A,fname);if(DT)return DT;
   var R1=-1,R2=-1,m1=null,m2=null;
   for(var r=0;r<Math.min(A.length,40)&&R1<0;r++){var a=dayRun(A[r]||[],1,10);if(!a)continue;
     for(var k=1;k<=2;k++){var b=dayRun(A[r+k]||[],16,10);if(b){R1=r;R2=r+k;m1=a;m2=b;break}}}
@@ -1224,7 +1266,7 @@ $('#file-d').onchange=async function(){
       if(!got)log.push(f.name+': '+(why||'읽을 수 있는 시트가 없습니다.'));
     }
     var ADMIN='관리자(김동환 010-8959-8558)',ASK='이 프로그램이 읽지 못하는 노무비명세서 양식이 있습니다. 아래 파일은 <b>'+ADMIN+'에게 문의하세요.</b>',failBox=function(){return '<div class="warn" style="margin:8px 0">'+ASK+'<ul style="margin:6px 0 0;padding-left:18px">'+log.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>'};
-    if(!ents.length){modal('<h3>노임내역 올리기 (일용직)</h3><p style="margin:0">올린 파일을 읽지 못했습니다.</p>'+failBox()+'<p class="note">읽을 수 있는 양식: ① 「성명」 칸이 있고, 1~15일이 적힌 줄 아래에 16~31일이 적힌 줄이 있으며, 사람마다 두 줄로 출역(공수)을 적은 엑셀 ② 1~31일이 한 줄에 나란히 있고 줄마다 연월(출역월·근로월)이 적힌 엑셀 (.xls, .xlsx).</p><div class="act"><button class="btn pri" id="px">닫기</button></div>');$('#px').onclick=closeModal;return}
+    if(!ents.length){modal('<h3>노임내역 올리기 (일용직)</h3><p style="margin:0">올린 파일을 읽지 못했습니다.</p>'+failBox()+'<p class="note">읽을 수 있는 양식: ① 「성명」 칸이 있고, 1~15일이 적힌 줄 아래에 16~31일이 적힌 줄이 있으며, 사람마다 두 줄로 출역(공수)을 적은 엑셀 ② 1~31일이 한 줄에 나란히 있고 줄마다 연월(출역월·근로월)이 적힌 엑셀 ③ 사람마다 두 줄인데 날짜 칸 제목이 엑셀 날짜이고 줄마다 연월(년월)이나 1일 날짜가 적힌 엑셀 (.xls, .xlsx).</p><div class="act"><button class="btn pri" id="px">닫기</button></div>');$('#px').onclick=closeModal;return}
     var keyOf=function(P){return P.name+'|'+P.birth},order=[],seen={};
     ents.forEach(function(e){e.people.forEach(function(P){var k=keyOf(P);if(!seen[k]){seen[k]={name:P.name,birth:P.birth,job:P.job,n:0,g:0,pay:0};order.push(k)}seen[k].n++;seen[k].g+=P.g;seen[k].pay+=P.pay||Math.round(P.g*P.rate)})});
     var autoG={};ents.forEach(function(e){if(e.auto)(autoG[e.label]=autoG[e.label]||[]).push(e.ym)});
