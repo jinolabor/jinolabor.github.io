@@ -14,6 +14,12 @@
   a{color:inherit}
   .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
   .hidden{display:none!important}
+  /* 12월 크리스마스 꾸밈 (jino-season.js 가 html 에 jino-xmas 를 붙임 — 1월 1일부터는 붙지 않음) */
+  .jino-xmas .gnb-top{background:#0f4a36;color:#cfe6da}
+  .jino-xmas header.hd{border-bottom-color:#c1121f}
+  .jino-xmas .mark{background:#0f4a36}
+  .jino-xmas .brand-t b{color:#0f4a36}
+  .jino-xmas #hello::after{content:" · 메리 크리스마스 🎄";color:#b3202c}
   /* 매월 25일~말일 회원사 주소록 정리 안내 */
   .mend-ov{position:fixed;inset:0;z-index:200;background:rgba(10,25,50,.45);display:flex;align-items:center;justify-content:center;padding:20px}
   .mend{width:100%;max-width:620px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 18px 50px rgba(10,30,60,.3)}
@@ -233,5 +239,6 @@ $('#out').onclick=()=>{jpOff();try{['jinoSession','jinoContractSession','jinoFor
 })();
 })();
 </script>
+<script src="jino-season.js"></script>
 </body>
 </html>

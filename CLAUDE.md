@@ -38,3 +38,4 @@
    - 로그인 포장본(contract, forms, settlement, payroll)은 로더 스크립트에서 풀린 본문 끝에 `<script src="/jino-nav.js">` 를 넣습니다. 넣는 코드: 근로계약서 원본 저장소 `tools/sso.py` 의 `nav(html)` — 포장본을 다시 만들 때 `sso.nav(sso.patch(html, SK))` 로 함께 넣습니다.
    - 주소록·중처법·퇴직금 산정(`address/`, `safety/`, `severance/`)은 맨 끝 `</body>` 앞에 `<script src="/jino-nav.js"></script>` 한 줄을 둡니다.
    - 프로그램을 새로 추가하면 `jino-nav.js` 의 목록에도 넣습니다.
+8. **계절 꾸밈(`/jino-season.js`)** — 12월 한 달만 크리스마스 꾸밈(눈 내림·아래 눈 언덕·트리, 왼쪽 막대 초록색·산타 모자)이 켜지고 1월 1일부터 스스로 꺼집니다. `jino-nav.js` 가 12월에 이 파일을 불러오고(막대 색은 `.rail.xmas`), 첫 화면은 `<script src="jino-season.js">` 로 직접 부릅니다. 구성원이 [꾸밈 끄기]를 누르면 그 컴퓨터에서 그해 동안 꺼집니다(`localStorage` 의 `jino-season-off`). 화면을 가리거나 누르기를 막지 않게(pointer-events:none) 유지합니다.

@@ -69,14 +69,21 @@
     + '@media (max-width:' + MOBILE + 'px){.rail{width:' + WIDE + 'px;transform:translateX(-100%);transition:transform .18s ease}.rail.open{transform:none}.rail:hover{width:' + WIDE + 'px}.fab{display:flex}.rail:not(.open) .h{color:#93a9c9}}'
     + '@media (min-width:' + (MOBILE + 1) + 'px){.rail:not(:hover):not(.open) a.it>span,.rail:not(:hover):not(.open) button.it>span,.rail:not(:hover):not(.open) .bt{opacity:0}}'
     + 'a.it>span,button.it>span,.bt{transition:opacity .12s}'
-    + '@media print{.rail,.fab{display:none!important}}';
+    + '@media print{.rail,.fab{display:none!important}}'
+    // 12월 크리스마스 꾸밈 (jino-season.js 가 켜고 끔 — 1월 1일부터는 붙지 않음)
+    + '.rail.xmas{background:#0f4a36;box-shadow:1px 0 0 #0a3526}.rail.xmas .mark{color:#b3202c}.rail.xmas .bt span,.rail.xmas .h,.rail.xmas a.it .ex{color:#a9d3bf}'
+    + '.rail.xmas a.it.on{color:#0f4a36}.rail.xmas a.it.on::before{background:#d62839}.rail.xmas:not(:hover):not(.open) .h{color:transparent}'
+    + '.brand{position:relative}.hat{display:none;position:absolute;left:9px;top:3px;width:30px;height:22px;transform:rotate(-14deg);pointer-events:none}.rail.xmas .hat{display:block}'
+    + '.fab.xmas{background:#0f4a36}';
+  var XMAS = (function () { try { var d = new Date(); return d.getMonth() === 11 && localStorage.getItem('jino-season-off') !== String(d.getFullYear()); } catch (e) { return new Date().getMonth() === 11; } })();
+  var HAT = '<svg class="hat" viewBox="0 0 30 22" aria-hidden="true"><path d="M4 17 C6 6 14 1 22 4 c3 1 5 4 6 8 l-3 1 c-1-3-3-5-6-5 -3 4-4 7-4 9z" fill="#d62839"/><rect x="2" y="15" width="18" height="6" rx="3" fill="#fff" stroke="#e3e8ef" stroke-width=".6"/><circle cx="27" cy="13" r="3" fill="#fff" stroke="#e3e8ef" stroke-width=".6"/></svg>';
   function build() {
     if (!document.body || document.getElementById('jino-nav-host')) return;
     var cur = current();
     var host = document.createElement('div'); host.id = 'jino-nav-host';
     var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
     var html = '<style>' + css + '</style><nav class="rail" aria-label="TEAM JINO 업무 이동">'
-      + '<a class="brand" href="/" title="첫 화면"><div class="mark">J</div><div class="bt"><b>노무그룹지노</b><span>TEAM JINO 업무 시스템</span></div></a><div class="list">';
+      + '<a class="brand" href="/" title="첫 화면"><div class="mark">J</div>' + HAT + '<div class="bt"><b>노무그룹지노</b><span>TEAM JINO 업무 시스템</span></div></a><div class="list">';
     GROUPS.forEach(function (g) {
       if (g.h) html += '<div class="h">' + g.h + '</div>';
       g.items.forEach(function (it) {
@@ -88,6 +95,13 @@
     root.innerHTML = html;
     document.body.appendChild(host);
     var rail = root.querySelector('.rail'), fab = root.querySelector('.fab');
+    // 12월: 크리스마스 색 + 눈·장식 파일 불러오기 (꾸밈을 끄면 색도 원래대로)
+    var season = function (on) { rail.classList.toggle('xmas', !!on); fab.classList.toggle('xmas', !!on); };
+    season(XMAS);
+    window.addEventListener('jino-season', function (e) { season(e && e.detail && e.detail.on); });
+    if (new Date().getMonth() === 11 && !window.__jinoSeason && !document.querySelector('script[src*="jino-season.js"]')) {
+      var ss = document.createElement('script'); ss.src = '/jino-season.js'; ss.defer = true; (document.head || document.documentElement).appendChild(ss);
+    }
     fab.onclick = function () { rail.classList.toggle('open'); };
     root.querySelector('[data-out]').onclick = function () {
       if (!confirm('로그아웃할까요? 모든 TEAM JINO 프로그램에서 함께 로그아웃됩니다.')) return;
