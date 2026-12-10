@@ -24,6 +24,8 @@
     + '.hello b{color:#0f5a40}'
     + '.tg{position:fixed;right:14px;bottom:124px;z-index:47;font:600 12.5px Pretendard,"Malgun Gothic","맑은 고딕",system-ui,sans-serif;color:#39485c;background:rgba(255,255,255,.92);border:1px solid #cfd6df;border-radius:999px;padding:5px 11px;cursor:pointer;opacity:.75}'
     + '.tg:hover{opacity:1;border-color:#9aa7b8}.tg:focus-visible{outline:3px solid #7fb0ec;outline-offset:2px}'
+    + '.side{position:absolute;top:0;height:470px;overflow:visible}.side.l{left:0}.side.r{right:0}'
+    + '.snowman{position:absolute;bottom:6px;width:74px;height:96px;filter:drop-shadow(0 2px 3px rgba(20,40,60,.16))}'
     + '.off .layer{display:none}.off .tg{bottom:14px}'
     + '@media (max-width:760px){.tree{width:54px;height:72px;right:10px}.hello{display:none}.tg{bottom:84px}}'
     + '@media print{.layer,.tg{display:none!important}}';
@@ -41,12 +43,34 @@
   var DRIFT = '<svg class="drift" viewBox="0 0 1200 30" preserveAspectRatio="none" aria-hidden="true">'
     + '<path d="M0 30 V18 C80 6 160 22 260 14 S440 2 560 14 760 24 880 12 1080 4 1200 16 V30 Z" fill="#fff" stroke="#c9dcf1" stroke-width="1.2"/></svg>';
 
+  // 양옆 여백(첫 화면처럼 본문이 가운데 모인 화면)에 다는 장식: 천장에서 내려온 방울·별·눈꽃
+  var COL = ['#e63946', '#f5b400', '#2a9d8f', '#6ec1ff', '#d62839', '#1c7a54'];
+  function hang(w, flip) {
+    var xs = [0.16, 0.38, 0.6, 0.82], ln = flip ? [250, 150, 330, 200] : [210, 340, 160, 280], kind = flip ? ['ball', 'star', 'ball', 'flake'] : ['star', 'ball', 'flake', 'ball'], o = '';
+    for (var i = 0; i < xs.length; i++) {
+      var x = Math.round(w * xs[i]), y = ln[i], c = COL[(i * 2 + (flip ? 1 : 0)) % COL.length];
+      o += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + y + '" stroke="#b9c6d6" stroke-width="1.2"/>';
+      if (kind[i] === 'ball') o += '<rect x="' + (x - 4) + '" y="' + (y - 3) + '" width="8" height="6" rx="1.5" fill="#d9b24a"/><circle cx="' + x + '" cy="' + (y + 17) + '" r="15" fill="' + c + '"/><path d="M' + (x - 9) + ' ' + (y + 11) + ' q5 -7 12 -6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>';
+      else if (kind[i] === 'star') o += '<path transform="translate(' + x + ' ' + (y + 16) + ')" d="M0 -17 l4.6 10.6 11.4 1 -8.6 7.6 2.6 11.2 -10 -6 -10 6 2.6 -11.2 -8.6 -7.6 11.4 -1z" fill="#f5b400" stroke="#e09f00" stroke-width="1"/>';
+      else o += '<g transform="translate(' + x + ' ' + (y + 16) + ')" stroke="#7fb4e6" stroke-width="2.4" stroke-linecap="round"><path d="M0 -15V15M-13 -7.5L13 7.5M-13 7.5L13 -7.5"/><path d="M-4 -11l4 4 4-4M-4 11l4-4 4 4" fill="none"/></g>';
+    }
+    return '<svg width="' + w + '" height="470" viewBox="0 0 ' + w + ' 470" aria-hidden="true">' + o + '</svg>';
+  }
+  var SNOWMAN = '<svg class="snowman" viewBox="0 0 74 96" aria-hidden="true">'
+    + '<circle cx="37" cy="66" r="26" fill="#fff" stroke="#c9dcf1" stroke-width="1.4"/><circle cx="37" cy="32" r="17" fill="#fff" stroke="#c9dcf1" stroke-width="1.4"/>'
+    + '<rect x="24" y="6" width="26" height="13" rx="2" fill="#2b3a4d"/><rect x="18" y="17" width="38" height="5" rx="2.5" fill="#2b3a4d"/><rect x="24" y="14" width="26" height="4" fill="#d62839"/>'
+    + '<circle cx="31" cy="30" r="2.2" fill="#2b3a4d"/><circle cx="43" cy="30" r="2.2" fill="#2b3a4d"/><path d="M37 34 l11 3 -11 2z" fill="#f28c28"/>'
+    + '<path d="M29 41 q8 5 16 0" fill="none" stroke="#2b3a4d" stroke-width="1.6" stroke-linecap="round"/>'
+    + '<path d="M21 46 q16 9 32 0 l2 6 q-18 10 -36 0z" fill="#d62839"/><path d="M48 50 l7 16 -7 -2 -3 -12z" fill="#b3202c"/>'
+    + '<circle cx="37" cy="60" r="2.4" fill="#2b3a4d"/><circle cx="37" cy="72" r="2.4" fill="#2b3a4d"/>'
+    + '<path d="M12 60 l-10 -9 M62 60 l10 -9" stroke="#7a4a21" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
   function build() {
     if (!document.body || document.getElementById('jino-season-host')) return;
     var host = document.createElement('div'); host.id = 'jino-season-host';
     var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
     root.innerHTML = '<style>' + css + '</style><div class="wrap">'
-      + '<div class="layer"><canvas></canvas>' + DRIFT + '<div class="hello">Merry Christmas · <b>TEAM JINO</b></div>' + TREE + '</div>'
+      + '<div class="layer"><canvas></canvas>' + DRIFT + '<div class="hello">Merry Christmas · <b>TEAM JINO</b></div>' + TREE + '<div class="side l"></div><div class="side r"></div></div>'
       + '<button class="tg" type="button"></button></div>';
     document.body.appendChild(host);
     var wrap = root.querySelector('.wrap'), tg = root.querySelector('.tg'), cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -68,6 +92,16 @@
     }
     function loop() { draw(true); raf = requestAnimationFrame(loop); }
     function start() { cancelAnimationFrame(raf); raf = 0; if (isOff()) return; size(); if (!flakes.length) seed(); if (calm || document.hidden) draw(false); else loop(); }
+    // 본문이 가운데 모여 양옆이 비는 화면(첫 화면)에서만 여백 장식을 답니다
+    function sides() {
+      var L = root.querySelector('.side.l'), Rr = root.querySelector('.side.r'), w = document.querySelector('.wrap');
+      var g = (w && document.getElementById('mainView')) ? Math.floor(w.getBoundingClientRect().left) : 0;
+      if (g < 150) { L.innerHTML = ''; Rr.innerHTML = ''; return; }
+      var sw = Math.min(g - 16, 300);
+      L.style.width = Rr.style.width = sw + 'px';
+      L.innerHTML = hang(sw, false) + SNOWMAN; Rr.innerHTML = hang(sw, true);
+      var sm = L.querySelector('.snowman'); sm.style.position = 'fixed'; sm.style.left = Math.max(12, Math.round(g / 2 - 37)) + 'px';
+    }
     function apply() {
       var off = isOff();
       wrap.classList.toggle('off', off);
@@ -75,10 +109,10 @@
       tg.title = off ? '12월 크리스마스 꾸밈을 다시 켭니다' : '눈 내림과 장식을 이 컴퓨터에서 끕니다 (12월 동안)';
       try { document.documentElement.classList.toggle('jino-xmas', !off); } catch (e) {}
       try { window.dispatchEvent(new CustomEvent('jino-season', { detail: { on: !off } })); } catch (e) {}
-      if (off) { cancelAnimationFrame(raf); raf = 0; } else start();
+      if (off) { cancelAnimationFrame(raf); raf = 0; } else { start(); sides(); }
     }
     tg.addEventListener('click', function () { setOff(!isOff()); apply(); });
-    window.addEventListener('resize', function () { if (!isOff()) { size(); seed(); if (calm) draw(false); } });
+    window.addEventListener('resize', function () { if (!isOff()) { size(); seed(); if (calm) draw(false); sides(); } });
     document.addEventListener('visibilitychange', function () { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else start(); });
     apply();
   }
