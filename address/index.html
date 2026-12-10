@@ -478,10 +478,33 @@ async function addrEnter(hit){
     $('#login').hidden=true;$('#who').textContent=ME.name+' 님';
     $('#btn-admin').hidden=!ME.is_master;$('#btn-backup').hidden=!ME.is_master;$('#btn-import').hidden=!ME.is_master;$('#btn-bizno').hidden=!ME.is_master;$('#btn-contract').hidden=!ME.is_master;$('#btn-xlsx').hidden=!ME.can_export;
     status('불러오는 중…');await load();
-    showChanges(true);pollEditing();
+    monthEndNotice();showChanges(true);pollEditing();
     try{var _t=/^#(leave|lv)/.test(location.hash)?'lv':/^#(community|jc)/.test(location.hash)?'jc':/^#cs/.test(location.hash)?'cs':/^#addr/.test(location.hash)?'addr':localStorage.getItem('jino-addr-tab');if(_t==='cs'||_t==='lv'||_t==='jc')setTab(_t);else setTab('addr')}catch(e){}
     watchT=setInterval(async function(){try{var k=await fetchKeys();if(!(k.entries||[]).some(function(e){return e.id===hit.id})){jpOff();lockOut('이 비밀번호는 더 이상 쓸 수 없습니다.')}}catch(e){}},RECHECK);
     return true;
+}
+
+// 매월 25일~말일: 회원사 주소록 정리 안내 (하루에 한 번)
+function monthEndNotice(){
+  try{
+    var d=new Date(), day=d.getDate(), last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    if(day<25) return;
+    var key='jino-addr-mend-'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+day;
+    if(localStorage.getItem(key)) return;
+    if($('#modal-root').firstChild) return;
+    var left=last-day, when=left>0?('이달 말일('+(d.getMonth()+1)+'월 '+last+'일)까지 '+left+'일 남았습니다.'):'오늘이 이달 마지막 날입니다.';
+    var ov=modal('<h2>📒 이달 회원사 주소록 정리</h2>'+
+      '<p class="note-p" style="font-size:15px;line-height:1.7">매월 <b>25일부터 말일까지</b>는 <b>노무그룹 지노 소속 회원사 주소록</b>을 확인하고 정리하는 기간입니다. '+when+'</p>'+
+      '<p class="note-p" style="font-size:15px;line-height:1.8">맡고 계신 회사를 열어 아래를 확인해 주세요.<br>'+
+      '· 새로 자문계약한 회사가 빠지지 않았는지<br>'+
+      '· 해지·종료된 회사의 <b>상태</b>가 그대로 「자문중」으로 남아 있지 않은지<br>'+
+      '· 회사 이름·사업자번호·대표자가 맞는지 (같은 회사가 두 줄로 들어가 있지 않은지)<br>'+
+      '· 담당자·연락처·메일이 바뀌지 않았는지</p>'+
+      '<div class="act"><button class="btn" id="me-off">오늘은 그만 보기</button><button class="btn primary" id="me-ok">확인했습니다</button></div>');
+    function mark(){try{localStorage.setItem(key,'1')}catch(e){}}
+    ov.querySelector('#me-off').onclick=function(){mark();closeModal()};
+    ov.querySelector('#me-ok').onclick=function(){mark();closeModal();toast('회원사 주소록을 정리해 주세요. 바뀐 내용은 바로 저장됩니다.')};
+  }catch(e){}
 }
 // 공용 로그인(첫 화면·다른 프로그램에서 12시간 안에 로그인함)이 있으면 비밀번호 없이 엶 — 열쇠 파일에 내 줄이 있는지 먼저 확인
 (async function(){
