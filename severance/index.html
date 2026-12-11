@@ -211,10 +211,12 @@ details.help td:first-child{white-space:nowrap;font-weight:600;background:#f7f8f
       <div class="sidefoot" id="side-foot" hidden>
         <button class="btn sm" id="imp-pay">페이롤에서 불러오기</button>
         <button class="btn sm" id="imp-daily" title="노무비명세서(노임내역) 엑셀을 올립니다. 읽지 못하는 양식은 관리자(김동환 010-8959-8558)에게 문의하세요.">일용직 노임내역 올리기</button>
+        <button class="btn sm" id="imp-pdf" title="회계·급여 프로그램에서 PDF로 저장한 급여대장을 올립니다 (여러 달을 한꺼번에 올릴 수 있습니다). 스캔한 PDF는 읽지 못합니다.">급여대장 PDF 올리기</button>
         <button class="btn sm" id="imp-xls">명단 엑셀 올리기</button>
         <button class="btn sm" id="tpl-xls">명단 양식 받기</button>
         <input type="file" id="file" accept=".xlsx" hidden>
         <input type="file" id="file-d" accept=".xls,.xlsx" multiple hidden>
+        <input type="file" id="file-p" accept=".pdf,application/pdf" multiple hidden>
       </div>
     </aside>
     <main class="pane mid" id="mid"></main>
@@ -637,7 +639,7 @@ function syncRows(c,force){
   var old={};(c.rows||[]).forEach(function(r){old[r.from+'~'+r.to]=r});
   c.rows=C.win(c.last,CO&&CO.opts&&CO.opts.fEx===false?[]:c.exP).rows.map(function(p){var o=old[p.from+'~'+p.to];
     if(o){if(force||num(o.ex)!==p.ex)o.days=p.days;o.ex=p.ex;return o}
-    return {from:p.from,to:p.to,days:p.days,ex:p.ex,src:''}});
+    var nr={from:p.from,to:p.to,days:p.days,ex:p.ex,src:''};if(c.led)ledFill(c,nr);return nr});
 }
 var res=function(c){return C.calc(c,CO.opts)};
 
@@ -647,7 +649,7 @@ var TAB='reg',isDaily=function(c){return c.kind==='daily'},tabCases=function(t){
 function renderSide(){
   if(CUR)TAB=isDaily(CUR)?'daily':'reg';
   renderLists();$('#case-box').hidden=!CO;$('#side-foot').hidden=!CO;$('#right').hidden=!(CO&&CUR);
-  var d=TAB==='daily';$('#case-new').hidden=d;$('#imp-pay').hidden=d;$('#imp-xls').hidden=d;$('#tpl-xls').hidden=d;$('#imp-daily').hidden=!d;
+  var d=TAB==='daily';$('#case-new').hidden=d;$('#imp-pay').hidden=d;$('#imp-xls').hidden=d;$('#imp-pdf').hidden=d;$('#tpl-xls').hidden=d;$('#imp-daily').hidden=!d;
   $('#list-h').textContent=TAB_N[TAB]+' 근로자';$('#all-lab').textContent=TAB_N[TAB]+' 전체';
 }
 function renderLists(){
@@ -1250,6 +1252,137 @@ function parseNoim(A,fname,sheet){
   if(!people.length)return {err:'출역(공수)이 적힌 근로자가 없습니다.',empty:true};
   return {ym:ym,people:people};
 }
+/* ---------- 급여대장 PDF 올리기 (상용직) ----------
+   글자가 들어 있는 급여대장 PDF(회계 프로그램에서 PDF로 저장한 것)를 읽음. 스캔한 그림 PDF는 읽지 못함.
+   제목 줄(사원번호·성명 / 입사일·직급 / 퇴사일·부서 — 여러 줄)과 같은 줄 간격으로 사람마다 값이 놓인 양식.
+   값은 같은 순서의 제목 줄에서 가로 위치가 가장 가까운 제목에 붙임. 「지급합계」 왼쪽이 지급 항목, 오른쪽은 공제 */
+function loadPdfJS(){
+  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  var bases=['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/','https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/'];
+  return new Promise(function(res,rej){(function next(i){if(i>=bases.length)return rej(new Error('PDF 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));
+    var s=document.createElement('script');s.src=bases[i]+'pdf.min.js';s.onload=function(){if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc=bases[i]+'pdf.worker.min.js';res(window.pdfjsLib)}else next(i+1)};s.onerror=function(){s.remove();next(i+1)};document.head.appendChild(s)})(0)});
+}
+// PDF 글자 조각 → 줄(위에서 아래) → 낱말(가로로 붙은 글자끼리 묶음)
+function pdfLines(items){
+  var g=[];(items||[]).forEach(function(i){if(i&&i.transform&&String(i.str||'').trim()!=='')g.push({s:String(i.str).trim(),x:i.transform[4],y:i.transform[5],w:i.width||0})});
+  g.sort(function(a,b){return b.y-a.y||a.x-b.x});
+  var lines=[];g.forEach(function(c){var L=lines[lines.length-1];if(!L||Math.abs(L.y-c.y)>2.5){L={y:c.y,c:[]};lines.push(L)}L.c.push(c)});
+  lines.forEach(function(L){L.c.sort(function(a,b){return a.x-b.x});L.t=[];var cur=null,px=0,pw=0;
+    L.c.forEach(function(c){var one=c.s.length?c.w/c.s.length:c.w;
+      if(cur&&c.x-(c.s.length>1?cur.x1:px)<=Math.max(pw,3)*(c.s.length>1||cur.multi?0.35:1.6)){cur.s+=c.s;cur.x1=c.x+c.w}
+      else{cur={s:c.s,x0:c.x,x1:c.x+c.w,multi:c.s.length>1};L.t.push(cur)}
+      px=c.s.length>1?c.x+c.w-one:c.x;pw=one})});
+  return lines;
+}
+function ledgerPage(lines){
+  var flat=lines.map(function(L){return L.t.map(function(t){return t.s}).join('')}).join('').replace(/\s/g,'');
+  var m=flat.match(/귀속:?(20\d{2})년(\d{1,2})월/)||flat.match(/(20\d{2})년(\d{1,2})월분?급여대장/)||flat.match(/(20\d{2})년(\d{1,2})월/);
+  var ym=m&&+m[2]>=1&&+m[2]<=12?m[1]+'-'+('0'+(+m[2])).slice(-2):'';
+  var cx=function(t){return (t.x0+t.x1)/2},isAmt=function(s){return /^-?\d[\d,]*$/.test(s)},isDate=function(s){return /^\d{4}[-.\/]\d{1,2}[-.\/]\d{1,2}$/.test(s)};
+  var dateOf=function(s){var x=s.match(/^(\d{4})[-.\/]?(\d{1,2})[-.\/]?(\d{1,2})$/);if(!x)return '';var d=x[1]+'-'+('0'+x[2]).slice(-2)+'-'+('0'+x[3]).slice(-2);return C.pd(d)?d:''};
+  var hi=-1,nameT=null;
+  for(var i=0;i<lines.length&&hi<0;i++){var t=lines[i].t.filter(function(t){return /^(성명|이름)$/.test(sq(t.s))})[0];if(t&&lines[i].t.length>=4){hi=i;nameT=t}}
+  if(hi<0)return null;
+  var nameX=cx(nameT),H=[lines[hi]],di=-1;
+  for(i=hi+1;i<lines.length;i++){var L=lines[i];
+    if(L.t.some(function(t){var s=sq(t.s);return isAmt(s)||isDate(s)})){di=i;break}
+    if(L.t.some(function(t){return Math.abs(cx(t)-nameX)<15}))H.push(L)}
+  if(di<0)return {ym:ym,people:[]};
+  var pitch=H.length>1?(H[0].y-H[H.length-1].y)/(H.length-1):12,payT=null;
+  H.forEach(function(L){L.t.forEach(function(t){if(!payT&&/^(지급합계|지급계|급여합계|지급총액|총지급액)$/.test(sq(t.s)))payT=t})});
+  var DED=/(국민연금|건강보험|고용보험|장기요양|요양보험|소득세|주민세|농특세|농어촌|공제|차인|정산|학자금|가불|조합비|상조)/;
+  var isPay=function(h){var s=sq(h.s);if(cx(h)<nameX+20||/합계$|^영수인$|차인지급/.test(s))return false;return payT?cx(h)<payT.x1+6:!DED.test(s)};
+  var blocks=[],cur=null,NAME=/^[가-힣A-Za-z][가-힣A-Za-z .·]{1,29}$/;
+  for(i=di;i<lines.length;i++){L=lines[i];
+    if(cur&&L.y>cur.y-(H.length-1)*pitch-pitch*0.4){var j=Math.round((cur.y-L.y)/pitch);if(j>=1&&j<H.length&&Math.abs(cur.y-j*pitch-L.y)<pitch*0.4)cur.L[j]=L;continue}
+    var nt=L.t.filter(function(t){return Math.abs(cx(t)-nameX)<15&&NAME.test(t.s)&&!/^(합계|소계|총계|계|부서계|누계)$/.test(sq(t.s))})[0];
+    if(!nt||!L.t.some(function(t){return isAmt(sq(t.s))&&t.x0>nameT.x1})){cur=null;continue}
+    cur={y:L.y,name:nt.s.replace(/\s+/g,' ').trim(),L:[L]};blocks.push(cur)}
+  var people=blocks.map(function(B){var P={name:B.name,no:'',hire:'',leave:'',pay:[],total:null};
+    B.L.forEach(function(L,j){if(!L)return;var hs=H[j].t;L.t.forEach(function(t){var best=null,bd=1e9;hs.forEach(function(h){var d=Math.abs(cx(h)-cx(t));if(d<bd){bd=d;best=h}});
+      if(!best||bd>30)return;var hn=sq(best.s),v=sq(t.s);
+      if(/^(사원번호|사번|사원코드|코드)$/.test(hn))P.no=v;
+      else if(/^입사/.test(hn))P.hire=dateOf(v);
+      else if(/^(퇴사|퇴직)/.test(hn))P.leave=dateOf(v);
+      else if(best===payT){if(isAmt(v))P.total=num(v)}
+      else if(isAmt(v)&&isPay(best)){var e=P.pay.filter(function(x){return x.n===hn})[0];if(e)e.v+=num(v);else P.pay.push({n:hn,v:num(v)})}})});
+    P.sum=P.pay.reduce(function(a,x){return a+x.v},0);return P});
+  return {ym:ym,people:people};
+}
+// 급여대장에서 읽은 달별 금액(c.led)으로 산정기간 한 줄을 채움. 한 달이 다 든 기간은 그대로, 퇴사한 달(1일~마지막 근무일)은 그 달 금액 전부, 첫 기간이 달 중간에 시작하면 일수로 나눔
+function ledFill(c,row){
+  var led=c.led;if(!led||!led.m)return;var a=C.pd(row.from),b=C.pd(row.to),L=C.pd(c.last);if(!a||!b)return;
+  var M=led.m[row.from.slice(0,7)],dm=new Date(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+1,0)).getUTCDate(),cal=Math.round((b-a)/864e5)+1;
+  if(!M){row.src='급여대장에 이 달 자료가 없습니다';return}
+  var whole=a.getUTCDate()===1&&(cal===dm||(L&&+b===+L));
+  Object.keys(M.v).forEach(function(n){var amt=M.v[n];if(!amt)return;var it=c.items.filter(function(x){return x.n===n})[0];if(!it){it={k:uid('a'),n:n};c.items.push(it)}row[it.k]=whole?amt:Math.round(amt*cal/dm)});
+  row.src=cal===dm?'급여대장 PDF 금액':whole?'퇴사한 달 — 급여대장 금액 전부 (일할 지급액인지 확인)':'일수로 나눔 ('+cal+'/'+dm+'일) — 확인';
+}
+// 퇴직 전 12개월의 상여 합계 (급여대장이 있는 달만)
+function ledBonus(c){
+  var L=C.pd(c.last),o={b:0,n:0,lv:0};if(!L||!c.led||!c.led.m)return o;var E=new Date(L.getTime()+864e5),y=E.getUTCFullYear(),m=E.getUTCMonth()-(E.getUTCDate()===1?1:0);
+  for(var i=0;i<12;i++){var d=new Date(Date.UTC(y,m-i,1)),M=c.led.m[d.getUTCFullYear()+'-'+('0'+(d.getUTCMonth()+1)).slice(-2)];if(M){o.n++;o.b+=num(M.b);o.lv+=num(M.l)}}
+  return o;
+}
+$('#imp-pdf').onclick=function(){$('#file-p').value='';$('#file-p').click()};
+$('#file-p').onchange=async function(){
+  var files=Array.prototype.slice.call(this.files||[]);if(!files.length||!CO)return;
+  var TITLE='<h3>급여대장 PDF 올리기 (상용직)</h3>',ADMIN='관리자(김동환 010-8959-8558)';
+  try{
+    var PJ=await loadPdfJS(),ents=[],log=[];
+    for(var i=0;i<files.length;i++){var f=files[i],got=0,why='';
+      try{var doc=await PJ.getDocument({data:new Uint8Array(await f.arrayBuffer()),cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',cMapPacked:true}).promise,chars=0,ymPrev='';
+        for(var p=1;p<=Math.min(doc.numPages,300);p++){var tc=await (await doc.getPage(p)).getTextContent();chars+=tc.items.length;var R=ledgerPage(pdfLines(tc.items));
+          if(!R)continue;if(!R.ym)R.ym=ymPrev;ymPrev=R.ym;
+          if(R.people.length&&!R.ym){why='귀속 연월(예: 2026년 09월분)을 찾지 못했습니다.';continue}
+          if(R.people.length){ents.push({label:f.name,ym:R.ym,people:R.people});got+=R.people.length}}
+        if(!got&&!why)why=chars<20?'글자를 읽을 수 없는 PDF입니다 (스캔한 그림 파일은 읽지 못합니다).':'급여대장 표(성명 · 지급 항목)를 찾지 못했습니다.';
+      }catch(e){why=e&&e.name==='PasswordException'?'암호가 걸린 PDF입니다.':'PDF를 열지 못했습니다.'}
+      if(!got)log.push(f.name+': '+why)}
+    var failBox=function(){return log.length?'<div class="warn" style="margin:8px 0">읽지 못한 파일이 있습니다. 이 양식을 읽게 하려면 <b>'+ADMIN+'에게 문의하세요.</b><ul style="margin:6px 0 0;padding-left:18px">'+log.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>':''};
+    if(!ents.length){var b0=modal(TITLE+'<p style="margin:0">올린 파일을 읽지 못했습니다.</p>'+failBox()+'<p class="note">읽을 수 있는 파일: 회계·급여 프로그램에서 PDF로 저장한 급여대장 (「성명」 칸과 지급 항목, 「지급합계」가 있는 표). 종이를 스캔한 PDF는 읽지 못합니다.</p><div class="act"><button class="btn" id="px">닫기</button></div>');$('#px',b0).onclick=closeModal;return}
+    // 사람(이름 + 입사일)별로 달을 모음. 같은 달에 내용이 똑같은 자료는 한 번만, 다르면(급여·상여 대장이 따로인 경우) 더함
+    var pool={},order=[];
+    ents.forEach(function(e){e.people.forEach(function(P){var k=P.name+'|'+(P.hire||P.no),S=pool[k];if(!S){S=pool[k]={name:P.name,hire:P.hire,leave:'',m:{}};order.push(k)}
+      if(P.leave&&P.leave>S.leave)S.leave=P.leave;var sig=JSON.stringify(P.pay),M=S.m[e.ym];
+      if(!M){S.m[e.ym]={pay:P.pay.map(function(x){return {n:x.n,v:x.v}}),sigs:[sig],bad:P.total!=null&&P.total!==P.sum,total:P.total,sum:P.sum};return}
+      if(M.sigs.indexOf(sig)>=0)return;M.sigs.push(sig);if(P.total!=null&&P.total!==P.sum)M.bad=true;M.sum+=P.sum;
+      P.pay.forEach(function(x){var o=M.pay.filter(function(y){return y.n===x.n})[0];if(o)o.v+=x.v;else M.pay.push({n:x.n,v:x.v})})})});
+    var eom=function(ym){return ym+'-'+('0'+new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5),0)).getUTCDate()).slice(-2)},ymK=function(ym){return ym.slice(0,4)+'. '+(+ym.slice(5))+'.'};
+    var info=order.map(function(k){var S=pool[k],ms=Object.keys(S.m).sort(),ex=CO.cases.filter(function(x){return !isDaily(x)&&x.name===S.name&&(!S.hire||!x.hire||x.hire===S.hire)})[0];
+      var sum=0;ms.forEach(function(y){sum+=S.m[y].sum});
+      return {S:S,ms:ms,ex:ex,sum:sum,bad:ms.filter(function(y){return S.m[y].bad}),last:S.leave||(ex&&ex.last)||eom(ms[ms.length-1]),guess:!S.leave&&!(ex&&ex.last)}});
+    var bg=modal(TITLE
+      +'<p class="note" style="margin:0 0 6px">급여대장에서 읽은 사람입니다. <b>마지막 근무일을 확인</b>하고 가져올 사람을 고르세요. 임금은 달마다 지급 항목별로 넣고, 「상여」는 퇴직 전 12개월 합계로 상여금 칸에 넣습니다.</p>'
+      +failBox()
+      +'<label class="chk" style="margin:6px 0"><input type="checkbox" id="pall"> 전체 선택 ('+order.length+'명)</label><div class="pick" id="ppl" style="max-height:40vh">'
+      +info.map(function(x,i){var S=x.S;return '<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line-2);flex-wrap:wrap"><input type="checkbox" value="'+i+'" aria-label="'+esc(S.name)+' 가져오기"> <b>'+esc(S.name)+'</b>'
+        +'<span style="color:var(--muted);font-size:12.5px">'+(S.hire?'입사 '+kd(S.hire)+' · ':'')+ymK(x.ms[0])+(x.ms.length>1?' ~ '+ymK(x.ms[x.ms.length-1]):'')+' ('+x.ms.length+'개월분) · 지급 '+won(x.sum)+'원</span>'
+        +'<label style="margin-left:auto;display:flex;gap:6px;align-items:center;font-size:12.5px">마지막 근무일 <input type="date" data-last="'+i+'" value="'+esc(x.last)+'" style="height:30px;border:1px solid var(--line);border-radius:4px;padding:0 6px"></label>'
+        +(x.guess?'<span class="flag" style="flex-basis:100%">급여대장에 퇴사일이 없어 마지막 달 말일을 넣었습니다 — 실제 마지막 근무일로 고쳐 주세요.</span>':'')
+        +(x.bad.length?'<span class="flag" style="flex-basis:100%">지급 항목의 합이 지급합계와 다른 달이 있습니다 ('+x.bad.map(ymK).join(', ')+') — 금액을 급여대장과 대조해 주세요.</span>':'')
+        +(x.ex?'<span class="flag" style="flex-basis:100%;color:var(--muted)">이미 있는 근로자입니다 — 임금 항목과 산정기간 금액을 급여대장 값으로 바꿉니다.</span>':'')+'</div>'}).join('')
+      +'</div><p class="note">첫 기간이 달 중간에 시작하면 그 달 금액을 일수로 나누고, 퇴사한 달은 그 달 금액 전부를 넣습니다. 「연차」가 든 항목은 넣지 않으니 전년도 발생분이면 연차수당 칸에 직접 넣어 주세요. 통상임금은 직접 넣어야 합니다.</p>'
+      +'<div class="act"><button class="btn" id="px">취소</button><button class="btn pri" id="pok">가져오기</button></div>');
+    $('#px',bg).onclick=closeModal;$('#pall',bg).onchange=function(){var v=this.checked;$$('#ppl input[type=checkbox]',bg).forEach(function(x){x.checked=v})};
+    if(order.length<=5){$('#pall',bg).checked=true;$$('#ppl input[type=checkbox]',bg).forEach(function(x){x.checked=true})}
+    $('#pok',bg).onclick=function(){
+      var pick=$$('#ppl input[type=checkbox]:checked',bg).map(function(x){return +x.value});if(!pick.length){toast('가져올 사람을 골라 주세요.');return}
+      var lasts={},bad=false;pick.forEach(function(i){var v=$('[data-last="'+i+'"]',bg).value;if(!C.pd(v))bad=true;lasts[i]=v});
+      if(bad){toast('마지막 근무일이 비어 있는 사람이 있습니다.');return}
+      pick.forEach(function(i){var x=info[i],S=x.S,c=x.ex,led={m:{}},lvSkip=0;
+        x.ms.forEach(function(ym){var o={v:{},b:0,l:0};S.m[ym].pay.forEach(function(p){if(/상여/.test(p.n))o.b+=p.v;else if(/연차/.test(p.n))o.l+=p.v;else o.v[p.n]=(o.v[p.n]||0)+p.v});led.m[ym]=o});
+        if(!c){c=newCase({name:S.name,hire:S.hire,src:'급여대장'});CO.cases.push(c)}
+        if(S.hire&&!c.hire)c.hire=S.hire;
+        c.led=led;c.last=lasts[i];c.items=[];c.rows=[];syncRows(c,true);
+        if(!c.items.length)c.items=C.DEF_ITEMS.map(function(z){return {k:z.k,n:z.n}});
+        var B=ledBonus(c);c.bonus=B.b;lvSkip=B.lv;
+        c.src='급여대장 PDF에서 가져옴 ('+ymK(x.ms[0])+(x.ms.length>1?' ~ '+ymK(x.ms[x.ms.length-1]):'')+', '+x.ms.length+'개월분) — 금액을 급여대장과 대조해 주세요. 상여는 퇴직 전 12개월 가운데 급여대장을 올린 '+B.n+'개월분만 더했습니다'+(B.n<12?' (나머지 달에 상여가 있으면 상여금 칸을 고쳐 주세요)':'')+'.'+(lvSkip?' 연차수당 '+won(lvSkip)+'원은 넣지 않았습니다.':'');
+        CUR=c});
+      closeModal();touch();renderSide();renderMid();toast(pick.length+'명의 급여대장을 넣었습니다.');
+    };
+  }catch(e){var b1=modal(TITLE+'<div class="warn" style="margin:8px 0">파일을 읽지 못했습니다. <b>'+ADMIN+'에게 문의하세요.</b><br><span style="font-size:12px">'+esc(e&&e.message||'')+'</span></div><div class="act"><button class="btn" id="px">닫기</button></div>');$('#px',b1).onclick=closeModal}
+};
 $('#imp-daily').onclick=function(){$('#file-d').value='';$('#file-d').click()};
 $('#file-d').onchange=async function(){
   var files=Array.prototype.slice.call(this.files||[]);if(!files.length||!CO)return;
