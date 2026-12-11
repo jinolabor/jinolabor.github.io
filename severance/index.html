@@ -211,7 +211,7 @@ details.help td:first-child{white-space:nowrap;font-weight:600;background:#f7f8f
       <div class="sidefoot" id="side-foot" hidden>
         <button class="btn sm" id="imp-pay">페이롤에서 불러오기</button>
         <button class="btn sm" id="imp-daily" title="노무비명세서(노임내역) 엑셀을 올립니다. 읽지 못하는 양식은 관리자(김동환 010-8959-8558)에게 문의하세요.">일용직 노임내역 올리기</button>
-        <button class="btn sm" id="imp-pdf" title="회계·급여 프로그램에서 PDF로 저장한 급여대장을 올립니다 (여러 달을 한꺼번에 올릴 수 있습니다). 스캔한 PDF는 읽지 못합니다.">급여대장 PDF 올리기</button>
+        <button class="btn sm" id="imp-pdf" title="회계·급여 프로그램에서 PDF로 저장한 급여대장을 올립니다 (여러 달을 한꺼번에 올릴 수 있습니다). 화면에 파일을 끌어다 놓아도 됩니다. 스캔한 PDF는 읽지 못합니다.">급여대장 PDF 올리기</button>
         <button class="btn sm" id="imp-xls">명단 엑셀 올리기</button>
         <button class="btn sm" id="tpl-xls">명단 양식 받기</button>
         <input type="file" id="file" accept=".xlsx" hidden>
@@ -1101,8 +1101,9 @@ function importOld(A){
   }
   return add;
 }
-$('#file').onchange=async function(){
-  var f=this.files[0];if(!f||!CO)return;
+$('#file').onchange=function(){xlsFiles(this.files)};
+async function xlsFiles(fl){
+  var f=(fl||[])[0];if(!f||!CO)return;
   try{var X=await loadSheetJS(),wb=X.read(await f.arrayBuffer(),{type:'array'});
     var ws=wb.Sheets['명단']||wb.Sheets[wb.SheetNames[0]],A=X.utils.sheet_to_json(ws,{header:1,raw:true,defval:''}),col={},add=importOld(A);
     if(add<0){add=0;
@@ -1325,8 +1326,9 @@ function ledBonus(c){
   return o;
 }
 $('#imp-pdf').onclick=function(){$('#file-p').value='';$('#file-p').click()};
-$('#file-p').onchange=async function(){
-  var files=Array.prototype.slice.call(this.files||[]);if(!files.length||!CO)return;
+$('#file-p').onchange=function(){pdfFiles(this.files)};
+async function pdfFiles(fl){
+  var files=Array.prototype.slice.call(fl||[]);if(!files.length||!CO)return;
   var TITLE='<h3>급여대장 PDF 올리기 (상용직)</h3>',ADMIN='관리자(김동환 010-8959-8558)';
   try{
     var PJ=await loadPdfJS(),ents=[],log=[];
@@ -1383,9 +1385,29 @@ $('#file-p').onchange=async function(){
     };
   }catch(e){var b1=modal(TITLE+'<div class="warn" style="margin:8px 0">파일을 읽지 못했습니다. <b>'+ADMIN+'에게 문의하세요.</b><br><span style="font-size:12px">'+esc(e&&e.message||'')+'</span></div><div class="act"><button class="btn" id="px">닫기</button></div>');$('#px',b1).onclick=closeModal}
 };
+/* ---------- 끌어다 놓아 올리기 ----------
+   화면 아무 데나 파일을 끌어다 놓으면 올림. PDF → 급여대장(상용직), 엑셀 → 지금 탭에 따라 일용직 노임내역 / 상용직 명단 엑셀 */
+(function(){
+  var n=0,ov=null,has=function(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'Files')>=0};
+  var show=function(){if(ov)return;ov=document.createElement('div');ov.id='dropov';ov.style.cssText='position:fixed;inset:0;z-index:65;background:rgba(11,58,117,.82);color:#fff;display:grid;place-items:center;text-align:center;pointer-events:none;font-size:20px;font-weight:700;line-height:1.7';
+    ov.innerHTML='<div>여기에 놓으면 올립니다<div style="font-size:14px;font-weight:400;opacity:.9">PDF → 급여대장 (상용직) · 엑셀 → '+(TAB==='daily'?'일용직 노임내역':'상용직 명단 엑셀')+'</div></div>';document.body.appendChild(ov)};
+  var hide=function(){n=0;if(ov){ov.remove();ov=null}};
+  window.addEventListener('dragenter',function(e){if(!has(e))return;e.preventDefault();n++;if(CO&&!$('#app').hidden&&!$('#modal-root').firstChild)show()});
+  window.addEventListener('dragover',function(e){if(has(e))e.preventDefault()});
+  window.addEventListener('dragleave',function(e){if(!has(e))return;n--;if(n<=0)hide()});
+  window.addEventListener('drop',function(e){if(!has(e))return;e.preventDefault();hide();
+    if($('#app').hidden||$('#modal-root').firstChild)return;
+    if(!CO){toast('회사를 먼저 고른 뒤 파일을 놓아 주세요.');return}
+    var fs=Array.prototype.slice.call(e.dataTransfer.files||[]),ext=function(f){return (String(f.name).match(/\.([^.]+)$/)||['',''])[1].toLowerCase()};
+    var pdfs=fs.filter(function(f){return ext(f)==='pdf'}),xls=fs.filter(function(f){return ext(f)==='xls'||ext(f)==='xlsx'});
+    if(pdfs.length){if(xls.length)toast('PDF만 먼저 읽습니다. 엑셀은 따로 놓아 주세요.');pdfFiles(pdfs)}
+    else if(xls.length){if(TAB==='daily')dailyFiles(xls);else if(ext(xls[0])==='xlsx')xlsFiles(xls);else toast('상용직 명단 엑셀은 .xlsx 파일만 읽습니다. 일용직 노임내역이면 일용직 탭에서 놓아 주세요.')}
+    else toast('PDF 또는 엑셀(.xls, .xlsx) 파일만 올릴 수 있습니다.')});
+})();
 $('#imp-daily').onclick=function(){$('#file-d').value='';$('#file-d').click()};
-$('#file-d').onchange=async function(){
-  var files=Array.prototype.slice.call(this.files||[]);if(!files.length||!CO)return;
+$('#file-d').onchange=function(){dailyFiles(this.files)};
+async function dailyFiles(fl){
+  var files=Array.prototype.slice.call(fl||[]);if(!files.length||!CO)return;
   try{
     var X=await loadSheetJS(),ents=[],log=[],dupN=0;
     for(var i=0;i<files.length;i++){
