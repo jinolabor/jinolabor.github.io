@@ -14,6 +14,13 @@
   a{color:inherit}
   .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
   .hidden{display:none!important}
+  /* 산타가 된 TEAM JINO — 12월, 로그인한 구성원에게만 (얼굴 사진은 팀 열쇠로 잠근 santa.enc) */
+  .jsb{display:none}
+  @media(min-width:1081px){.jino-xmas .g-xmas2.has-santa::after{display:none}
+    .jino-xmas .jsb{grid-column:2 / 5;margin-top:6px;border-radius:4px;border:1px dashed #c9dcf1;background:linear-gradient(#e8f1fb 0,#eef4fb 62%,#fff 62%);display:flex;align-items:flex-end;justify-content:center;padding:30px 10px 6px;position:relative;min-height:156px;pointer-events:none}
+    .jsb .st{width:92px;height:150px;flex:none;filter:drop-shadow(0 2px 3px rgba(10,25,50,.22))}
+    .jsb b{position:absolute;left:0;right:0;top:9px;text-align:center;font-size:16px;font-weight:800;color:#1f7a4d}.jsb b i{font-style:normal;color:#b3202c}
+    .jsb .s0{transform:rotate(-3deg) scale(1.08);transform-origin:bottom}.jsb .s2{transform:translateY(-10px) rotate(3deg)}.jsb .s3{transform:translateY(-6px) rotate(-3deg)}.jsb .s5{transform:translateY(-8px) rotate(2deg)}.jsb .s6{transform:translateY(-4px) rotate(-2deg)}.jsb .s7{transform:rotate(4deg) scale(1.08);transform-origin:bottom}}
   /* 12월 크리스마스 꾸밈 (jino-season.js 가 html 에 jino-xmas 를 붙임 — 1월 1일부터는 붙지 않음) */
   .jino-xmas .gnb-top{background:#0f4a36;color:#cfe6da}
   .jino-xmas header.hd{border-bottom-color:#c1121f}
@@ -231,8 +238,25 @@ function show(name,exp){
   const on=!!name;
   $('#loginView').classList.toggle('hidden',on);$('#mainView').classList.toggle('hidden',!on);$('#out').classList.toggle('hidden',!on);document.getElementById('userBox').classList.toggle('hidden',!on);
   $('#who').textContent=on?`${name}님 로그인 중`:'';$('#hello').textContent=on?`${name}님, 안녕하세요`:'';
-  if(on){$('#until').textContent=hm(exp);monthEnd()} else setTimeout(()=>$('#pw').focus(),50);
+  if(on){$('#until').textContent=hm(exp);monthEnd();santa()} else {santaOff();setTimeout(()=>$('#pw').focus(),50)}
 }
+// 12월 꾸밈: 산타가 된 TEAM JINO — 로그인한 구성원에게만. 얼굴 사진은 팀 열쇠로 잠근 santa.enc 를 풀어 넣고, 로그아웃하면 지웁니다
+let SANTA=0;
+function santaOff(){SANTA=0;document.querySelectorAll('.jsb').forEach(e=>e.remove());const g=document.querySelector('.g-xmas2');if(g)g.classList.remove('has-santa')}
+async function santa(){
+  const g=document.querySelector('.g-xmas2'),p=jpGet();
+  if(SANTA||!g||!p||!document.documentElement.classList.contains('jino-xmas'))return;SANTA=1;
+  try{
+    const r=await fetch('santa.enc');if(!r.ok)throw 0;const buf=new Uint8Array(await r.arrayBuffer());
+    const base=await crypto.subtle.importKey('raw',b64(p.k),'HKDF',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new TextEncoder().encode('jino-santa'),info:new TextEncoder().encode('jino-santa-v1')},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12)));
+    if(!jpGet()||SANTA!==1)return;
+    const d=document.createElement('div');d.className='jsb';d.setAttribute('aria-hidden','true');d.innerHTML='<b>따뜻한 연말 보내세요 · <i>올 한 해도 수고 많으셨습니다</i></b>'+html;
+    g.appendChild(d);g.classList.add('has-santa');SANTA=2;
+  }catch(e){SANTA=0}
+}
+window.addEventListener('jino-season',()=>{if(!$('#mainView').classList.contains('hidden'))santa()});
 async function login(){
   const pw=$('#pw').value;if(!pw){$('#pw').focus();return}
   if(!window.crypto||!crypto.subtle){say('이 브라우저에서는 열 수 없습니다. 최신 Chrome이나 Edge로 열어 주세요.');return}
