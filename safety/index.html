@@ -1619,8 +1619,26 @@ function renderModule2() {
 }
         // ====== [여기에 모듈 3 붙여넣기] ======
 // 일자별 TBM 일지 (서버 저장판)
-// 서버 기록 한 건 = 현장·일자 하나.  data = { time(시작), timeEnd(종료), people, presenter, checks[6], note, photos:[{ path, caption }] }
+// 서버 기록 한 건 = 현장·일자 하나.  data = { time(시작), timeEnd(종료), people, presenter, trades[], tradeEtc, work, hz[13], ms[13], focus, focusMeas, checks[6], note, photos:[{ path, caption }] }
 const TBM_LABELS = ['보호구 착용 상태(안전모·안전화 등)', '작업자 건강 상태(음주·피로)', '사용 장비·공구 이상 유무', '작업 순서·신호방법 공유', '비상대피로·소화기 위치 확인', '위험 시 작업중지 가능함 안내'];
+// 작업 공종 (해당하는 것만 체크) · 현장에서 쓰던 종이 TBM 일지의 구성과 같음
+const TBM_TRADES = ['가설', '토공', '철콘', '철골', '패널', '조적', '방수', '미장', '타일', '석공', '창호', '유리', '금속', '경량', '목공', '수장', '도장', '단열', '코킹', '직영', '기계설비', '전기설비', '통신', '소방', '조경', '포장', '건설장비'];
+// 잠재 위험요인 ↔ 위험 대책 (해당하는 것만 체크) [위험요인, 대책]
+const TBM_HZ = [
+    ['안전보호구 미착용으로 사고 발생 시 재해에 노출됨', '개인보호구 착용 철저히 준수 (안전모, 안전화, 안전대, 각반 및 기타 보호장구)'],
+    ['작업장 이동 중 미끄럼, 실족, 넘어짐으로 추락·전도 위험', '작업 전·중·후 작업구역 정리정돈 철저, 파이프 등 자재 밟고 이동 금지'],
+    ['고소작업 시 추락 위험 (비계 설치·해체, 철근·폼, T/L 및 실내 작업)', '1.8m 이상 작업 시 안전고리 체결 준수, 말비계 또는 사다리 이용 시 2인 1조'],
+    ['작업 중 낙하·비래·충돌 위험', '낙하·비래 구역 상부에 낙하·추락 방지망 설치 확인 후 작업 실시'],
+    ['건설장비 사용 시 충돌·협착·전도 위험, 전동공구 사용 시 자상 및 말림 위험', '신호수 배치·통제, 장비 안전점검, 아웃트리거 견고하게 고정, 장비 안전장치 작동 확인, 전동공구 보조 손잡이 사용, 안전장갑 착용'],
+    ['전기작업 시 감전, 합선, 누전, 화재·폭발 위험', '전기작업계획서의 위험요인 대책 숙지, 안전 보호구 및 기구 사용 준수'],
+    ['밀폐공간 작업 시 질식 위험', '개별 출입 금지, 관리자 상주, 가스농도 측정 확인 후 출입 관리 철저'],
+    ['소음·진동·분진·냄새 관련 작업으로 난청 및 호흡기 질환 위험', '귀마개, 방진(방독)마스크 착용, 집진기 사용, 석재 절단 시 물 분사 작업'],
+    ['작업등, 작업장비 등 사용 중 감전 위험', '케이블 피복 상태, 공구와 분전반 접지, 충전부 절연 및 차단기 상태 확인'],
+    ['건설자재 운반·취급·설치 중 충돌·협착·붕괴 위험, 25kg 이상 개인 운반 금지(허리 등 신체 상해 위험), 2m 이상 2인 1조 운반', '2인 1조 운반, 유도자 배치, 작업구역 확보, 장비 사용계획서 내용 숙지 및 준수(상·하부 통제 및 신호 철저), 규정된 동바리 자재와 전용 철물을 사용하여 규정된 방법으로 설치'],
+    ['용접작업 시 화재·폭발·감전 위험', '불티 비산방지막 설치, 소화기 비치, 용접 케이블 절연·전격방지장치·접지 상태 확인, 화기감시자 배치, 도장구역 작업 금지'],
+    ['형틀·철근·해체·콘크리트 타설 및 기타 작업 시 추락·낙하·충돌 위험', '단부 작업 시 안전발판 사용, 단부 안전난간대 또는 수평 생명줄 설치와 안전고리 체결 준수, 개구부 덮개 확인, 무전기 사용으로 원활한 신호 유지'],
+    ['유해·위험 화학물질에 의한 신체 손상 위험', '유해·위험물질 취급 시 규정에 맞는 화학물질용 보호장비 착용 준수']
+];
 const TBM_WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 // 특이사항 칸의 고정 문구: 새 일지를 만들면 먼저 들어가고, 그 아래에 당일 공종별 내용을 이어 적음 (TBM 단계별 활동 내용 요약 기준)
 const TBM_NOTE_DEFAULT = [
@@ -1667,8 +1685,11 @@ function tbmNormalize(d) {
     d = d || {};
     const checks = Array.isArray(d.checks) ? d.checks.slice(0, 6) : [];
     while (checks.length < 6) checks.push(false);
+    const flags = a => TBM_HZ.map((x, i) => !!(Array.isArray(a) && a[i]));
     return {
         time: d.time || '', timeEnd: d.timeEnd || '', people: d.people || '', presenter: d.presenter || '', checks: checks.map(Boolean), note: d.note || '',
+        trades: (Array.isArray(d.trades) ? d.trades : []).filter(t => TBM_TRADES.indexOf(t) >= 0), tradeEtc: d.tradeEtc || '', work: d.work || '',
+        hz: flags(d.hz), ms: flags(d.ms), focus: d.focus || '', focusMeas: d.focusMeas || '',
         photos: (Array.isArray(d.photos) ? d.photos : []).filter(p => p && p.path).map(p => ({ path: p.path, caption: p.caption || '' }))
     };
 }
@@ -1815,6 +1836,40 @@ function tbmSetDuration(min) {
 }
 function tbmSet(field, value) { const rec = tbmRec(); if (!rec) return; rec[field] = value; tbmMarkDirty(); }
 function tbmSetCheck(i, value) { const rec = tbmRec(); if (!rec) return; rec.checks[i] = !!value; tbmMarkDirty(); tbmRefreshCheckCount(); }
+function tbmTrade(t, on) { const rec = tbmRec(); if (!rec) return; const i = rec.trades.indexOf(t); if (on && i < 0) rec.trades.push(t); if (!on && i >= 0) rec.trades.splice(i, 1); rec.trades.sort((a, b) => TBM_TRADES.indexOf(a) - TBM_TRADES.indexOf(b)); tbmMarkDirty(); }
+function tbmHz(kind, i, on) { const rec = tbmRec(); if (!rec) return; rec[kind][i] = !!on; tbmMarkDirty(); const el = document.getElementById('tbmHzCount'); if (el) el.innerText = '위험요인 ' + rec.hz.filter(Boolean).length + '개 · 대책 ' + rec.ms.filter(Boolean).length + '개 체크'; }
+// 중점 위험요인: 13번 위험성평가에 그 달 등록된 상·중 등급 위험요인에서 골라 넣음 (고른 것만 들어가고, 넣은 뒤 고칠 수 있음)
+let tbmPickList = [];
+async function tbmPickOpen() {
+    const siteId = getCurTbmSiteId(), date = tbmSelectedDate;
+    if (!tbmRec()) return;
+    const list = await tbmRiskItems(siteId, date);
+    if (tbmSelectedDate !== date || !tbmRec()) return;
+    if (list === null) return alert('위험성평가 기록을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');
+    tbmPickList = list;
+    const kn = (k) => (typeof RA_KN !== 'undefined' && RA_KN[k]) || '';
+    const old = document.getElementById('tbmPickModal'); if (old) old.remove();
+    const m = document.createElement('div'); m.id = 'tbmPickModal'; m.className = 'modal-overlay';
+    m.innerHTML = `<div class="modal-box" style="max-width:820px; max-height:calc(90vh / var(--ui-zoom, 1)); display:flex; flex-direction:column;">
+        <div class="modal-header"><h3>${Number(date.slice(5, 7))}월 위험성평가에 등록된 위험요인에서 고르기</h3><button class="btn btn-outline btn-sm" onclick="tbmPickClose()">닫기</button></div>
+        <div class="modal-body" style="overflow:auto;">
+            ${list.length ? `<div style="font-size:12.5px; font-weight:700; color:var(--slate-600); margin-bottom:8px;">오늘 작업과 관련된 위험요인을 체크하고 아래 [중점 위험요인에 넣기]를 누릅니다. 상·중 등급만 나옵니다.</div>
+            <table class="check-table" style="width:100%;">${list.map((it, i) => `<tr><td style="width:44px; text-align:center;"><input type="checkbox" data-tbm-pick="${i}" style="width:20px; height:20px;"></td><td style="width:44px; text-align:center; font-weight:900; color:${it.grade === '상' ? 'var(--red-700)' : 'var(--amber-600)'};">${tbmEsc(it.grade)}</td><td><div style="font-weight:800;">${tbmEsc(it.haz)}</div><div style="font-size:12px; color:var(--slate-600);">${tbmEsc([kn(it.k), it.unit].filter(Boolean).join(' · '))}${it.meas ? ' — 대책: ' + tbmEsc(it.meas) : ''}</div></td></tr>`).join('')}</table>`
+            : '<div style="text-align:center; padding:24px; font-size:13px; font-weight:700; color:var(--slate-600);">이 달에 등록된 상·중 등급 위험요인이 없습니다.<br>「13. 위험성평가」에서 먼저 등록하거나, 중점 위험요인 칸에 직접 적어 주세요.</div>'}
+        </div>
+        ${list.length ? '<div style="padding:10px 16px; border-top:1px solid var(--slate-200); text-align:right;"><button class="btn btn-emerald" onclick="tbmPickApply()">중점 위험요인에 넣기</button></div>' : ''}</div>`;
+    document.body.appendChild(m);
+}
+function tbmPickClose() { const m = document.getElementById('tbmPickModal'); if (m) m.remove(); }
+function tbmPickApply() {
+    const rec = tbmRec(); if (!rec) return tbmPickClose();
+    const sel = Array.from(document.querySelectorAll('#tbmPickModal [data-tbm-pick]')).filter(el => el.checked).map(el => tbmPickList[Number(el.getAttribute('data-tbm-pick'))]).filter(Boolean);
+    if (!sel.length) return alert('넣을 위험요인을 체크해 주세요.');
+    const add = (cur, lines) => { const have = cur.split('\n').map(x => x.trim()); return (cur.trim() ? [cur.replace(/\s+$/, '')] : []).concat(lines.filter(x => x && have.indexOf(x) < 0)).join('\n'); };
+    rec.focus = add(rec.focus, sel.map(it => it.haz));
+    rec.focusMeas = add(rec.focusMeas, sel.map(it => it.meas));
+    tbmMarkDirty(); tbmPickClose(); renderActiveModule();
+}
 // 작업 전 확인사항 전체 체크 / 전체 해제
 function tbmSetAllChecks(value) {
     const rec = tbmRec();
@@ -1893,7 +1948,8 @@ function tbmCreateRecord() {
     recs[tbmSelectedDate] = {
         time: last ? last.time : '08:00', timeEnd: last ? (last.timeEnd || '') : '', people: '',
         presenter: last ? last.presenter : sObj.boss,
-        checks: [false, false, false, false, false, false], note: TBM_NOTE_DEFAULT + '\n', photos: []
+        checks: [false, false, false, false, false, false], note: TBM_NOTE_DEFAULT + '\n', photos: [],
+        trades: [], tradeEtc: '', work: '', hz: TBM_HZ.map(() => false), ms: TBM_HZ.map(() => false), focus: '', focusMeas: ''
     };
     tbmSave(id, tbmSelectedDate);
     renderActiveModule();
@@ -2041,6 +2097,7 @@ async function openMod3Print() {
     const kn = (k) => (typeof RA_KN !== 'undefined' && RA_KN[k]) || '';
     const mLabel = Number(String(date).slice(0, 4)) + '년 ' + Number(String(date).slice(5, 7)) + '월';
     const MAX = 10, shown = (risk || []).slice(0, MAX);
+    const hzRows = TBM_HZ.map((x, i) => i).filter(i => rec.hz[i] || rec.ms[i]);
     const riskHtml = `
         <table class="a4-table">
             <thead><tr><th colspan="6">${mLabel} 중점관리 위험요인 (위험성평가 등록 내용 · TBM 전달 대상)</th></tr>
@@ -2062,6 +2119,17 @@ async function openMod3Print() {
         <table class="a4-table">
             <tr><th style="width:18%;">현장 명칭</th><td style="width:32%; font-weight:800;">${tbmEsc(getSiteLabelById(siteId))}</td><th style="width:18%;">실시 일자</th><td style="width:32%; font-weight:800;">${tbmDateLabel(date)}</td></tr>
             <tr><th>실시 시간 / 인원</th><td>${tbmTimeLabel(rec)} ${rec.people ? '(' + tbmEsc(rec.people) + ')' : ''}</td><th>진행자</th><td>${tbmEsc(rec.presenter)}</td></tr>
+            <tr><th>작업 공종</th><td colspan="3">${tbmEsc(rec.trades.concat(rec.tradeEtc.trim() ? [rec.tradeEtc.trim()] : []).join(', '))}</td></tr>
+            <tr><th>작업 내용</th><td colspan="3">${tbmEsc(rec.work)}</td></tr>
+        </table>
+        <table class="a4-table" style="font-size:11px;">
+            <thead><tr><th style="width:50%;">잠재 위험요인 (해당 항목)</th><th>위험 대책 (해당 항목)</th></tr></thead>
+            <tbody>${hzRows.length ? hzRows.map(i => `<tr><td>${rec.hz[i] ? '☑' : '☐'} ${TBM_HZ[i][0]}</td><td>${rec.ms[i] ? '☑' : '☐'} ${TBM_HZ[i][1]}</td></tr>`).join('') : '<tr><td colspan="2" style="text-align:center;">체크한 항목이 없습니다.</td></tr>'}
+            <tr><td colspan="2" style="font-size:10.5px;">※ 전체 ${TBM_HZ.length}개 항목 가운데 체크한 ${hzRows.length}개 항목만 표시했습니다.</td></tr></tbody>
+        </table>
+        <table class="a4-table">
+            <tr><th rowspan="2" style="width:18%;">중점 위험요인</th><th style="width:10%;">선정</th><td style="white-space:pre-line;">${tbmEsc(rec.focus)}</td></tr>
+            <tr><th>대책</th><td style="white-space:pre-line;">${tbmEsc(rec.focusMeas)}</td></tr>
         </table>
         <table class="a4-table">
             <thead><tr><th colspan="2">작업 전 확인사항 (6대 필수 점검)</th></tr></thead>
@@ -2181,6 +2249,30 @@ function renderModule3() {
                     <div><div class="form-label">진행자</div><input type="text" class="form-input" value="${tbmEsc(rec.presenter)}" onchange="tbmSet('presenter', this.value)"></div>
                 </div>
             </div>
+            <div class="section-box" style="border-left:4px solid var(--emerald-600);">
+                <div class="section-title">오늘 작업 (공종 · 작업 내용)</div>
+                <div class="form-label">작업 공종 (해당하는 것만 체크)</div>
+                <div style="display:flex; flex-wrap:wrap; gap:4px 14px; margin-bottom:8px;">${TBM_TRADES.map(t => `<label style="font-size:13.5px; font-weight:700; white-space:nowrap; cursor:pointer;"><input type="checkbox" style="width:17px; height:17px; vertical-align:-3px;" ${rec.trades.indexOf(t) >= 0 ? 'checked' : ''} onchange="tbmTrade('${t}', this.checked)"> ${t}</label>`).join('')}</div>
+                <div class="grid-3">
+                    <div><div class="form-label">기타 공종 (선택)</div><input type="text" class="form-input" placeholder="목록에 없는 공종" value="${tbmEsc(rec.tradeEtc)}" onchange="tbmSet('tradeEtc', this.value)"></div>
+                    <div style="grid-column:span 2;"><div class="form-label">작업 내용</div><input type="text" class="form-input" placeholder="예: 철근 자재 반입, 현장 내 시설물·장비 점검" value="${tbmEsc(rec.work)}" onchange="tbmSet('work', this.value)"></div>
+                </div>
+            </div>
+            <div class="section-box" style="border-left:4px solid var(--red-600, #dc2626);">
+                <div class="section-title"><span>잠재 위험요인과 위험 대책 (해당하는 것만 체크)</span><span id="tbmHzCount" style="font-size:12px; color:var(--slate-600);">위험요인 ${rec.hz.filter(Boolean).length}개 · 대책 ${rec.ms.filter(Boolean).length}개 체크</span></div>
+                <div style="overflow-x:auto;"><table class="check-table" id="tbmHzTable" style="width:100%; min-width:560px;">
+                    <tr><th style="width:50%; text-align:center; background:var(--slate-100); padding:6px;">잠재 위험요인</th><th style="text-align:center; background:var(--slate-100); padding:6px;">위험 대책</th></tr>
+                    ${TBM_HZ.map((x, i) => `<tr><td><label style="display:flex; gap:7px; align-items:flex-start; cursor:pointer;"><input type="checkbox" style="width:18px; height:18px; flex:none; margin-top:2px;" ${rec.hz[i] ? 'checked' : ''} onchange="tbmHz('hz', ${i}, this.checked)"><span>${x[0]}</span></label></td><td><label style="display:flex; gap:7px; align-items:flex-start; cursor:pointer;"><input type="checkbox" style="width:18px; height:18px; flex:none; margin-top:2px;" ${rec.ms[i] ? 'checked' : ''} onchange="tbmHz('ms', ${i}, this.checked)"><span>${x[1]}</span></label></td></tr>`).join('')}
+                </table></div>
+            </div>
+            <div class="section-box" style="border-left:4px solid var(--amber-500);">
+                <div class="section-title"><span>중점 위험요인 (오늘 가장 조심할 것)</span><button class="btn btn-blue btn-sm" onclick="tbmPickOpen()">위험성평가에서 고르기</button></div>
+                <div class="grid-2">
+                    <div><div class="form-label">선정한 중점 위험요인</div><textarea class="form-textarea" style="min-height:70px;" placeholder="예: 자재 인양 중 낙하" onchange="tbmSet('focus', this.value)">${tbmEsc(rec.focus)}</textarea></div>
+                    <div><div class="form-label">대책</div><textarea class="form-textarea" style="min-height:70px;" placeholder="예: 인양 구간 출입 통제, 2줄걸이 결속" onchange="tbmSet('focusMeas', this.value)">${tbmEsc(rec.focusMeas)}</textarea></div>
+                </div>
+                <div style="font-size:12px; color:var(--slate-500); margin-top:6px;">※ [위험성평가에서 고르기]를 누르면 13번 메뉴에 이 달 등록된 상·중 등급 위험요인이 나옵니다. 고른 것만 들어가고, 직접 적어도 됩니다.</div>
+            </div>
             <div class="section-box" style="border-left:4px solid var(--blue-600);">
                 <div class="section-title">
                     <span>작업 전 확인사항 (6대 필수 체크리스트) <span id="tbmCheckCount" style="font-size:12px; margin-left:6px; color:${rec.checks.every(Boolean) ? 'var(--emerald-700)' : 'var(--amber-600)'};">${rec.checks.filter(Boolean).length} / ${rec.checks.length} 확인</span></span>
@@ -2197,7 +2289,7 @@ function renderModule3() {
             </div>
             <div class="section-box" style="border-left:4px solid var(--amber-500);">
                 <div class="section-title">특이사항 및 공종별 전달사항</div>
-                <textarea class="form-textarea" style="min-height:132px;" onchange="tbmSet('note', this.value)">${tbmEsc(rec.note)}</textarea>
+                <textarea id="tbmNote" class="form-textarea" style="min-height:132px;" onchange="tbmSet('note', this.value)">${tbmEsc(rec.note)}</textarea>
             </div>
             <div id="tbmDropZone" class="section-box" style="border-left:4px solid var(--purple-600);" data-paste="tbm" data-paste-label="TBM 현장 실사진" ondragover="tbmDragOver(event)" ondragleave="tbmDragLeave(event)" ondrop="tbmDrop(event, '${siteId}')">
                 <div class="section-title">
@@ -4463,7 +4555,7 @@ function raCopyPrev() {
     const c = rmCur('ra'); if (c.fixed) return;
     const prev = raPrevRec(c.siteId, c.key); if (!prev) return alert('가져올 지난 회의록이 없습니다.');
     const r = c.entry.rec, q = prev.rec;
-    ['att', 'workers', 'joint', 'rep', 'patrolWho'].forEach(k => { if (!String(r[k]).trim()) r[k] = q[k]; });
+    ['att', 'workers', 'joint', 'rep', 'patrolWho', 'place', 'partner'].forEach(k => { if (!String(r[k]).trim()) r[k] = q[k]; });
     ['shares', 'survey'].forEach(k => { if (!r[k].length) r[k] = q[k].slice(); });
     rmMark('ra'); renderActiveModule();
     alert(q.date + ' 회의록에서 참석자, 참여 근로자 명단, 순회점검 참여자, 공유 방법, 사전조사 자료, 도급·근로자대표 항목을 빈 칸에 가져왔습니다. 이번 회의와 다른 부분은 고쳐 주세요.');
@@ -4882,7 +4974,7 @@ makeRecordModule({
         const s = k => String(d[k] == null ? '' : d[k]), arr = k => (Array.isArray(d[k]) ? d[k] : []).filter(x => typeof x === 'string'), sg = d.sign || {};
         return {
             date: s('date'), month: /^\d{4}-\d{2}$/.test(s('month')) ? s('month') : s('date').slice(0, 7), type: RA_TYPES[d.type] ? d.type : 'M',
-            period: s('period'), start: s('start'), plan: s('plan'), discuss: s('discuss'), result: s('result'), att: s('att'), tbmNote: s('tbmNote'),
+            period: s('period'), start: s('start'), plan: s('plan'), discuss: s('discuss'), result: s('result'), att: s('att'), tbmNote: s('tbmNote'), partner: s('partner'), place: s('place'), nStaff: s('nStaff'), nDirect: s('nDirect'),
             reasons: arr('reasons'), considers: arr('considers'), shares: arr('shares'), stages: arr('stages'),
             survey: arr('survey'), patrolDate: s('patrolDate'), patrolWho: s('patrolWho'), sug: s('sug'),
             wsign: (Array.isArray(d.wsign) ? d.wsign : []).filter(x => x).map(x => ({ name: String(x.name || ''), sign: String(x.sign || '') })),
@@ -4972,6 +5064,11 @@ makeRecordModule({
         <div class="ra-note">※ 등록: [+ 목록에서 등록] 또는 [+ 직접 등록] · 수정: 줄에서 바로 입력하거나 [수정] · 삭제: 줄의 [삭제]<br>※ 위험성 등급·담당자·예정일·완료일은 프로그램이 정하지 않습니다. 현장에서 판단해 사실대로 입력합니다.</div>
         </div><div style="${sh(3)}">
         ${raHead('1. 참석자 · TBM 전달')}
+        <div class="ra-f two">
+            ${rmInput(c.name, r, 'place', '회의 장소 · 시간', dis, 'text', '예: 안전교육장 / 15:00~16:00')}
+            ${rmInput(c.name, r, 'partner', '참석 협력업체명', dis, 'text', '예: (주)○○건설 (없으면 비워 둠)')}
+            ${F('참석 인원', `<span style="display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">직원 <input type="text" inputmode="numeric" class="form-input" style="width:70px;" value="${esc(r.nStaff)}" ${dis} onchange="rmSet('ra', 'nStaff', this.value)"> 명 &nbsp; 직영·협력 근로자 <input type="text" inputmode="numeric" class="form-input" style="width:70px;" value="${esc(r.nDirect)}" ${dis} onchange="rmSet('ra', 'nDirect', this.value)"> 명</span>`, true)}
+        </div>
         <div class="ra-f">
             ${rmTextarea(c.name, r, 'att', '참석자', dis, '현장소장, 근로자 대표, 공사과장, 협력업체 소장')}
             ${rmTextarea(c.name, r, 'tbmNote', '⑨ TBM 전달 사항', dis, '예: 상 등급 위험요인 2건을 매일 TBM에서 전달')}
@@ -5020,6 +5117,7 @@ makeRecordModule({
         <div style="font-size:11px;">1. 3등급(상·중·하) 판단법</div>
         <table class="a4-table" style="font-size:10.5px;"><tr><th style="width:9%;">업체명</th><td style="width:15%;">${esc(hqOrg.companyName)}</td><td rowspan="2" style="width:34%; text-align:center;"><div style="font-size:17px; font-weight:900;">( ${mo}월 ) ${M ? '위험성평가 및 점검 회의록' : esc(RA_TYPES[base.type]) + ' 회의록'}</div><div>[위험성평가 → 위험성평가 회의 → 이행확인 → 교육·TBM 전파]</div></td>${RA_SIGNS.map(s => `<th>${s[1]}<br><span style="font-weight:400;">(${s[2]})</span></th>`).join('')}</tr>
             <tr><th>현장명</th><td>${esc(p.siteObj.name || '')}<br>작성일자 ${esc(base.date)}<br>관리기간 ${esc(base.period)}</td>${RA_SIGNS.map(s => `<td ${c}><div style="height:42px;">${base.sign[s[0]] ? `<img src="${base.sign[s[0]]}" alt="" style="max-height:40px; max-width:100%;">` : ''}</div></td>`).join('')}</tr>
+            ${base.place.trim() || base.partner.trim() || base.nStaff.trim() || base.nDirect.trim() ? `<tr><th>회의 장소 · 시간</th><td colspan="2">${esc(base.place)}</td><th>협력업체</th><td>${esc(base.partner)}</td><th>참석 인원</th><td>직원 ${esc(base.nStaff) || '-'}명<br>직영·협력 ${esc(base.nDirect) || '-'}명</td></tr>` : ''}
             <tr><th>( ${mo} )월 예정공정 현황</th><td colspan="6">${raBr(base.plan)}</td></tr>
             ${base.type === 'O' ? `<tr><th>수시평가 사유</th><td colspan="6">${esc(base.reasons.join(' / '))}</td></tr>` : ''}${base.type === 'R' ? `<tr><th>정기평가 고려사항</th><td colspan="6">${esc(base.considers.join(' / '))}</td></tr>` : ''}</table>
         <table class="a4-table" style="font-size:10.5px;"><tr><th rowspan="2" style="width:9%;">① 공종분류</th><th rowspan="2" style="width:9%;">② 단위작업</th><th rowspan="2" style="width:23%;">③ 위험요인</th><th colspan="3">④ 위험도 등급</th><th rowspan="2">⑤ 위험방지대책<br><span style="font-weight:400;">상: 공법변경→작업변경→안전시설물→개인보호구 / 중: 관리자 배치(신호수 등)→위험저감 교육</span></th><th rowspan="2" style="width:10%;">⑥ 개선조치 담당자<br>(조치예정일)</th><th colspan="2">⑦ 이행확인</th></tr>
