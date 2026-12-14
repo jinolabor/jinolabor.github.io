@@ -1,0 +1,4154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>막도장 생성기 — TEAM JINO 업무 시스템</title>
+    <meta name="robots" content="noindex,nofollow">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+            background: #0b3a75;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.2em;
+            display: inline-block;
+            margin-right: 16px;
+            vertical-align: middle;
+        }
+
+        .creator-badge {
+            display: inline-block;
+            background: #0b3a75;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            vertical-align: middle;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .creator-badge:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(11, 58, 117, 0.4);
+            color: white;
+        }
+
+        .version-badge {
+            display: inline-block;
+            color: #aaa;
+            font-size: 0.75em;
+            margin-left: 8px;
+            vertical-align: middle;
+            font-weight: normal;
+        }
+
+        @keyframes creatorBounce {
+            0%, 100% {
+                transform: translateY(0) scale(1);
+                box-shadow: 0 2px 6px rgba(11, 58, 117, 0.3);
+            }
+            25% {
+                transform: translateY(-5px) scale(1.05);
+                box-shadow: 0 8px 18px rgba(11, 58, 117, 0.55);
+            }
+            50% {
+                transform: translateY(0) scale(1);
+                box-shadow: 0 4px 10px rgba(11, 58, 117, 0.45);
+            }
+            75% {
+                transform: translateY(-3px) scale(1.03);
+                box-shadow: 0 6px 14px rgba(11, 58, 117, 0.5);
+            }
+        }
+        .creator-badge {
+            animation: creatorBounce 2.4s ease-in-out infinite;
+        }
+        .creator-badge:hover {
+            animation-play-state: paused;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .creator-badge { animation: none; }
+        }
+
+        .footer-notice {
+            margin-top: 24px;
+            padding: 16px 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            text-align: center;
+            color: #777;
+            font-size: 12px;
+            line-height: 1.7;
+        }
+        .footer-notice strong { color: #555; }
+
+        .help-badge {
+            display: inline-block;
+            background: #ffc107;
+            color: #333;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            vertical-align: middle;
+            cursor: pointer;
+            border: none;
+            font-family: inherit;
+            margin-left: 8px;
+            transition: all 0.2s;
+        }
+        .help-badge:hover {
+            background: #ffb300;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255, 193, 7, 0.4);
+        }
+
+        /* 사용설명서 모달 */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: white;
+            border-radius: 16px;
+            max-width: 780px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 32px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        .modal-close {
+            position: sticky;
+            top: 0;
+            float: right;
+            background: #f8f9fa;
+            border: none;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            color: #555;
+        }
+        .modal-close:hover { background: #e9ecef; }
+        .modal-box h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 3px solid #0b3a75;
+        }
+        .modal-box h3 {
+            color: #0b3a75;
+            margin-top: 24px;
+            margin-bottom: 10px;
+            font-size: 1.15em;
+        }
+        .modal-box p, .modal-box li {
+            color: #444;
+            line-height: 1.7;
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+        .modal-box ul, .modal-box ol {
+            padding-left: 22px;
+            margin-bottom: 12px;
+        }
+        .modal-box strong { color: #222; }
+        .modal-box .tip {
+            background: #fff9e6;
+            border-left: 4px solid #ffc107;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin: 12px 0;
+        }
+        .modal-box .example {
+            background: #e7effa;
+            border-left: 4px solid #0b3a75;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin: 12px 0;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+        }
+        .modal-box table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 13px;
+        }
+        .modal-box th, .modal-box td {
+            border: 1px solid #e0e0e0;
+            padding: 8px 12px;
+            text-align: left;
+        }
+        .modal-box th {
+            background: #f8f9fa;
+            font-weight: bold;
+            color: #333;
+        }
+
+        /* 탭 네비게이션 */
+        .tab-nav {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 24px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        .tab-button {
+            flex: 1;
+            padding: 14px 20px;
+            background: transparent;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+            color: #6c757d;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .tab-button:hover { color: #333; background: #f8f9fa; }
+        .tab-button.active {
+            color: #0b3a75;
+            border-bottom-color: #0b3a75;
+            background: #e7effa;
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        /* 단일 생성 레이아웃 */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+        }
+
+        .control-panel,
+        .preview-panel {
+            background: #f8f9fa;
+            padding: 24px;
+            border-radius: 15px;
+        }
+
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .form-group { margin-bottom: 18px; }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+            color: #555;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select,
+        textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #0b3a75;
+        }
+
+        input[type="color"] {
+            width: 100%;
+            height: 44px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+
+        .range-value {
+            display: inline-block;
+            margin-left: 8px;
+            font-weight: bold;
+            color: #0b3a75;
+            font-size: 13px;
+        }
+
+        textarea {
+            min-height: 160px;
+            resize: vertical;
+            font-family: 'Consolas', monospace;
+        }
+
+        #canvas {
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin-bottom: 16px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 20px;
+            font-size: 15px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn-primary {
+            background: #0b3a75;
+            color: white;
+            flex: 1;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(11, 58, 117, 0.4);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            flex: 1;
+        }
+        .btn-secondary:hover:not(:disabled) { background: #5a6268; }
+
+        .btn-danger { background: #dc3545; color: white; }
+        .btn-danger:hover:not(:disabled) { background: #c82333; }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 13px;
+            flex: none;
+        }
+
+        .info-box {
+            background: #eef4fb;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-top: 16px;
+            border-left: 4px solid #0b3a75;
+            font-size: 13px;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        /* 체크박스 행 */
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .check-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .check-row label {
+            margin: 0;
+            cursor: pointer;
+        }
+
+        /* 옵션 그룹 (배경, 직인 모드 등) */
+        .option-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .option-row label {
+            flex: 1;
+            padding: 8px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: normal;
+            margin: 0;
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+        .option-row input[type="radio"] { display: none; }
+        .option-row input[type="radio"]:checked + label {
+            border-color: #0b3a75;
+            background: #0b3a75;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* 프리셋 카드 그리드 */
+        .preset-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+        .preset-card {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        .preset-card:hover { border-color: #0b3a75; transform: translateY(-2px); }
+        .preset-card canvas {
+            width: 120px;
+            height: 120px;
+            background: white;
+            border-radius: 8px;
+            margin-bottom: 8px;
+        }
+        .preset-card .preset-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .preset-card .preset-actions {
+            display: flex;
+            gap: 4px;
+            justify-content: center;
+        }
+        .preset-card .preset-actions button {
+            padding: 4px 8px;
+            font-size: 12px;
+            flex: 1;
+        }
+
+        /* 일괄 생성 그리드 */
+        .batch-layout {
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 24px;
+        }
+        .batch-result {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            min-height: 400px;
+        }
+        .batch-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .batch-item {
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #e9ecef;
+        }
+        .batch-item canvas {
+            width: 100%;
+            height: auto;
+            max-width: 130px;
+            background: #fafafa;
+            border-radius: 6px;
+            margin-bottom: 6px;
+        }
+        .batch-item .batch-name {
+            font-weight: bold;
+            font-size: 13px;
+            margin-bottom: 6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .batch-item button {
+            width: 100%;
+            padding: 6px;
+            font-size: 12px;
+        }
+
+        /* 최근 기록 */
+        .recent-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .recent-chip {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .recent-chip:hover {
+            background: #0b3a75;
+            color: white;
+            border-color: #0b3a75;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 12px;
+            padding-bottom: 6px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #adb5bd;
+            padding: 40px 20px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content,
+            .batch-layout { grid-template-columns: 1fr; }
+        }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; padding: 0; }
+            .tab-nav, .header, .button-group, .control-panel { display: none !important; }
+        }
+
+        /* ===== v2 추가 ===== */
+        #canvas {
+            width: 400px;
+            max-width: 100%;
+            aspect-ratio: 1 / 1;
+            margin-bottom: 8px;
+        }
+        .preview-note {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        /* 슬라이더 + mm 숫자 칸 */
+        .size-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .size-row input[type="range"] { flex: 1; }
+        .size-row input[type="number"] {
+            width: 88px;
+            flex: none;
+            padding: 8px 10px;
+            text-align: right;
+        }
+        .size-row .unit {
+            color: #0b3a75;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .export-info {
+            background: white;
+            border: 1px solid #dfe4ea;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            line-height: 1.7;
+            color: #555;
+        }
+        .export-info strong { color: #333; }
+
+        .batch-item .batch-buttons {
+            display: flex;
+            gap: 4px;
+        }
+        .batch-item .batch-buttons button {
+            flex: 1;
+            width: auto;
+        }
+
+        /* 선택 창 (프리셋 가져오기) */
+        .choice-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 18px;
+        }
+        .choice-buttons button {
+            flex: none;
+            text-align: left;
+            line-height: 1.5;
+        }
+        .choice-buttons small {
+            display: block;
+            font-weight: normal;
+            font-size: 12.5px;
+            opacity: 0.9;
+        }
+
+        /* 알림 */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 32px;
+            transform: translateX(-50%) translateY(20px);
+            background: #333;
+            color: white;
+            padding: 12px 22px;
+            border-radius: 24px;
+            font-size: 14px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            z-index: 2000;
+            max-width: 90vw;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .toast.error { background: #c82333; }
+
+        @media print {
+            .toast, .modal-overlay { display: none !important; }
+        }
+
+        /* ===== v2.1 스캔 도장 보정 탭 ===== */
+        .seal-drop {
+            border: 2px dashed #a9bdd8;
+            border-radius: 12px;
+            padding: 22px 16px;
+            text-align: center;
+            background: white;
+            cursor: pointer;
+            color: #555;
+            transition: all 0.2s;
+        }
+        .seal-drop:hover, .seal-drop:focus { border-color: #0b3a75; outline: none; }
+        .seal-drop.dragover { border-color: #0b3a75; background: #e7effa; }
+        .seal-drop-icon { font-size: 28px; margin-bottom: 4px; }
+        .seal-drop-sub { font-size: 12px; color: #888; margin-top: 4px; line-height: 1.6; }
+        .seal-file-name { margin-top: 8px; font-size: 13px; color: #0b3a75; font-weight: bold; word-break: break-all; }
+        .hint { font-size: 12px; color: #888; margin-top: 4px; line-height: 1.5; }
+        .seal-compare {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            width: 100%;
+        }
+        .seal-compare figure { margin: 0; text-align: center; }
+        .seal-compare figcaption { font-size: 13px; font-weight: bold; color: #555; margin-bottom: 6px; }
+        .seal-compare canvas {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+        }
+        .seal-status {
+            font-size: 13px;
+            color: #666;
+            margin: 12px 0;
+            text-align: center;
+            min-height: 20px;
+            line-height: 1.6;
+        }
+        .seal-status.busy::before { content: '⏳ '; }
+        .seal-status.error { color: #c82333; font-weight: bold; }
+        .seal-bg-row { width: 100%; }
+        #sealRecord:empty { display: none; }
+        /* ===== TEAM JINO 업무 시스템 맞춤 (화면 틀·로그인) ===== */
+        [hidden] { display: none !important; }
+        body {
+            font-family: 'Pretendard', 'Malgun Gothic', '맑은 고딕', system-ui, sans-serif;
+            background: #eef1f5;
+            padding: 0;
+            color: #111827;
+        }
+        #login { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+        .lbox { width: min(420px, 94vw); background: #fff; border: 1px solid #c3ccd8; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 8px rgba(17,24,39,.08); }
+        .lbox .lh { background: #0b3a75; color: #fff; padding: 20px 26px; }
+        .lbox .lh h1 { display: block; margin: 0; font-size: 19px; color: #fff; }
+        .lbox .lh p { margin: 4px 0 0; color: #c9d6e8; font-size: 13px; }
+        .lbox .lb { padding: 22px 26px; }
+        .lbox label { font-weight: 700; color: #111827; }
+        .lbox input { width: 100%; height: 46px; padding: 0 13px; border: 1px solid #b9c3cf; border-radius: 6px; font-size: 15px; margin: 6px 0 12px; font-family: inherit; }
+        .lbox input:focus-visible, .lbox button:focus-visible { outline: 3px solid #7fb0ec; outline-offset: 1px; }
+        .lbox button { width: 100%; height: 46px; padding: 0; font-size: 15px; background: #0b3a75; color: #fff; border-radius: 6px; }
+        .lbox button:hover:not(:disabled) { background: #082e5e; }
+        #lmsg { min-height: 20px; margin-top: 10px; font-size: 13.5px; color: #5b6573; }
+        #lmsg.err { color: #b42318; font-weight: 600; }
+
+        header.top { background: #0b3a75; color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 18px; min-height: 54px; flex-wrap: wrap; }
+        header.top h1 { display: block; margin: 0; font-size: 17px; letter-spacing: -.3px; color: #fff; }
+        header.top .sub { color: #b9c9e0; font-size: 13px; }
+        header.top .sp { flex: 1; }
+        header.top .who { font-size: 14px; white-space: nowrap; }
+        header.top .help-badge { margin-left: 0; padding: 6px 14px; border-radius: 6px; background: #fff; color: #0b3a75; font-size: 13.5px; }
+        header.top .help-badge:hover { background: #e7effa; transform: none; box-shadow: none; }
+
+        .container { max-width: 1280px; margin: 18px auto 28px; border-radius: 8px; padding: 24px 28px; border: 1px solid #dfe4ea; box-shadow: 0 2px 8px rgba(17,24,39,.06); }
+        @media (max-width: 1340px) { .container { margin-left: 14px; margin-right: 14px; } }
+        .control-panel, .preview-panel, .batch-result { border-radius: 8px; }
+        .btn-primary:hover:not(:disabled) { background: #082e5e; }
+        .tab-button.active { color: #0b3a75; border-bottom-color: #0b3a75; }
+        .option-row input[type="radio"]:focus-visible + label, button:focus-visible, .recent-chip:focus-visible { outline: 3px solid #7fb0ec; outline-offset: 1px; }
+        .footer-notice .credit { display: block; margin-top: 8px; color: #5b6573; }
+        .footer-notice .credit a { color: #0b3a75; }
+        @media print { header.top, #login { display: none !important; } }
+    </style>
+</head>
+<body>
+    <section id="login">
+        <form class="lbox" id="lform" autocomplete="off">
+            <div class="lh"><h1>막도장 생성기</h1><p>TEAM JINO 구성원 전용</p></div>
+            <div class="lb">
+                <label for="pw">비밀번호</label>
+                <input type="password" id="pw" placeholder="본인 TEAM JINO 비밀번호" autocomplete="current-password">
+                <button type="submit" id="lgo">열기</button>
+                <div id="lmsg" role="alert"></div>
+            </div>
+        </form>
+    </section>
+
+    <div id="app" hidden>
+    <header class="top">
+        <h1>막도장 생성기</h1><span class="sub">도장 이미지 만들기 · 스캔 도장 보정</span>
+        <span class="sp"></span>
+        <button class="help-badge" type="button" onclick="openHelp()">사용설명서</button>
+        <b class="who" id="who"></b>
+    </header>
+    <div class="container">
+
+        <!-- 사용설명서 모달 -->
+        <div class="modal-overlay" id="helpModal" onclick="if(event.target===this) closeHelp()">
+            <div class="modal-box">
+                <button class="modal-close" onclick="closeHelp()">×</button>
+                <h2>📖 막도장 생성기 사용설명서</h2>
+
+                <p>이 프로그램은 <strong>PNG 이미지 도장</strong>을 만드는 도구입니다. 전자문서·계약서·내부 서류의 서명란에 바로 넣을 수 있습니다.</p>
+
+                <div class="tip">
+                    <strong>🆕 v2.1에서 더한 것</strong><br>
+                    • <strong>스캔 도장 보정</strong> 탭: 종이에 찍은 실제 도장 사진·스캔을 깨끗한 투명 PNG로 (선명도·획 굵기·질감 조절)
+                </div>
+                <div class="tip">
+                    <strong>🆕 v2.0에서 달라진 점</strong><br>
+                    • 크기를 <strong>mm</strong>로 정하고, 저장한 PNG를 문서에 넣으면 그 크기대로 들어갑니다<br>
+                    • <strong>클립보드 복사</strong>: 저장하지 않고 한글·워드에 바로 붙여넣기<br>
+                    • 일괄 생성 결과를 <strong>ZIP 한 파일</strong>로 저장 (브라우저 차단 없음)<br>
+                    • <strong>가로쓰기</strong> 추가, 직책·이름이 테두리를 넘지 않게 자동 조정<br>
+                    • 엑셀에서 저장한 CSV의 한글 깨짐 해결, 머리글 줄 자동 인식
+                </div>
+
+                <h3>🗂️ 4개 탭 구성</h3>
+                <table>
+                    <thead>
+                        <tr><th style="width:120px;">탭</th><th>용도</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><strong>단일 생성</strong></td><td>한 명의 도장을 만들어 바로 저장하거나 복사</td></tr>
+                        <tr><td><strong>스타일 프리셋</strong></td><td>자주 쓰는 설정을 이름 붙여 저장·관리</td></tr>
+                        <tr><td><strong>일괄 생성</strong></td><td>여러 명의 도장을 한 번에 만들어 ZIP으로 저장</td></tr>
+                        <tr><td><strong>스캔 도장 보정</strong></td><td>종이에 찍은 실제 도장의 사진·스캔을 깨끗한 투명 PNG로 보정</td></tr>
+                    </tbody>
+                </table>
+
+                <h3>1️⃣ 단일 생성 탭</h3>
+                <ol>
+                    <li><strong>도장 종류</strong>: '단순 이름' 또는 '직책+이름 2단' 선택</li>
+                    <li><strong>이름</strong>에 찍을 텍스트 입력 (예: 홍길동)</li>
+                    <li><strong>도장 모양</strong>: 타원/원형 · 사각형 · 둥근 사각 중 선택</li>
+                    <li><strong>글자 방향</strong>: 자동(가로로 긴 도장만 가로쓰기) · 세로쓰기 · 가로쓰기</li>
+                    <li><strong>가로·세로 크기</strong>를 mm로 조정 (슬라이더를 끌거나 숫자를 직접 입력, 8~40mm)</li>
+                    <li>테두리·글자 크기·색상·글꼴을 바꾸면 <strong>오른쪽 미리보기</strong>가 바로 바뀝니다</li>
+                    <li><strong>글자 수에 맞춰 자동 최적화</strong>를 켜 두면 글자가 테두리 안에 들어가도록 크기를 알아서 맞춥니다 (추천)</li>
+                    <li><strong>빈티지 노이즈</strong>를 올리면 실제 도장처럼 긁힌 느낌이 납니다. 같은 이름이면 무늬가 늘 같습니다</li>
+                    <li><strong>PNG 다운로드</strong> 또는 <strong>클립보드 복사</strong></li>
+                </ol>
+
+                <div class="tip">
+                    <strong>💡 배경 옵션</strong><br>
+                    • <strong>투명</strong>: 문서에 넣으면 도장만 보임 (기본 추천)<br>
+                    • <strong>흰색</strong>: 배경이 흰 종이 느낌<br>
+                    • <strong>사용자 지정</strong>: 특정 배경색이 필요할 때
+                </div>
+
+                <h3>📐 크기와 저장 설정</h3>
+                <ul>
+                    <li><strong>해상도</strong>: 300dpi(일반 문서) · 600dpi(권장) · 1200dpi(크게 확대할 때). 높을수록 선명하고 파일이 커집니다.</li>
+                    <li><strong>도장 바깥 여백</strong>: 도장 둘레에 남기는 투명한 여백입니다. 좁을수록 문서에서 '(인)' 자리에 맞추기 쉽습니다.</li>
+                    <li>미리보기의 <strong>점선</strong>이 실제로 저장되는 영역입니다.</li>
+                </ul>
+                <div class="tip">
+                    <strong>💡 문서에 넣을 때</strong><br>
+                    • <strong>PNG 파일을 그림으로 넣으면</strong> 파일에 기록된 해상도에 따라 설정한 mm 크기로 들어갑니다.<br>
+                    • <strong>클립보드로 붙여넣으면</strong> 프로그램에 따라 크게 들어올 수 있습니다. 붙인 뒤 크기를 줄여 쓰세요(선명도는 그대로입니다).
+                </div>
+
+                <h3>2️⃣ 스타일 프리셋 — 설정 저장소</h3>
+                <p><strong>프리셋이란?</strong> 도장 모양 설정값(색상·크기·글꼴·테두리 등)을 이름 붙여 저장해 두는 기능입니다. 매번 같은 설정을 다시 맞출 필요가 없습니다.</p>
+
+                <div class="example">
+                    예: "○○요양원 대표 직인"을 만들 때마다<br>
+                    색상=검정 / 크기=24mm / 글꼴=궁서 / 테두리=0.7mm / 노이즈=15<br>
+                    → 이 조합을 <strong>"요양원 대표 직인"</strong>으로 저장해 두면 클릭 한 번으로 불러옴
+                </div>
+
+                <p><strong>사용 절차</strong></p>
+                <ol>
+                    <li>단일 생성 탭에서 원하는 모양으로 설정</li>
+                    <li>우측 하단 <strong>"현재 설정을 프리셋으로 저장"</strong>에 이름 입력 → <strong>저장</strong></li>
+                    <li>스타일 프리셋 탭에서 카드 <strong>불러오기</strong> 클릭 → 설정 복원</li>
+                    <li><strong>복제</strong>로 사본을 만들어 조금 고치거나 <strong>삭제</strong>로 제거</li>
+                </ol>
+
+                <p><strong>JSON 내보내기/가져오기</strong>: 다른 PC로 프리셋을 옮기거나 백업할 때 씁니다.</p>
+                <ul>
+                    <li>내보내기 → <code>막도장_프리셋_YYYYMMDD.json</code> 파일 저장</li>
+                    <li>가져오기 → JSON 파일 선택 → <strong>기존 목록에 추가</strong> / <strong>전체 교체</strong> / <strong>취소</strong> 중 선택</li>
+                    <li>'추가'는 같은 이름을 건너뛰므로 기존 프리셋이 지워지지 않습니다. v1에서 내보낸 파일도 그대로 가져올 수 있습니다.</li>
+                </ul>
+
+                <div class="tip">
+                    <strong>💡 기본 제공 프리셋 5종</strong><br>
+                    • 표준 막도장 (빨강, 타원)<br>
+                    • 대표자 직인 (검정, 직책+이름 2단, 타원)<br>
+                    • 파랑 인감 (정원, 비율 고정)<br>
+                    • 사각 직인 (검정, 둥근 사각, 직책+이름)<br>
+                    • 가로 긴 서명 (검정, 둥근 사각, 가로쓰기)<br>
+                    처음 실행하면 자동으로 들어 있습니다. 실수로 지웠다면 <strong>"기본 프리셋 복원"</strong>으로 다시 추가할 수 있습니다.
+                </div>
+
+                <h3>3️⃣ 일괄 생성 탭 — 여러 명 한번에</h3>
+                <p>사업장 직원 여러 명의 도장을 같은 스타일로 한 번에 만들 때 씁니다.</p>
+                <ol>
+                    <li><strong>프리셋 선택</strong>: 저장해 둔 스타일을 고름 (또는 현재 단일 탭 설정 사용)</li>
+                    <li><strong>이름 목록 입력</strong>: 한 줄에 한 명씩. 엑셀에서 이름 열을 복사해 붙여도 됩니다</li>
+                    <li><strong>파일명 머리말</strong>(선택): 사업장명을 넣으면 <code>사업장명_이름.png</code>로 저장됩니다</li>
+                    <li><strong>미리보기 생성</strong> → 우측에 전체 견본 표시</li>
+                    <li><strong>전체를 ZIP 한 파일로 저장</strong>, 또는 카드마다 <strong>저장</strong>·<strong>복사</strong></li>
+                </ol>
+
+                <div class="example">
+                    입력 예시:<br>
+                    홍길동<br>
+                    김철수<br>
+                    이영희<br>
+                    박민수
+                </div>
+
+                <p><strong>직책+이름 일괄 생성</strong></p>
+                <p><code>직책|이름</code> 형식으로 쓰면 그 줄만 2단 직인으로 만듭니다 (프리셋이 단순 이름이어도 적용).</p>
+
+                <div class="example">
+                    대표이사|홍길동<br>
+                    원장|김철수<br>
+                    부장|박민수
+                </div>
+
+                <p><strong>파일 업로드 (.txt / .csv)</strong></p>
+                <ul>
+                    <li>엑셀에서 'CSV'로 저장한 파일을 그대로 올려도 한글이 깨지지 않습니다.</li>
+                    <li>첫 줄에 <code>이름</code>(또는 <code>성명</code>) 칸이 있으면 머리글로 보고 그 열을 이름으로 씁니다. <code>직책</code>(또는 <code>직위</code>) 열이 함께 있으면 2단 직인으로 만듭니다.</li>
+                    <li>머리글이 없으면 첫 열을 이름으로 봅니다.</li>
+                    <li>같은 이름이 여러 명이면 파일명에 <code>_2</code>, <code>_3</code>을 붙입니다.</li>
+                </ul>
+
+                <h3>4️⃣ 스캔 도장 보정 탭 — 찍은 도장을 깨끗하게</h3>
+                <p>흰 종이에 찍은 <strong>붉은 도장</strong>을 휴대폰으로 찍거나 스캔한 이미지를 문서에 바로 쓸 수 있는 투명 PNG로 바꿉니다.</p>
+                <ol>
+                    <li>이미지를 <strong>끌어다 놓거나</strong> 눌러서 고릅니다. 복사한 이미지를 이 탭에서 <strong>Ctrl+V</strong>로 붙여도 됩니다</li>
+                    <li>자동으로 처리합니다: <strong>그림자·누런 종이·종이 질감 제거</strong>, 도장만 찾아 자르기, <strong>비스듬히 찍힌 원·기운 사각 바로잡기</strong>, 인주 색 통일, 끊긴 작은 틈 잇기</li>
+                    <li>오른쪽에서 <strong>원본과 보정본을 비교</strong>하고, 필요하면 회전·선명도·획 굵기·질감·색을 조절합니다 (바로 반영)</li>
+                    <li><strong>도장 크기(mm)</strong>를 실제 도장 지름으로 맞춘 뒤 <strong>PNG 다운로드</strong> 또는 <strong>클립보드 복사</strong></li>
+                </ol>
+                <div class="tip">
+                    <strong>💡 알아 둘 점</strong><br>
+                    • 붉은 계열 인주 전용입니다(밝은 빨강부터 검붉은 자주·고동빛 직인 인주까지). 파란·보라·검은 도장과 서명은 처리하지 않습니다<br>
+                    • 보정본 획이 원본보다 굵어 보이면 「획 굵기」를 조금 낮추고 「끊긴 획 보완」을 끄세요<br>
+                    • 원형 도장은 글자 방향을 자동으로 판단하지 않습니다. 기울었으면 「회전」으로 바로 세우세요<br>
+                    • 원본에 거의 찍히지 않은 부분은 새로 그려 넣지 않습니다. 다시 찍는 편이 낫습니다<br>
+                    • PDF는 올릴 수 없습니다. 아이폰 HEIC 사진은 JPG로 저장해 올리세요<br>
+                    • 사진은 이 브라우저 안에서만 처리되고 어디로도 보내지 않습니다
+                </div>
+
+                <h3>🎨 편의 기능</h3>
+                <ul>
+                    <li><strong>최근 사용 이름</strong>: 최근에 만든 이름 10개가 저장되어 클릭 한 번에 재사용</li>
+                    <li><strong>글자 자동 최적화</strong>: 글자 수와 도장 모양에 맞춰 테두리 안에 들어가게 조정</li>
+                    <li><strong>직책+이름 2단 직인</strong>: 위에 직책(작게), 아래에 이름(크게)</li>
+                    <li><strong>빈티지 노이즈</strong>: 0~100 강도로 긁힌 질감 표현</li>
+                </ul>
+
+                <h3>📌 자주 묻는 질문</h3>
+                <p><strong>Q. 내 PC에만 저장되나요?</strong><br>
+                네. 프리셋과 최근 이름은 <strong>이 브라우저의 저장소(localStorage)</strong>에만 남고 어디로도 전송되지 않습니다. 다른 PC로 옮기려면 JSON 내보내기/가져오기를 쓰세요.</p>
+
+                <p><strong>Q. 클립보드 복사가 안 됩니다.</strong><br>
+                브라우저가 복사를 허용하지 않는 환경일 수 있습니다. 그때는 PNG 다운로드를 쓰세요. Chrome·Edge·네이버 웨일 최신 버전을 권장합니다.</p>
+
+                <p><strong>Q. 한글 이외 언어도 되나요?</strong><br>
+                영문·한자·숫자 모두 됩니다. 다만 글꼴이 해당 문자를 지원해야 합니다.</p>
+
+                <p><strong>Q. 인쇄해서 실제 도장처럼 쓸 수 있나요?</strong><br>
+                기술적으로 가능하지만, 법적 효력을 위한 <strong>인감도장은 반드시 실물 제작·등록</strong>해야 합니다. 이 도구는 <strong>전자문서 서명용 이미지</strong> 제작이 주목적입니다.</p>
+
+                <p style="margin-top:24px; padding-top:16px; border-top:1px solid #eee; color:#888; font-size:13px; text-align:center;">
+                    원제작: 공인노무사 이경석 (막도장 생성기 v2.1) · TEAM JINO 업무 시스템용으로 화면과 로그인을 맞췄습니다
+                </p>
+            </div>
+        </div>
+
+        <!-- 프리셋 가져오기 선택 창 -->
+        <div class="modal-overlay" id="importModal">
+            <div class="modal-box" style="max-width:460px;">
+                <h2>📥 프리셋 가져오기</h2>
+                <p id="importSummary"></p>
+                <div class="choice-buttons">
+                    <button class="btn-primary" id="importMergeBtn">기존 목록에 추가
+                        <small>같은 이름은 건너뜁니다. 지금 있는 프리셋은 그대로 남습니다.</small></button>
+                    <button class="btn-danger" id="importReplaceBtn">전체 교체
+                        <small>지금 있는 프리셋을 모두 지우고 파일 내용으로 바꿉니다.</small></button>
+                    <button class="btn-secondary" id="importCancelBtn">취소
+                        <small>아무것도 바꾸지 않습니다.</small></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 탭 네비게이션 -->
+        <div class="tab-nav">
+            <button class="tab-button active" data-tab="single">단일 생성</button>
+            <button class="tab-button" data-tab="preset">스타일 프리셋</button>
+            <button class="tab-button" data-tab="batch">일괄 생성</button>
+            <button class="tab-button" data-tab="seal">스캔 도장 보정</button>
+        </div>
+
+        <!-- 탭 1: 단일 생성 -->
+        <div class="tab-panel active" id="tab-single">
+            <div class="main-content">
+                <div class="control-panel">
+                    <div class="section-title">기본 설정</div>
+
+                    <div class="form-group">
+                        <label>도장 종류</label>
+                        <div class="option-row">
+                            <input type="radio" id="mode-single" name="stampMode" value="single" checked>
+                            <label for="mode-single">단순 이름</label>
+                            <input type="radio" id="mode-title" name="stampMode" value="title">
+                            <label for="mode-title">직책+이름 (2단)</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>도장 모양</label>
+                        <div class="option-row">
+                            <input type="radio" id="shape-ellipse" name="shape" value="ellipse" checked>
+                            <label for="shape-ellipse">타원/원형</label>
+                            <input type="radio" id="shape-rect" name="shape" value="rect">
+                            <label for="shape-rect">사각형</label>
+                            <input type="radio" id="shape-round" name="shape" value="round">
+                            <label for="shape-round">둥근 사각</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="group-dir">
+                        <label>글자 방향</label>
+                        <div class="option-row">
+                            <input type="radio" id="dir-auto" name="textDir" value="auto" checked>
+                            <label for="dir-auto">자동</label>
+                            <input type="radio" id="dir-vertical" name="textDir" value="vertical">
+                            <label for="dir-vertical">세로쓰기</label>
+                            <input type="radio" id="dir-horizontal" name="textDir" value="horizontal">
+                            <label for="dir-horizontal">가로쓰기</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group" id="group-title" style="display:none;">
+                        <label for="titleText">직책 (상단)</label>
+                        <input type="text" id="titleText" placeholder="예: 대표이사, 원장" value="대표이사">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="text1" id="labelName">이름 또는 텍스트</label>
+                        <input type="text" id="text1" placeholder="이름 입력" value="홍길동">
+                    </div>
+
+                    <div class="section-title" style="margin-top:20px;">모양 설정</div>
+
+                    <div class="form-group">
+                        <label for="widthMm">가로 크기</label>
+                        <div class="size-row">
+                            <input type="range" id="width" min="80" max="400" value="150" aria-label="가로 크기 슬라이더">
+                            <input type="number" id="widthMm" min="8" max="40" step="0.1" value="15.0">
+                            <span class="unit">mm</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="heightMm">세로 크기</label>
+                        <div class="size-row">
+                            <input type="range" id="height" min="80" max="400" value="200" aria-label="세로 크기 슬라이더">
+                            <input type="number" id="heightMm" min="8" max="40" step="0.1" value="20.0">
+                            <span class="unit">mm</span>
+                        </div>
+                    </div>
+
+                    <div class="check-row">
+                        <input type="checkbox" id="lockRatio">
+                        <label for="lockRatio">가로·세로 비율 고정 (같이 조정)</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="border">테두리 두께</label>
+                        <input type="range" id="border" min="2" max="15" value="6">
+                        <span class="range-value" id="border-value">0.6mm</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="fontSize">글자 크기 (자동 최적화 미사용 시)</label>
+                        <input type="range" id="fontSize" min="20" max="100" value="40">
+                        <span class="range-value" id="fontSize-value">4.0mm</span>
+                    </div>
+
+                    <div class="check-row">
+                        <input type="checkbox" id="autoFit" checked>
+                        <label for="autoFit">글자 수에 맞춰 자동 최적화</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="color">도장 색상</label>
+                        <input type="color" id="color" value="#dc3545">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="fontFamily">글꼴</label>
+                        <select id="fontFamily">
+                            <option value="'Malgun Gothic'">맑은 고딕</option>
+                            <option value="'Batang'">바탕</option>
+                            <option value="'Gulim'">굴림</option>
+                            <option value="'Dotum'">돋움</option>
+                            <option value="'Gungsuh'">궁서</option>
+                            <option value="'HY견고딕', 'Malgun Gothic'">HY견고딕</option>
+                        </select>
+                    </div>
+
+                    <div class="section-title" style="margin-top:20px;">배경 / 효과</div>
+
+                    <div class="form-group">
+                        <label>배경</label>
+                        <div class="option-row">
+                            <input type="radio" id="bg-transparent" name="bgMode" value="transparent" checked>
+                            <label for="bg-transparent">투명</label>
+                            <input type="radio" id="bg-white" name="bgMode" value="white">
+                            <label for="bg-white">흰색</label>
+                            <input type="radio" id="bg-custom" name="bgMode" value="custom">
+                            <label for="bg-custom">사용자 지정</label>
+                        </div>
+                        <input type="color" id="bgColor" value="#ffffff" style="margin-top:8px;" aria-label="배경색">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="noise">빈티지 노이즈 강도 (0 = 없음)</label>
+                        <input type="range" id="noise" min="0" max="100" value="0">
+                        <span class="range-value" id="noise-value">0</span>
+                    </div>
+
+                    <div class="section-title" style="margin-top:20px;">저장 설정</div>
+
+                    <div class="form-group">
+                        <label for="exportDpi">해상도</label>
+                        <select id="exportDpi" class="dpi-select">
+                            <option value="300">300dpi — 일반 문서</option>
+                            <option value="600" selected>600dpi — 권장 (인쇄해도 선명)</option>
+                            <option value="1200">1200dpi — 크게 확대할 때</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="margin">도장 바깥 여백</label>
+                        <input type="range" id="margin" min="0" max="50" value="10">
+                        <span class="range-value" id="margin-value">1.0mm</span>
+                    </div>
+
+                    <div class="export-info" id="exportInfo"></div>
+
+                    <div class="button-group">
+                        <button class="btn-primary" onclick="downloadCurrentStamp()">PNG 다운로드</button>
+                        <button class="btn-primary" onclick="copyCurrentStamp()">클립보드 복사</button>
+                        <button class="btn-secondary" onclick="resetForm()">초기화</button>
+                    </div>
+                </div>
+
+                <div class="preview-panel">
+                    <h3 style="margin-bottom: 16px; color: #555;">미리보기</h3>
+                    <canvas id="canvas" width="400" height="400"></canvas>
+                    <div class="preview-note" id="previewNote"></div>
+
+                    <div style="width: 100%;">
+                        <div class="section-title" style="margin-top:16px;">현재 설정을 프리셋으로 저장</div>
+                        <div style="display:flex; gap:8px;">
+                            <input type="text" id="newPresetName" maxlength="60" placeholder="프리셋 이름 (예: 요양원 대표 직인)" aria-label="프리셋 이름">
+                            <button class="btn-primary btn-small" onclick="saveCurrentAsPreset()">저장</button>
+                        </div>
+
+                        <div class="section-title" style="margin-top:16px;">최근 사용 이름</div>
+                        <div class="recent-list" id="recentList">
+                            <div class="empty-state" style="padding:12px;">아직 기록이 없습니다.</div>
+                        </div>
+                    </div>
+
+                    <div class="info-box" style="width:100%;">
+                        <strong>💡 사용 팁</strong><br>
+                        • 크기는 실제 mm입니다. PNG를 문서에 그림으로 넣으면 그 크기로 들어갑니다<br>
+                        • '클립보드 복사' 뒤 한글·워드에서 Ctrl+V<br>
+                        • 자주 쓰는 설정은 프리셋으로 저장 (바로 위)<br>
+                        • 여러 명은 '일괄 생성' 탭에서 ZIP으로 한 번에
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 탭 2: 스타일 프리셋 -->
+        <div class="tab-panel" id="tab-preset">
+            <div class="control-panel" style="margin-bottom:20px;">
+                <div class="section-title">프리셋 관리</div>
+                <p style="color:#666; margin-bottom:12px; font-size:14px;">
+                    저장된 스타일 프리셋을 불러와 단일 생성 또는 일괄 생성에 쓸 수 있습니다.
+                </p>
+                <div class="button-group">
+                    <button class="btn-secondary btn-small" onclick="exportPresets()">📤 JSON 내보내기</button>
+                    <button class="btn-secondary btn-small" onclick="document.getElementById('importFile').click()">📥 JSON 가져오기</button>
+                    <button class="btn-secondary btn-small" onclick="restoreDefaultPresets()">기본 프리셋 복원</button>
+                    <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importPresets(event)">
+                </div>
+            </div>
+
+            <div class="preset-grid" id="presetGrid">
+                <div class="empty-state">프리셋이 없습니다. 단일 생성 탭에서 저장하세요.</div>
+            </div>
+        </div>
+
+        <!-- 탭 3: 일괄 생성 -->
+        <div class="tab-panel" id="tab-batch">
+            <div class="batch-layout">
+                <div class="control-panel">
+                    <div class="section-title">1. 스타일 프리셋 선택</div>
+                    <div class="form-group">
+                        <select id="batchPreset" aria-label="스타일 프리셋"></select>
+                    </div>
+
+                    <div class="section-title" style="margin-top:20px;">2. 이름 목록 입력</div>
+                    <div class="form-group">
+                        <label for="batchNames">한 줄에 한 명 (엑셀에서 복사해 붙여도 됩니다)</label>
+                        <textarea id="batchNames" placeholder="홍길동&#10;김철수&#10;이영희&#10;대표이사|박민수"></textarea>
+                    </div>
+
+                    <div class="button-group">
+                        <button class="btn-secondary btn-small" onclick="document.getElementById('batchFile').click()">파일 업로드 (.txt/.csv)</button>
+                        <input type="file" id="batchFile" accept=".txt,.csv" style="display:none;" onchange="loadBatchFile(event)">
+                    </div>
+
+                    <div class="section-title" style="margin-top:20px;">3. 저장 설정</div>
+                    <div class="form-group">
+                        <label for="batchPrefix">파일명 머리말 (선택)</label>
+                        <input type="text" id="batchPrefix" placeholder="예: ○○요양원 → ○○요양원_홍길동.png">
+                    </div>
+                    <div class="form-group">
+                        <label for="batchDpi">해상도</label>
+                        <select id="batchDpi" class="dpi-select">
+                            <option value="300">300dpi — 일반 문서</option>
+                            <option value="600" selected>600dpi — 권장 (인쇄해도 선명)</option>
+                            <option value="1200">1200dpi — 크게 확대할 때</option>
+                        </select>
+                    </div>
+
+                    <div class="section-title" style="margin-top:20px;">4. 생성 / 저장</div>
+                    <div class="button-group">
+                        <button class="btn-secondary" onclick="renderBatch()">미리보기 생성</button>
+                    </div>
+                    <div class="button-group" style="margin-top:8px;">
+                        <button class="btn-primary" id="batchZipBtn" onclick="downloadBatchZip()">전체를 ZIP 한 파일로 저장</button>
+                    </div>
+
+                    <div class="info-box">
+                        <strong>💡 안내</strong><br>
+                        • ZIP 한 파일로 받으므로 브라우저의 '여러 파일 다운로드' 허용이 필요 없습니다<br>
+                        • 카드마다 따로 저장하거나 복사할 수도 있습니다<br>
+                        • '직책|이름'으로 쓰면 그 줄만 2단 직인이 됩니다<br>
+                        • 여백은 '단일 생성' 탭의 저장 설정을 따릅니다
+                    </div>
+                </div>
+
+                <div class="batch-result">
+                    <div class="section-title">미리보기 (<span id="batchCount">0</span>개)</div>
+                    <div class="batch-grid" id="batchGrid">
+                        <div class="empty-state" style="grid-column:1/-1;">좌측에서 이름을 입력하고 '미리보기 생성'을 눌러주세요.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 탭 4: 스캔 도장 보정 (v2.1) -->
+        <div class="tab-panel" id="tab-seal">
+            <div class="main-content">
+                <div class="control-panel">
+                    <div class="section-title">1. 도장 사진·스캔 올리기</div>
+                    <div class="seal-drop" id="sealDrop" tabindex="0" role="button" aria-label="도장 이미지 선택">
+                        <div class="seal-drop-icon">📷</div>
+                        <div><strong>여기에 끌어다 놓거나 눌러서 선택</strong></div>
+                        <div class="seal-drop-sub">흰 종이에 찍은 <strong>붉은 도장</strong>의 사진·스캔 (JPG·PNG 등, 검붉은 직인 인주 포함)<br>
+                            이미지를 복사한 뒤 이 탭에서 Ctrl+V로 붙여넣어도 됩니다</div>
+                        <div class="seal-file-name" id="sealFileName"></div>
+                    </div>
+                    <input type="file" id="sealFile" accept="image/*" style="display:none;">
+
+                    <div class="section-title" style="margin-top:20px;">2. 보정 설정</div>
+
+                    <div class="form-group">
+                        <label for="sealRotateNum">회전 (원형 도장 바로 세우기)</label>
+                        <div class="size-row">
+                            <input type="range" id="sealRotate" min="-180" max="180" step="1" value="0" aria-label="회전 슬라이더">
+                            <input type="number" id="sealRotateNum" min="-180" max="180" step="1" value="0">
+                            <span class="unit">°</span>
+                        </div>
+                        <div class="hint">양수 = 시계 방향. 원형 도장은 글자 방향을 자동으로 맞추지 않습니다. 사각 도장은 테두리에 맞춰 저절로 바로 섭니다.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sealSmooth">선명도 (가장자리 다듬기)</label>
+                        <input type="range" id="sealSmooth" min="0" max="2" step="0.1" value="1">
+                        <span class="range-value" id="sealSmooth-value">보통</span>
+                        <div class="hint">번진 가장자리·계단을 매끈하고 또렷하게 세웁니다. 0이면 끕니다.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sealWeight">획 굵기</label>
+                        <input type="range" id="sealWeight" min="-1" max="1" step="0.1" value="0">
+                        <span class="range-value" id="sealWeight-value">그대로</span>
+                        <div class="hint">옅고 가늘게 찍힌 도장은 조금 굵게 하면 또렷해집니다. 선명도가 켜져 있을 때 적용됩니다.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sealTexture">인주 질감</label>
+                        <input type="range" id="sealTexture" min="0" max="1" step="0.1" value="0">
+                        <span class="range-value" id="sealTexture-value">깔끔하게(단색)</span>
+                        <div class="hint">올리면 인주가 묻은 농도 차이(얼룩)를 남겨 실제로 찍은 느낌이 납니다.</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>인주 색</label>
+                        <div class="option-row">
+                            <input type="radio" id="sealColor-auto" name="sealColorMode" value="auto" checked>
+                            <label for="sealColor-auto">자동 (또렷한 빨강)</label>
+                            <input type="radio" id="sealColor-original" name="sealColorMode" value="original">
+                            <label for="sealColor-original">원본 색</label>
+                            <input type="radio" id="sealColor-custom" name="sealColorMode" value="custom">
+                            <label for="sealColor-custom">직접 지정</label>
+                        </div>
+                        <input type="color" id="sealColor" value="#c8102e" aria-label="인주 색 직접 지정">
+                    </div>
+
+                    <div class="check-row">
+                        <input type="checkbox" id="sealToCircle" checked>
+                        <label for="sealToCircle">비스듬히 찍혀 찌그러진 원을 원으로 펴기</label>
+                    </div>
+                    <div class="check-row">
+                        <input type="checkbox" id="sealRepair" checked>
+                        <label for="sealRepair">끊긴 획 보완 (흔적이 있는 작은 틈만)</label>
+                    </div>
+
+                    <div class="section-title" style="margin-top:20px;">3. 저장 설정</div>
+
+                    <div class="form-group">
+                        <label for="sealSizeMm">도장 크기 (긴 쪽, 실제 도장 지름)</label>
+                        <div class="size-row">
+                            <input type="range" id="sealSize" min="80" max="400" value="150" aria-label="도장 크기 슬라이더">
+                            <input type="number" id="sealSizeMm" min="8" max="40" step="0.1" value="15.0">
+                            <span class="unit">mm</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sealMarginMm">도장 바깥 여백</label>
+                        <div class="size-row">
+                            <input type="range" id="sealMargin" min="0" max="50" value="5" aria-label="여백 슬라이더">
+                            <input type="number" id="sealMarginMm" min="0" max="5" step="0.1" value="0.5">
+                            <span class="unit">mm</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sealDpi">해상도</label>
+                        <select id="sealDpi" class="dpi-select">
+                            <option value="300">300dpi — 일반 문서</option>
+                            <option value="600" selected>600dpi — 권장 (인쇄해도 선명)</option>
+                            <option value="1200">1200dpi — 크게 확대할 때</option>
+                        </select>
+                    </div>
+
+                    <div class="export-info" id="sealExportInfo"></div>
+
+                    <div class="button-group">
+                        <button class="btn-primary" id="sealDownloadBtn" disabled>PNG 다운로드</button>
+                        <button class="btn-primary" id="sealCopyBtn" disabled>클립보드 복사</button>
+                        <button class="btn-secondary" id="sealResetBtn">설정 초기화</button>
+                    </div>
+                </div>
+
+                <div class="preview-panel">
+                    <h3 style="margin-bottom: 16px; color: #555;">미리보기</h3>
+                    <div class="option-row seal-bg-row">
+                        <input type="radio" id="sealBg-check" name="sealBg" value="check" checked>
+                        <label for="sealBg-check">투명 확인 (회색 칸 = 투명)</label>
+                        <input type="radio" id="sealBg-white" name="sealBg" value="white">
+                        <label for="sealBg-white">흰 종이 위</label>
+                    </div>
+                    <div class="seal-compare">
+                        <figure>
+                            <figcaption>원본</figcaption>
+                            <canvas id="sealSrcCanvas" width="280" height="280"></canvas>
+                        </figure>
+                        <figure>
+                            <figcaption>보정본</figcaption>
+                            <canvas id="sealOutCanvas" width="280" height="280"></canvas>
+                        </figure>
+                    </div>
+                    <div class="seal-status" id="sealStatus">이미지를 올리면 원본과 보정본이 나란히 나옵니다.</div>
+                    <div class="export-info" id="sealRecord" style="width:100%;"></div>
+
+                    <div class="info-box" style="width:100%;">
+                        <strong>💡 사용 팁</strong><br>
+                        • 밝은 곳에서 도장에 가까이 대고 찍거나 300dpi 이상으로 스캔하면 가장 깨끗합니다<br>
+                        • 그림자·누런 종이·비스듬히 찍힌 모양은 자동으로 바로잡습니다<br>
+                        • 원본에 거의 찍히지 않은 부분은 새로 그려 넣지 않습니다(도장 모양 보존)<br>
+                        • <strong>본인 도장 또는 사용을 허락받은 도장만</strong> 보정하고, 보정한 파일은 인감처럼 관리하세요<br>
+                        • 사진은 이 PC 브라우저 안에서만 처리되며 어디로도 전송되지 않습니다
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 푸터 법적 고지 -->
+        <div class="footer-notice">
+            ※ 본 도구로 생성된 도장 이미지는 <strong>전자문서 서명용 참고 이미지</strong>이며,<br>
+            법적 효력을 갖는 인감은 <strong>실물 제작 및 인감등록</strong>이 필요합니다.<br>
+            본 프로그램은 내부 업무 편의를 위한 것이며, 법률상 인감 대체 용도로 사용할 수 없습니다.<br>
+            <span style="color:#aaa;">권장 브라우저: Chrome · Edge · 네이버 웨일 최신 버전</span>
+            <span class="credit">원제작: <a href="https://search.naver.com/search.naver?where=nexearch&sm=tab_etc&mra=bjky&x_csa=%7B%22fromUi%22%3A%22kb%22%7D&pkid=1&os=34303933&qvt=0&query=%EC%9D%B4%EA%B2%BD%EC%84%9D%EB%85%B8%EB%AC%B4%EC%82%AC%20%ED%94%84%EB%A1%9C%ED%95%84" target="_blank" rel="noopener noreferrer">공인노무사 이경석</a> (막도장 생성기 v2.1 · 2026.12.09) · TEAM JINO 업무 시스템용으로 화면과 로그인을 맞췄습니다</span>
+        </div>
+    </div>
+    </div><!-- /#app -->
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- ===== 순수 계산부: 화면(DOM)을 쓰지 않는다. tests/test_core.py가 이 블록만 떼어 내 시험한다 ===== -->
+    <script id="core-logic">
+        // ----- 단위 -----
+        const PX_PER_MM = 10;                 // 설계 단위: 10px = 1mm (v1 프리셋의 px 값을 그대로 쓴다)
+        const BASE_DPI = PX_PER_MM * 25.4;    // 설계 단위 그대로 그리면 254dpi
+        const DPI_CHOICES = [300, 600, 1200];
+        const FONT_CHOICES = ["'Malgun Gothic'", "'Batang'", "'Gulim'", "'Dotum'", "'Gungsuh'", "'HY견고딕', 'Malgun Gothic'"];
+
+        function pxToMm(px) { return Math.round(Number(px)) / PX_PER_MM; }
+        function mmToPx(mm) { return Math.round(Number(mm) * PX_PER_MM); }
+        function dpiToScale(dpi) { return dpi / BASE_DPI; }
+
+        // 테두리 바깥쪽 절반이 잘리지 않도록 여백의 하한을 둔다.
+        function effectiveMargin(border, margin) {
+            return Math.max(Number(margin) || 0, Math.ceil(border / 2) + 1);
+        }
+
+        // 저장 이미지의 픽셀 크기
+        function exportPixelSize(width, height, margin, dpi) {
+            const scale = dpiToScale(dpi);
+            return {
+                w: Math.max(1, Math.round((width + margin * 2) * scale)),
+                h: Math.max(1, Math.round((height + margin * 2) * scale))
+            };
+        }
+
+        // ----- 설정값 정리 -----
+        function clampNum(v, min, max, fallback) {
+            const n = Number(v);
+            if (v === null || v === undefined || v === '' || !Number.isFinite(n)) return fallback;
+            return Math.min(max, Math.max(min, Math.round(n)));
+        }
+
+        // 구 프리셋(size + widthRatio)을 신 구조(width + height)로 바꾸고, 범위를 벗어난 값을 바로잡는다.
+        function normalizeSettings(raw) {
+            const s = raw || {};
+            let w = s.width, h = s.height;
+            if (w == null || h == null) {
+                const size = Number(s.size) || 200;
+                const ratio = Number(s.widthRatio) || 75;
+                h = size;
+                w = Math.round(size * ratio / 100);
+            }
+            return {
+                width: clampNum(w, 80, 400, 150),
+                height: clampNum(h, 80, 400, 200),
+                border: clampNum(s.border, 2, 15, 6),
+                fontSize: clampNum(s.fontSize, 20, 100, 40),
+                color: /^#[0-9a-fA-F]{6}$/.test(s.color || '') ? s.color : '#dc3545',
+                fontFamily: FONT_CHOICES.includes(s.fontFamily) ? s.fontFamily : FONT_CHOICES[0],
+                autoFit: !!s.autoFit,
+                bgMode: ['transparent', 'white', 'custom'].includes(s.bgMode) ? s.bgMode : 'transparent',
+                bgColor: /^#[0-9a-fA-F]{6}$/.test(s.bgColor || '') ? s.bgColor : '#ffffff',
+                noise: clampNum(s.noise, 0, 100, 0),
+                stampMode: ['single', 'title'].includes(s.stampMode) ? s.stampMode : 'single',
+                titleText: String(s.titleText == null ? '' : s.titleText).slice(0, 30),
+                shape: ['ellipse', 'rect', 'round'].includes(s.shape) ? s.shape : 'ellipse',
+                textDir: ['auto', 'vertical', 'horizontal'].includes(s.textDir) ? s.textDir : 'auto',
+                lockRatio: !!s.lockRatio
+            };
+        }
+
+        // 글자 방향: '자동'이면 가로로 긴 도장만 가로쓰기
+        function resolveTextDir(s) {
+            if (s.textDir === 'vertical' || s.textDir === 'horizontal') return s.textDir;
+            return s.width >= s.height * 1.3 ? 'horizontal' : 'vertical';
+        }
+
+        // ----- 글자가 들어갈 수 있는 영역 -----
+        function shapePad(rx, ry) { return Math.max(1.5, Math.min(rx, ry) * 0.02); }
+
+        // 중심에서 세로로 y만큼 떨어진 높이에서, 테두리 안쪽에 글자를 놓을 수 있는 반폭
+        function innerHalfWidth(shape, rx, ry, border, y) {
+            const pad = shapePad(rx, ry);
+            const irx = rx - border / 2 - pad;
+            const iry = ry - border / 2 - pad;
+            const ay = Math.abs(y);
+            if (irx <= 0 || iry <= 0 || ay > iry) return 0;
+            if (shape === 'rect') return irx;
+            if (shape === 'round') {
+                const ri = Math.max(0, Math.min(rx, ry) * 0.25 - border / 2 - pad);
+                const straight = iry - ri;
+                if (ay <= straight) return irx;
+                const dy = ay - straight;
+                return irx - ri + Math.sqrt(Math.max(0, ri * ri - dy * dy));
+            }
+            return irx * Math.sqrt(Math.max(0, 1 - (ay / iry) * (ay / iry)));
+        }
+
+        // 세로 범위 [y1, y2]에 걸친 글자 줄이 쓸 수 있는 반폭 (볼록 도형이므로 양 끝 중 좁은 쪽)
+        function bandHalfWidth(shape, rx, ry, border, y1, y2) {
+            return Math.min(innerHalfWidth(shape, rx, ry, border, y1), innerHalfWidth(shape, rx, ry, border, y2));
+        }
+
+        // 세로쓰기 시작 글자 크기 (v1 식 유지): 글자 간격 = 크기×1.15, 전체 높이 ≤ 세로×0.82
+        function computeAutoFontSize(charCount, radiusY) {
+            const usable = 2 * radiusY * 0.82;
+            const fs = usable / (Math.max(charCount, 1) * 1.15);
+            return Math.max(16, Math.min(fs, radiusY * 0.9));
+        }
+
+        // fits(크기)가 참이 될 때까지 3%씩 줄인다.
+        function shrinkToFit(startSize, fits, minSize) {
+            let fs = startSize;
+            const floor = minSize || 4;
+            for (let i = 0; i < 200 && fs > floor && !fits(fs); i++) fs *= 0.97;
+            return Math.max(fs, floor);
+        }
+
+        // ----- 빈티지 노이즈 (같은 도장이면 언제 그려도 같은 무늬) -----
+        function hashString(str) {
+            let h = 0x811c9dc5;
+            const s = String(str);
+            for (let i = 0; i < s.length; i++) {
+                h ^= s.charCodeAt(i);
+                h = Math.imul(h, 0x01000193);
+            }
+            return h >>> 0;
+        }
+
+        // 0.1mm 칸(x, y)마다 0 이상 1 미만의 고정된 값을 돌려준다.
+        function cellNoise(x, y, seed) {
+            let h = (seed ^ Math.imul(x, 0x9E3779B1) ^ Math.imul(y, 0x85EBCA77)) | 0;
+            h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D);
+            h = Math.imul(h ^ (h >>> 12), 0x297A2D39);
+            h ^= h >>> 15;
+            return (h >>> 0) / 4294967296;
+        }
+
+        // 노이즈 강도(0~100) → 칸이 긁혀 나갈 확률 (v1과 같은 비율)
+        function noiseThreshold(intensity) { return (intensity / 100) * 0.15; }
+
+        // ----- CRC32 (PNG 청크·ZIP 공용) -----
+        const CRC_TABLE = (() => {
+            const t = new Uint32Array(256);
+            for (let n = 0; n < 256; n++) {
+                let c = n;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                t[n] = c >>> 0;
+            }
+            return t;
+        })();
+
+        function crc32(bytes, start, end) {
+            let c = 0xFFFFFFFF;
+            const from = start || 0;
+            const to = end == null ? bytes.length : end;
+            for (let i = from; i < to; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+            return (c ^ 0xFFFFFFFF) >>> 0;
+        }
+
+        function concatBytes(parts) {
+            let total = 0;
+            parts.forEach(p => { total += p.length; });
+            const out = new Uint8Array(total);
+            let off = 0;
+            parts.forEach(p => { out.set(p, off); off += p.length; });
+            return out;
+        }
+
+        // ----- PNG에 해상도(pHYs) 기록: 문서에 넣었을 때 실제 mm 크기로 들어가게 한다 -----
+        function setPngDpi(bytes, dpi) {
+            const SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+            for (let i = 0; i < 8; i++) {
+                if (bytes[i] !== SIG[i]) throw new Error('PNG 형식이 아닙니다.');
+            }
+            const ppm = Math.round(dpi / 0.0254); // 미터당 픽셀 수
+            const chunk = new Uint8Array(21);     // 길이 4 + 이름 4 + 내용 9 + CRC 4
+            const cv = new DataView(chunk.buffer);
+            cv.setUint32(0, 9);
+            chunk.set([0x70, 0x48, 0x59, 0x73], 4); // 'pHYs'
+            cv.setUint32(8, ppm);
+            cv.setUint32(12, ppm);
+            chunk[16] = 1; // 단위: 미터
+            cv.setUint32(17, crc32(chunk, 4, 17));
+
+            const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const parts = [bytes.subarray(0, 8)];
+            let off = 8, inserted = false;
+            while (off + 12 <= bytes.length) {
+                const len = view.getUint32(off);
+                const type = String.fromCharCode(bytes[off + 4], bytes[off + 5], bytes[off + 6], bytes[off + 7]);
+                const end = off + 12 + len;
+                if (end > bytes.length) throw new Error('PNG 파일이 손상되었습니다.');
+                if (type !== 'pHYs') parts.push(bytes.subarray(off, end)); // 기존 해상도 정보는 버린다
+                if (type === 'IHDR') { parts.push(chunk); inserted = true; }
+                off = end;
+            }
+            if (off !== bytes.length) throw new Error('PNG 파일이 손상되었습니다.'); // 끝이 잘렸거나 군더더기가 붙음
+            if (!inserted) throw new Error('PNG 머리 정보(IHDR)가 없습니다.');
+            return concatBytes(parts);
+        }
+
+        // ----- 파일 이름 -----
+        function safeFileName(name) {
+            const cleaned = String(name == null ? '' : name)
+                .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_')
+                .replace(/\s+/g, ' ')
+                .replace(/^[ .]+|[ .]+$/g, '');
+            return cleaned || '도장';
+        }
+
+        // 같은 이름(동명이인)이 있으면 _2, _3 … 을 붙인다. 대소문자는 구분하지 않는다(Windows 기준).
+        function uniqueFileNames(names) {
+            const used = new Set();
+            return names.map(full => {
+                const dot = full.lastIndexOf('.');
+                const base = dot > 0 ? full.slice(0, dot) : full;
+                const ext = dot > 0 ? full.slice(dot) : '';
+                let candidate = full, n = 1;
+                while (used.has(candidate.toLowerCase())) {
+                    n++;
+                    candidate = base + '_' + n + ext;
+                }
+                used.add(candidate.toLowerCase());
+                return candidate;
+            });
+        }
+
+        // ----- ZIP (무압축 저장 방식, 파일명은 UTF-8) -----
+        function makeZip(files, date) {
+            const enc = new TextEncoder();
+            const d = date || new Date();
+            const year = Math.max(1980, d.getFullYear());
+            const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+            const dosDate = ((year - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+            const body = [], central = [];
+            let offset = 0;
+
+            files.forEach(f => {
+                const nameBytes = enc.encode(f.name);
+                const data = f.data;
+                const crc = crc32(data);
+
+                const local = new Uint8Array(30 + nameBytes.length);
+                const lv = new DataView(local.buffer);
+                lv.setUint32(0, 0x04034b50, true);
+                lv.setUint16(4, 20, true);       // 풀 때 필요한 버전
+                lv.setUint16(6, 0x0800, true);   // 파일명 UTF-8
+                lv.setUint16(8, 0, true);        // 무압축
+                lv.setUint16(10, dosTime, true);
+                lv.setUint16(12, dosDate, true);
+                lv.setUint32(14, crc, true);
+                lv.setUint32(18, data.length, true);
+                lv.setUint32(22, data.length, true);
+                lv.setUint16(26, nameBytes.length, true);
+                lv.setUint16(28, 0, true);
+                local.set(nameBytes, 30);
+
+                const cen = new Uint8Array(46 + nameBytes.length);
+                const cv = new DataView(cen.buffer);
+                cv.setUint32(0, 0x02014b50, true);
+                cv.setUint16(4, 20, true);
+                cv.setUint16(6, 20, true);
+                cv.setUint16(8, 0x0800, true);
+                cv.setUint16(10, 0, true);
+                cv.setUint16(12, dosTime, true);
+                cv.setUint16(14, dosDate, true);
+                cv.setUint32(16, crc, true);
+                cv.setUint32(20, data.length, true);
+                cv.setUint32(24, data.length, true);
+                cv.setUint16(28, nameBytes.length, true);
+                cv.setUint32(42, offset, true);  // 이 파일의 시작 위치
+                cen.set(nameBytes, 46);
+
+                body.push(local, data);
+                central.push(cen);
+                offset += local.length + data.length;
+            });
+
+            let centralSize = 0;
+            central.forEach(c => { centralSize += c.length; });
+            const end = new Uint8Array(22);
+            const ev = new DataView(end.buffer);
+            ev.setUint32(0, 0x06054b50, true);
+            ev.setUint16(8, files.length, true);
+            ev.setUint16(10, files.length, true);
+            ev.setUint32(12, centralSize, true);
+            ev.setUint32(16, offset, true);
+            return concatBytes(body.concat(central, [end]));
+        }
+
+        // ----- 명단 파일 글자 인코딩: UTF-8이 아니면 엑셀 기본값(CP949)으로 읽는다 -----
+        function decodeTextBytes(bytes) {
+            if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+                return new TextDecoder('utf-16le').decode(bytes.subarray(2));
+            }
+            try {
+                return new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/^﻿/, '');
+            } catch (e) {
+                return new TextDecoder('euc-kr').decode(bytes);
+            }
+        }
+
+        // ----- 이름 목록 해석 -----
+        // 한 줄에 한 명. 쉼표·탭으로 나뉜 표(엑셀 복사, CSV)도 받는다.
+        // 첫 줄에 '이름'·'성명' 칸이 있으면 머리글로 보고 그 열을 이름으로 쓴다('직책'·'직위' 열이 있으면 직책).
+        // 머리글이 없으면 첫 열이 이름이다. '직책|이름' 표기는 어느 경우에나 통한다.
+        const NAME_HEADERS = ['이름', '성명', '성함', 'name'];
+        const TITLE_HEADERS = ['직책', '직위', '직급', 'title'];
+
+        // CSV의 따옴표 안 쉼표·줄바꿈과 엑셀의 탭 구분 열을 보존한다.
+        function readNameRows(raw) {
+            const text = String(raw ?? '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+            const delimiter = text.trimStart().split('\n', 1)[0].includes('\t') ? '\t' : ',';
+            const rows = [];
+            let cells = [], value = '', quoted = false;
+            for (let i = 0; i <= text.length; i++) {
+                const c = text[i];
+                if (quoted && c === '"' && text[i + 1] === '"') {
+                    value += '"';
+                    i++;
+                } else if (c === '"' && (quoted || !value.trim())) {
+                    quoted = !quoted;
+                } else if (c === undefined || (!quoted && (c === delimiter || c === '\n'))) {
+                    cells.push(value.trim());
+                    value = '';
+                    if (c !== delimiter) {
+                        if (cells.some(Boolean)) rows.push(cells);
+                        cells = [];
+                    }
+                } else {
+                    value += c === '\n' ? ' ' : c;
+                }
+            }
+            return rows;
+        }
+
+        function parseNameList(raw) {
+            const rows = readNameRows(raw);
+            if (!rows.length) return [];
+
+            const head = rows[0].map(c => c.replace(/\s/g, '').toLowerCase());
+            let nameCol = head.findIndex(c => NAME_HEADERS.includes(c));
+            let titleCol = -1;
+            if (nameCol >= 0) {
+                titleCol = head.findIndex(c => TITLE_HEADERS.includes(c));
+                rows.shift();
+            } else {
+                nameCol = 0;
+            }
+
+            const out = [];
+            rows.forEach(cells => {
+                let name = cells[nameCol] || '';
+                let title = titleCol >= 0 ? (cells[titleCol] || '') : '';
+                if (name.includes('|')) {
+                    const parts = name.split('|');
+                    title = parts[0].trim();
+                    name = parts.slice(1).join('|').trim();
+                }
+                if (name) out.push({ title: title, name: name });
+            });
+            return out;
+        }
+
+        // ----- 프리셋 가져오기 -----
+        function sanitizePreset(p) {
+            if (!p || typeof p !== 'object' || typeof p.name !== 'string') return null;
+            const name = p.name.trim().slice(0, 60);
+            if (!name || !p.settings || typeof p.settings !== 'object') return null;
+            return { name: name, settings: normalizeSettings(p.settings) };
+        }
+
+        // mode: 'merge' = 기존 목록에 추가(같은 이름은 건너뜀), 'replace' = 전체 교체.
+        // 쓸 수 있는 프리셋이 하나도 없으면 어느 쪽이든 기존 목록을 그대로 돌려준다.
+        function mergePresets(existing, imported, mode) {
+            const valid = [];
+            let invalid = 0;
+            (Array.isArray(imported) ? imported : []).forEach(p => {
+                const sp = sanitizePreset(p);
+                if (sp) valid.push(sp); else invalid++;
+            });
+            if (!valid.length) return { list: existing.slice(), added: 0, skipped: 0, invalid: invalid };
+
+            const list = mode === 'replace' ? [] : existing.slice();
+            let added = 0, skipped = 0;
+            valid.forEach(p => {
+                if (list.some(x => x.name === p.name)) skipped++;
+                else { list.push(p); added++; }
+            });
+            return { list: list, added: added, skipped: skipped, invalid: invalid };
+        }
+    </script>
+
+    <!-- ===== 스캔 도장 보정 계산부: 화면(DOM)을 쓰지 않는다. tests/test_seal.py가 이 블록만 떼어 내 시험한다 =====
+         기준본은 파이썬 스킬 ~/.claude/skills/seal-cleanup/scripts/seal_core.py 이다. 값·순서를 바꾸면 양쪽을 함께 고친다. -->
+    <script id="seal-logic">
+        // ----- 기준값 (근거: seal-cleanup 스킬 references/기준.md) -----
+        const SEAL_BG_MAX_SIDE = 1200;       // 배경 추정은 이 크기로 줄여서
+        const SEAL_PAPER_SAT_MAX = 0.12;     // 종이로 볼 화소의 채도 상한
+        const SEAL_DENSITY_FLOOR = 0.08;     // 이보다 옅으면 종이 질감
+        const SEAL_RED_RATIO_LO = 0.08;      // 붉은 정도 (R-max(G,B))/농도 하한. 검정·연필은 0.04 이하
+        const SEAL_RED_RATIO_HI = 0.16;      // 상한. 검붉은(자주·고동) 직인 인주도 대부분 이 위
+        const SEAL_BORDER_ACCEPT = 0.70;     // 테두리 선 위 잉크 비율이 이 이상이어야 원·사각으로 인정
+        const SEAL_MIN_AXIS_RATIO = 0.80;    // 단축/장축이 이보다 작으면 원래 타원 도장
+        const SEAL_WORK_MAX_SIDE = 1600;     // 화면에서 처리할 때 원본을 이 크기로 줄인다(속도)
+
+        // ----- 작은 도구 -----
+        function sealImg(w, h, d) { return { w: w, h: h, d: d || new Float32Array(w * h) }; }
+        function sealClip(v, a, b) { return v < a ? a : (v > b ? b : v); }
+        function sealSmooth(x, a, b) {
+            const t = sealClip((x - a) / Math.max(b - a, 1e-6), 0, 1);
+            return t * t * (3 - 2 * t);
+        }
+        // 파이썬 round()와 같은 '짝수 쪽 반올림'
+        function sealRound(x) {
+            const f = Math.floor(x), r = x - f;
+            if (r > 0.5) return f + 1;
+            if (r < 0.5) return f;
+            return (f % 2 === 0) ? f : f + 1;
+        }
+        // numpy percentile(선형 보간)과 같은 백분위수
+        function sealPercentile(values, q) {
+            const n = values.length;
+            if (!n) return NaN;
+            const s = Float64Array.from(values).sort();
+            const pos = (n - 1) * q / 100, lo = Math.floor(pos), hi = Math.min(n - 1, lo + 1);
+            return s[lo] + (s[hi] - s[lo]) * (pos - lo);
+        }
+        function sealMap(img, fn) {
+            const out = sealImg(img.w, img.h);
+            for (let i = 0; i < img.d.length; i++) out.d[i] = fn(img.d[i], i);
+            return out;
+        }
+
+        // ----- 흐리기: 작은 시그마는 정확한 가우시안(경계 반사), 큰 시그마는 상자 흐리기 3번(근사) -----
+        function sealGaussExact(img, sigma) {
+            const { w, h } = img;
+            const ksize = (Math.round(sigma * 4 * 2 + 1)) | 1;
+            const r = (ksize - 1) >> 1;
+            const k = new Float64Array(2 * r + 1);
+            let sum = 0;
+            for (let i = -r; i <= r; i++) { k[i + r] = Math.exp(-(i * i) / (2 * sigma * sigma)); sum += k[i + r]; }
+            for (let i = 0; i < k.length; i++) k[i] /= sum;
+            const refl = (i, n) => {
+                if (n === 1) return 0;
+                while (i < 0 || i >= n) { if (i < 0) i = -i; if (i >= n) i = 2 * n - 2 - i; }
+                return i;
+            };
+            const tmp = new Float32Array(w * h), out = new Float32Array(w * h);
+            for (let y = 0; y < h; y++) {
+                const row = y * w;
+                for (let x = 0; x < w; x++) {
+                    let acc = 0;
+                    for (let i = -r; i <= r; i++) acc += k[i + r] * img.d[row + refl(x + i, w)];
+                    tmp[row + x] = acc;
+                }
+            }
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    let acc = 0;
+                    for (let i = -r; i <= r; i++) acc += k[i + r] * tmp[refl(y + i, h) * w + x];
+                    out[y * w + x] = acc;
+                }
+            }
+            return sealImg(w, h, out);
+        }
+        function sealBoxSizes(sigma, n) {
+            const wIdeal = Math.sqrt((12 * sigma * sigma / n) + 1);
+            let wl = Math.floor(wIdeal); if (wl % 2 === 0) wl--;
+            const wu = wl + 2;
+            const mIdeal = (12 * sigma * sigma - n * wl * wl - 4 * n * wl - 3 * n) / (-4 * wl - 4);
+            const m = Math.round(mIdeal);
+            const sizes = [];
+            for (let i = 0; i < n; i++) sizes.push(i < m ? wl : wu);
+            return sizes;
+        }
+        function sealBox1D(src, dst, w, h, r, horizontal) {
+            const n = horizontal ? w : h, lines = horizontal ? h : w;
+            const ext = new Float64Array(n + 2 * r + 1);
+            const norm = 1 / (2 * r + 1);
+            for (let l = 0; l < lines; l++) {
+                const at = i => horizontal ? src[l * w + i] : src[i * w + l];
+                ext[0] = 0;
+                for (let i = 0; i < n + 2 * r; i++) {
+                    const j = Math.min(n - 1, Math.max(0, i - r));
+                    ext[i + 1] = ext[i] + at(j);
+                }
+                for (let i = 0; i < n; i++) {
+                    const v = (ext[i + 2 * r + 1] - ext[i]) * norm;
+                    if (horizontal) dst[l * w + i] = v; else dst[i * w + l] = v;
+                }
+            }
+        }
+        function sealGaussianBlur(img, sigma) {
+            if (sigma <= 0) return sealImg(img.w, img.h, Float32Array.from(img.d));
+            if (sigma <= 4) return sealGaussExact(img, sigma);
+            const { w, h } = img;
+            let a = Float32Array.from(img.d), b = new Float32Array(w * h);
+            sealBoxSizes(sigma, 3).forEach(size => {
+                const r = (size - 1) >> 1;
+                sealBox1D(a, b, w, h, r, true);
+                sealBox1D(b, a, w, h, r, false);
+            });
+            return sealImg(w, h, a);
+        }
+
+        // ----- 크기 바꾸기 (OpenCV resize와 같은 좌표 규칙) -----
+        function sealCubicW(t) {
+            const A = -0.75, x = Math.abs(t);
+            if (x <= 1) return ((A + 2) * x - (A + 3)) * x * x + 1;
+            if (x < 2) return ((A * x - 5 * A) * x + 8 * A) * x - 4 * A;
+            return 0;
+        }
+        function sealAxisWeights(n, m, mode) {
+            // n: 원래 길이, m: 새 길이. 칸마다 [원래 위치, 가중치] 목록
+            const scale = n / m, list = [];
+            for (let i = 0; i < m; i++) {
+                const ws = [];
+                if (mode === 'area' && scale > 1) {
+                    const f1 = i * scale, f2 = f1 + scale;
+                    const s1 = Math.ceil(f1), s2 = Math.floor(f2);
+                    if (s1 > f1 && s1 - 1 < n) ws.push([s1 - 1, (s1 - f1) / scale]);
+                    for (let s = s1; s < s2 && s < n; s++) ws.push([s, 1 / scale]);
+                    if (f2 > s2 && s2 < n) ws.push([s2, Math.min(f2 - s2, 1) / scale]);
+                } else {
+                    const f = (i + 0.5) * scale - 0.5, s = Math.floor(f), t = f - s;
+                    if (mode === 'cubic') {
+                        for (let k = -1; k <= 2; k++) ws.push([Math.min(n - 1, Math.max(0, s + k)), sealCubicW(k - t)]);
+                    } else {
+                        ws.push([Math.min(n - 1, Math.max(0, s)), 1 - t]);
+                        ws.push([Math.min(n - 1, Math.max(0, s + 1)), t]);
+                    }
+                }
+                list.push(ws);
+            }
+            return list;
+        }
+        function sealResize(img, nw, nh, mode) {
+            const { w, h } = img;
+            if (nw === w && nh === h) return sealImg(w, h, Float32Array.from(img.d));
+            const wx = sealAxisWeights(w, nw, mode), wy = sealAxisWeights(h, nh, mode);
+            const tmp = new Float32Array(nw * h);
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < nw; x++) {
+                    let acc = 0;
+                    for (const [s, k] of wx[x]) acc += k * img.d[y * w + s];
+                    tmp[y * nw + x] = acc;
+                }
+            }
+            const out = new Float32Array(nw * nh);
+            for (let y = 0; y < nh; y++) {
+                for (let x = 0; x < nw; x++) {
+                    let acc = 0;
+                    for (const [s, k] of wy[y]) acc += k * tmp[s * nw + x];
+                    out[y * nw + x] = acc;
+                }
+            }
+            return sealImg(nw, nh, out);
+        }
+
+        // ----- 형태 연산: 원판(OpenCV 타원 요소와 같은 모양) 또는 정사각 -----
+        function sealRowExtreme(src, w, h, hw, isMax, out) {
+            // 한 줄씩 [x-hw, x+hw] 범위 최대(최소). 이미지 밖은 무시한다(van Herk–Gil–Werman, 화소당 비교 3번).
+            const k = 2 * hw + 1, len = w + 2 * hw;
+            const sg = isMax ? 1 : -1;               // 최소는 부호를 뒤집어 최대로 구한다
+            const pad = new Float32Array(len), g = new Float32Array(len), hh = new Float32Array(len);
+            for (let y = 0; y < h; y++) {
+                const row = y * w;
+                pad.fill(-Infinity);
+                for (let x = 0; x < w; x++) pad[x + hw] = sg * src[row + x];
+                for (let i = 0; i < len; i++) {
+                    const v = pad[i];
+                    g[i] = (i % k === 0) ? v : (g[i - 1] > v ? g[i - 1] : v);
+                }
+                for (let i = len - 1; i >= 0; i--) {
+                    const v = pad[i];
+                    hh[i] = (i === len - 1 || (i + 1) % k === 0) ? v : (hh[i + 1] > v ? hh[i + 1] : v);
+                }
+                for (let x = 0; x < w; x++) {
+                    const a = hh[x], b = g[x + k - 1];
+                    out[row + x] = sg * (a > b ? a : b);
+                }
+            }
+        }
+        function sealMorph(img, r, isMax, square) {
+            const { w, h } = img;
+            if (r <= 0) return sealImg(w, h, Float32Array.from(img.d));
+            const half = [];
+            for (let dy = -r; dy <= r; dy++) half.push(square ? r : sealRound(Math.sqrt(Math.max(0, r * r - dy * dy))));
+            const cache = new Map();
+            const rowFor = hw => {
+                if (!cache.has(hw)) { const o = new Float32Array(w * h); sealRowExtreme(img.d, w, h, hw, isMax, o); cache.set(hw, o); }
+                return cache.get(hw);
+            };
+            const out = new Float32Array(w * h).fill(isMax ? -Infinity : Infinity);
+            for (let i = 0; i < half.length; i++) {
+                const dy = i - r, rows = rowFor(half[i]);
+                for (let y = 0; y < h; y++) {
+                    const sy = y + dy;
+                    if (sy < 0 || sy >= h) continue;
+                    const o = y * w, s = sy * w;
+                    if (isMax) { for (let x = 0; x < w; x++) if (rows[s + x] > out[o + x]) out[o + x] = rows[s + x]; }
+                    else { for (let x = 0; x < w; x++) if (rows[s + x] < out[o + x]) out[o + x] = rows[s + x]; }
+                }
+            }
+            return sealImg(w, h, out);
+        }
+        // k: OpenCV 구조 요소 한 변(홀수). 원판 반지름 = (k-1)/2
+        function sealDilate(img, k, square) { return sealMorph(img, (k - 1) >> 1, true, !!square); }
+        function sealErode(img, k, square) { return sealMorph(img, (k - 1) >> 1, false, !!square); }
+
+        // ----- 거리 변환 (OpenCV DIST_L2, 3×3 근사: 0.955 / 1.3693) -----
+        function sealDistance(mask) {
+            const { w, h } = mask, INF = 1e9, a = 0.955, b = 1.3693;
+            const d = new Float32Array(w * h);
+            for (let i = 0; i < d.length; i++) d[i] = mask.d[i] > 0 ? INF : 0;
+            const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? INF : d[y * w + x];
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                const i = y * w + x; if (d[i] === 0) continue;
+                d[i] = Math.min(d[i], at(x - 1, y) + a, at(x, y - 1) + a, at(x - 1, y - 1) + b, at(x + 1, y - 1) + b);
+            }
+            for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) {
+                const i = y * w + x; if (d[i] === 0) continue;
+                d[i] = Math.min(d[i], at(x + 1, y) + a, at(x, y + 1) + a, at(x + 1, y + 1) + b, at(x - 1, y + 1) + b);
+            }
+            for (let i = 0; i < d.length; i++) if (d[i] >= INF) d[i] = 0;
+            return sealImg(w, h, d);
+        }
+
+        // ----- 연결 요소 (8방향). 번호는 위에서부터 처음 나온 순서 -----
+        function sealComponents(mask) {
+            const { w, h } = mask, n = w * h;
+            const parent = new Int32Array(n).fill(-1);
+            const find = i => { while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i]; } return i; };
+            const union = (a, b) => { a = find(a); b = find(b); if (a !== b) { if (a < b) parent[b] = a; else parent[a] = b; } };
+            for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                const i = y * w + x; if (!(mask.d[i] > 0)) continue;
+                parent[i] = i;
+                if (x > 0 && parent[i - 1] >= 0) union(i, i - 1);
+                if (y > 0) {
+                    const u = i - w;
+                    if (parent[u] >= 0) union(i, u);
+                    if (x > 0 && parent[u - 1] >= 0) union(i, u - 1);
+                    if (x < w - 1 && parent[u + 1] >= 0) union(i, u + 1);
+                }
+            }
+            const labels = new Int32Array(n), map = new Map();
+            const stats = [[0, 0, 0, 0, 0]];   // [x0, y0, x1, y1, 넓이]
+            for (let i = 0; i < n; i++) {
+                if (parent[i] < 0) continue;
+                const root = find(i);
+                let lab = map.get(root);
+                if (lab === undefined) { lab = stats.length; map.set(root, lab); stats.push([Infinity, Infinity, -1, -1, 0]); }
+                labels[i] = lab;
+                const s = stats[lab], x = i % w, y = (i / w) | 0;
+                if (x < s[0]) s[0] = x; if (y < s[1]) s[1] = y; if (x > s[2]) s[2] = x; if (y > s[3]) s[3] = y; s[4]++;
+            }
+            // OpenCV 꼴 [x, y, 폭, 높이, 넓이]
+            const out = stats.map((s, k) => k === 0 ? [0, 0, 0, 0, 0] : [s[0], s[1], s[2] - s[0] + 1, s[3] - s[1] + 1, s[4]]);
+            return { n: stats.length, labels: labels, stats: out };
+        }
+
+        // ----- 기하 -----
+        function sealNonZero(mask) {
+            const pts = [];
+            for (let y = 0; y < mask.h; y++) for (let x = 0; x < mask.w; x++) if (mask.d[y * mask.w + x] > 0) pts.push([x, y]);
+            return pts;
+        }
+        function sealHull(points) {
+            const p = points.map(q => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+            if (p.length < 3) return p;
+            const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+            const lower = [], upper = [];
+            for (const q of p) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 0) lower.pop(); lower.push(q); }
+            for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 0) upper.pop(); upper.push(q); }
+            upper.pop(); lower.pop();
+            return lower.concat(upper);
+        }
+        function sealArea(poly) {
+            let s = 0;
+            for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; s += a[0] * b[1] - b[0] * a[1]; }
+            return Math.abs(s) / 2;
+        }
+        function sealPerimeter(poly) {
+            let s = 0;
+            for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; s += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+            return s;
+        }
+        function sealSimplify(poly, eps) {
+            // 닫힌 다각형 Douglas–Peucker (가장 먼 두 점에서 나눈다)
+            const n = poly.length;
+            if (n < 3) return poly.slice();
+            const far = i => { let best = i, bd = -1; for (let j = 0; j < n; j++) { const d = Math.hypot(poly[j][0] - poly[i][0], poly[j][1] - poly[i][1]); if (d > bd) { bd = d; best = j; } } return best; };
+            let a = 0, b = far(0); a = far(b); b = far(a);
+            const dp = (i0, i1) => {
+                // i0 → i1 (원형 순서) 사이 점
+                const idx = [];
+                for (let i = i0; ; i = (i + 1) % n) { idx.push(i); if (i === i1) break; }
+                const keep = new Array(idx.length).fill(false);
+                keep[0] = keep[idx.length - 1] = true;
+                const stack = [[0, idx.length - 1]];
+                while (stack.length) {
+                    const [s, e] = stack.pop();
+                    const A = poly[idx[s]], B = poly[idx[e]];
+                    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1e-12;
+                    let md = -1, mi = -1;
+                    for (let k = s + 1; k < e; k++) {
+                        const P = poly[idx[k]];
+                        const d = Math.abs(dy * (P[0] - A[0]) - dx * (P[1] - A[1])) / L;
+                        if (d > md) { md = d; mi = k; }
+                    }
+                    if (md > eps) { keep[mi] = true; stack.push([s, mi], [mi, e]); }
+                }
+                return idx.filter((_, k) => keep[k]);
+            };
+            const first = dp(Math.min(a, b), Math.max(a, b));
+            const second = dp(Math.max(a, b), Math.min(a, b));
+            const order = first.concat(second.slice(1, -1));
+            return order.map(i => poly[i]);
+        }
+        // 3×3 고유값·고유벡터 (실수근만)
+        function sealEig3(M) {
+            const [a, b, c] = M[0], [d, e, f] = M[1], [g, hh, i] = M[2];
+            const p2 = -(a + e + i);
+            const p1 = a * e + a * i + e * i - b * d - c * g - f * hh;
+            const p0 = -(a * (e * i - f * hh) - b * (d * i - f * g) + c * (d * hh - e * g));
+            // λ³ + p2 λ² + p1 λ + p0 = 0
+            const Q = (3 * p1 - p2 * p2) / 9, R = (9 * p2 * p1 - 27 * p0 - 2 * p2 * p2 * p2) / 54;
+            const D = Q * Q * Q + R * R, roots = [];
+            if (D <= 0) {
+                const th = Math.acos(sealClip(R / Math.sqrt(-Q * Q * Q || 1e-300), -1, 1)), s = 2 * Math.sqrt(-Q);
+                for (let k = 0; k < 3; k++) roots.push(s * Math.cos((th + 2 * Math.PI * k) / 3) - p2 / 3);
+            } else {
+                const S = Math.cbrt(R + Math.sqrt(D)), T = Math.cbrt(R - Math.sqrt(D));
+                roots.push(S + T - p2 / 3);
+            }
+            return roots.map(l => {
+                const r0 = [a - l, b, c], r1 = [d, e - l, f], r2 = [g, hh, i - l];
+                const cr = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+                const cands = [cr(r0, r1), cr(r0, r2), cr(r1, r2)];
+                let best = cands[0], bn = 0;
+                for (const v of cands) { const nn = Math.hypot(v[0], v[1], v[2]); if (nn > bn) { bn = nn; best = v; } }
+                return { value: l, vector: bn > 0 ? best.map(x => x / bn) : [0, 0, 0] };
+            });
+        }
+        function sealInv3(m) {
+            const [a, b, c] = m[0], [d, e, f] = m[1], [g, h, i] = m[2];
+            const A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+            const det = a * A + b * B + c * C;
+            if (Math.abs(det) < 1e-300) throw new Error('역행렬을 구할 수 없습니다.');
+            return [
+                [A / det, -(b * i - c * h) / det, (b * f - c * e) / det],
+                [B / det, (a * i - c * g) / det, -(a * f - c * d) / det],
+                [C / det, -(a * h - b * g) / det, (a * e - b * d) / det]
+            ];
+        }
+        function sealMatMul(A, B) {
+            const n = A.length, m = B[0].length, k = B.length, out = [];
+            for (let r = 0; r < n; r++) { out.push([]); for (let c = 0; c < m; c++) { let s = 0; for (let t = 0; t < k; t++) s += A[r][t] * B[t][c]; out[r].push(s); } }
+            return out;
+        }
+        // 타원 맞추기 (Halir–Flusser 직접 최소제곱). {cx, cy, major, minor(지름), minorDir, majorDir}
+        function sealFitEllipse(points) {
+            const n = points.length;
+            let mx = 0, my = 0;
+            for (const p of points) { mx += p[0]; my += p[1]; }
+            mx /= n; my /= n;
+            let sc = 0;
+            for (const p of points) sc += Math.hypot(p[0] - mx, p[1] - my);
+            sc = sc / n || 1;
+            const S1 = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], S2 = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], S3 = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+            for (const p of points) {
+                const x = (p[0] - mx) / sc, y = (p[1] - my) / sc;
+                const d1 = [x * x, x * y, y * y], d2 = [x, y, 1];
+                for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) { S1[r][c] += d1[r] * d1[c]; S2[r][c] += d1[r] * d2[c]; S3[r][c] += d2[r] * d2[c]; }
+            }
+            const S2T = [[S2[0][0], S2[1][0], S2[2][0]], [S2[0][1], S2[1][1], S2[2][1]], [S2[0][2], S2[1][2], S2[2][2]]];
+            const T = sealMatMul(sealInv3(S3), S2T).map(r => r.map(v => -v));
+            const Mx = sealMatMul(S2, T);
+            const M = S1.map((r, i) => r.map((v, j) => v + Mx[i][j]));
+            const Mc = [M[2].map(v => v / 2), M[1].map(v => -v), M[0].map(v => v / 2)];
+            let a1 = null;
+            for (const ev of sealEig3(Mc)) {
+                const v = ev.vector;
+                if (4 * v[0] * v[2] - v[1] * v[1] > 0) { a1 = v; break; }
+            }
+            if (!a1) throw new Error('타원을 맞추지 못했습니다.');
+            const a2 = T.map(r => r[0] * a1[0] + r[1] * a1[1] + r[2] * a1[2]);
+            const [A, B, C] = a1, [D, E, F] = a2;
+            const det = 4 * A * C - B * B;
+            const x0 = (B * E - 2 * C * D) / det, y0 = (B * D - 2 * A * E) / det;
+            const Fc = A * x0 * x0 + B * x0 * y0 + C * y0 * y0 + D * x0 + E * y0 + F;
+            // 이차형식 [[A, B/2], [B/2, C]]의 고유값·고유벡터
+            const tr = A + C, df = Math.sqrt(Math.max(0, (A - C) * (A - C) + B * B));
+            const l1 = (tr + df) / 2, l2 = (tr - df) / 2;
+            const vec = l => {
+                let vx = B / 2, vy = l - A;
+                if (Math.hypot(vx, vy) < 1e-12) { vx = l - C; vy = B / 2; }
+                if (Math.hypot(vx, vy) < 1e-12) { vx = 1; vy = 0; }
+                const nn = Math.hypot(vx, vy); return [vx / nn, vy / nn];
+            };
+            const s1 = Math.sqrt(Math.abs(Fc / l1)), s2 = Math.sqrt(Math.abs(Fc / l2));
+            // 고유값이 클수록 그 방향 반지름이 짧다
+            const shortDir = vec(Math.abs(l1) >= Math.abs(l2) ? l1 : l2);
+            const shortR = Math.min(s1, s2), longR = Math.max(s1, s2);
+            return {
+                cx: x0 * sc + mx, cy: y0 * sc + my,
+                major: 2 * longR * sc, minor: 2 * shortR * sc,
+                minorDir: shortDir, majorDir: [-shortDir[1], shortDir[0]]
+            };
+        }
+        function sealSolve(A, b) {
+            const n = b.length, M = A.map((r, i) => r.concat([b[i]]));
+            for (let c = 0; c < n; c++) {
+                let p = c;
+                for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+                [M[c], M[p]] = [M[p], M[c]];
+                if (Math.abs(M[c][c]) < 1e-12) throw new Error('원근 보정 행렬을 구하지 못했습니다.');
+                for (let r = 0; r < n; r++) {
+                    if (r === c) continue;
+                    const f = M[r][c] / M[c][c];
+                    for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+                }
+            }
+            return M.map((r, i) => r[n] / r[i]);
+        }
+        function sealPerspective(src, dst) {
+            const A = [], b = [];
+            for (let i = 0; i < 4; i++) {
+                const [x, y] = src[i], [u, v] = dst[i];
+                A.push([x, y, 1, 0, 0, 0, -x * u, -y * u]); b.push(u);
+                A.push([0, 0, 0, x, y, 1, -x * v, -y * v]); b.push(v);
+            }
+            const h = sealSolve(A, b);
+            return [[h[0], h[1], h[2]], [h[3], h[4], h[5]], [h[6], h[7], 1]];
+        }
+        function sealRotation(cx, cy, angleDeg) {
+            // OpenCV getRotationMatrix2D와 같다(양수 = 화면에서 시계 반대 방향)
+            const t = angleDeg * Math.PI / 180, al = Math.cos(t), be = Math.sin(t);
+            return [[al, be, (1 - al) * cx - be * cy], [-be, al, be * cx + (1 - al) * cy], [0, 0, 1]];
+        }
+        // 원근 행렬 적용. 결과가 잘리지 않게 캔버스를 넓힌다(삼차 보간, 밖은 0)
+        function sealWarp(img, M) {
+            const { w, h } = img;
+            const corners = [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => {
+                const z = M[2][0] * x + M[2][1] * y + M[2][2];
+                return [(M[0][0] * x + M[0][1] * y + M[0][2]) / z, (M[1][0] * x + M[1][1] * y + M[1][2]) / z];
+            });
+            const x0 = Math.floor(Math.min(...corners.map(c => c[0]))), y0 = Math.floor(Math.min(...corners.map(c => c[1])));
+            const x1 = Math.ceil(Math.max(...corners.map(c => c[0]))), y1 = Math.ceil(Math.max(...corners.map(c => c[1])));
+            const W = x1 - x0, H = y1 - y0;
+            const TM = sealMatMul([[1, 0, -x0], [0, 1, -y0], [0, 0, 1]], M);
+            const inv = sealInv3(TM);
+            const out = new Float32Array(W * H);
+            const src = img.d, wx = new Float64Array(4), wy = new Float64Array(4);
+            const [i0, i1, i2] = inv;
+            for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+                const z = i2[0] * x + i2[1] * y + i2[2];
+                const sx = (i0[0] * x + i0[1] * y + i0[2]) / z;
+                const sy = (i1[0] * x + i1[1] * y + i1[2]) / z;
+                if (sx < -2 || sy < -2 || sx > w + 1 || sy > h + 1) continue;
+                const ix = Math.floor(sx), iy = Math.floor(sy), fx = sx - ix, fy = sy - iy;
+                for (let k = 0; k < 4; k++) { wx[k] = sealCubicW(k - 1 - fx); wy[k] = sealCubicW(k - 1 - fy); }
+                let acc = 0;
+                if (ix >= 1 && iy >= 1 && ix + 2 < w && iy + 2 < h) {
+                    for (let j = 0; j < 4; j++) {
+                        const o = (iy + j - 1) * w + ix - 1;
+                        acc += wy[j] * (wx[0] * src[o] + wx[1] * src[o + 1] + wx[2] * src[o + 2] + wx[3] * src[o + 3]);
+                    }
+                } else {
+                    for (let j = 0; j < 4; j++) {
+                        const yy = iy + j - 1;
+                        if (yy < 0 || yy >= h) continue;
+                        for (let i = 0; i < 4; i++) {
+                            const xx = ix + i - 1;
+                            if (xx >= 0 && xx < w) acc += wy[j] * wx[i] * src[yy * w + xx];
+                        }
+                    }
+                }
+                out[y * W + x] = acc;
+            }
+            return sealImg(W, H, out);
+        }
+        function sealFillConvex(w, h, poly) {
+            const m = sealImg(w, h);
+            if (poly.length < 3) { for (const [x, y] of poly) m.d[y * w + x] = 1; return m; }
+            const ys = poly.map(p => p[1]);
+            const yMin = Math.max(0, Math.floor(Math.min(...ys))), yMax = Math.min(h - 1, Math.ceil(Math.max(...ys)));
+            for (let y = yMin; y <= yMax; y++) {
+                let lo = Infinity, hi = -Infinity;
+                for (let i = 0; i < poly.length; i++) {
+                    const a = poly[i], b = poly[(i + 1) % poly.length];
+                    if ((a[1] <= y && b[1] >= y) || (b[1] <= y && a[1] >= y)) {
+                        if (a[1] === b[1]) { lo = Math.min(lo, a[0], b[0]); hi = Math.max(hi, a[0], b[0]); }
+                        else { const x = a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]); lo = Math.min(lo, x); hi = Math.max(hi, x); }
+                    }
+                }
+                if (lo > hi) continue;
+                for (let x = Math.max(0, Math.round(lo)); x <= Math.min(w - 1, Math.round(hi)); x++) m.d[y * w + x] = 1;
+            }
+            return m;
+        }
+
+        // ===== 1. 조명 평탄화 =====
+        // rgb: Float32Array(w*h*3, 0~1). 돌려줌: 같은 꼴의 평탄화 RGB
+        function sealFlatten(rgb, w, h) {
+            const ratio = Math.min(1, SEAL_BG_MAX_SIDE / Math.max(h, w));
+            const sw = ratio < 1 ? Math.max(1, Math.round(w * ratio)) : w, sh = ratio < 1 ? Math.max(1, Math.round(h * ratio)) : h;
+            const ch = [0, 1, 2].map(c => {
+                const im = sealImg(w, h);
+                for (let i = 0; i < w * h; i++) im.d[i] = rgb[i * 3 + c];
+                return ratio < 1 ? sealResize(im, sw, sh, 'area') : im;
+            });
+            const n = sw * sh, mx = sealImg(sw, sh), sat = new Float32Array(n);
+            for (let i = 0; i < n; i++) {
+                const r = ch[0].d[i], g = ch[1].d[i], b = ch[2].d[i];
+                const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+                mx.d[i] = hi; sat[i] = (hi - lo) / Math.max(hi, 1e-4);
+            }
+            const win = Math.max(5, (Math.floor(Math.min(sh, sw) / 20)) | 1);
+            const around = sealDilate(mx, win);
+            let paper = sealImg(sw, sh);
+            for (let i = 0; i < n; i++) paper.d[i] = (sat[i] < SEAL_PAPER_SAT_MAX && mx.d[i] > 0.80 * around.d[i]) ? 1 : 0;
+            paper = sealErode(paper, 3, true);
+            const sigma = Math.max(3.0, 0.04 * Math.max(sh, sw));
+            const wsum = sealGaussianBlur(paper, sigma);
+            let pSum = 0; const mean = [0, 0, 0];
+            for (let i = 0; i < n; i++) if (paper.d[i]) { pSum++; for (let c = 0; c < 3; c++) mean[c] += ch[c].d[i]; }
+            if (pSum > 0) { for (let c = 0; c < 3; c++) mean[c] /= pSum; }
+            else { for (let c = 0; c < 3; c++) mean[c] = sealPercentile(ch[c].d, 95); }
+            const bg = ch.map((im, c) => {
+                const num = sealGaussianBlur(sealMap(im, (v, i) => v * paper.d[i]), sigma);
+                const out = sealImg(sw, sh);
+                for (let i = 0; i < n; i++) {
+                    const v = wsum.d[i] < 0.02 ? mean[c] : num.d[i] / Math.max(wsum.d[i], 1e-4);
+                    out.d[i] = sealClip(v, 0.05, 1.0);
+                }
+                return ratio < 1 ? sealResize(out, w, h, 'linear') : out;
+            });
+            const flat = new Float32Array(w * h * 3);
+            for (let i = 0; i < w * h; i++) for (let c = 0; c < 3; c++) flat[i * 3 + c] = sealClip(rgb[i * 3 + c] / bg[c].d[i], 0, 1);
+            return flat;
+        }
+
+        // ===== 2. 인주 농도 → 투명도 =====
+        function sealInk(flat, w, h) {
+            const dens = sealImg(w, h), red = sealImg(w, h);
+            for (let i = 0; i < w * h; i++) {
+                const r = flat[i * 3], g = flat[i * 3 + 1], b = flat[i * 3 + 2];
+                const d = sealClip(1 - (g + b) / 2, 0, 1);
+                dens.d[i] = d;
+                // R이 G·B 가운데 큰 쪽보다 얼마나 남았는가: 검붉은 인주는 잡고 보라·파랑·검정은 뺀다
+                red.d[i] = sealSmooth((r - Math.max(g, b)) / Math.max(d, 1e-4), SEAL_RED_RATIO_LO, SEAL_RED_RATIO_HI);
+            }
+            return { dens: dens, red: red };
+        }
+        function sealStrokeWidth(mask) {
+            const dt = sealDistance(mask), vals = [];
+            for (let i = 0; i < dt.d.length; i++) if (dt.d[i] > 0) vals.push(dt.d[i]);
+            return vals.length ? 2 * sealPercentile(vals, 90) : 1.0;
+        }
+        function sealAlpha(dens, red, even) {
+            const { w, h } = dens, n = w * h;
+            const rd = sealImg(w, h), ink = [];
+            for (let i = 0; i < n; i++) { rd.d[i] = dens.d[i] * red.d[i]; if (rd.d[i] > 0.2) ink.push(rd.d[i]); }
+            if (ink.length < 20) return { alpha: sealImg(w, h), ref: 1.0 };
+            const ref = sealPercentile(ink, 60);
+            let upper;
+            if (even) {
+                const bw = sealStrokeWidth(sealMap(rd, v => v > 0.5 * ref ? 1 : 0));
+                const win = Math.max(7, sealRound(6 * bw) | 1);
+                const local = sealGaussianBlur(sealDilate(rd, win), win / 2);
+                upper = sealMap(local, v => Math.max(SEAL_DENSITY_FLOOR + 0.07, 0.85 * sealClip(v * 0.9, 0.6 * ref, ref)));
+            } else {
+                const u = Math.max(SEAL_DENSITY_FLOOR + 0.1, 0.85 * ref);
+                upper = sealMap(rd, () => u);
+            }
+            const alpha = sealImg(w, h);
+            for (let i = 0; i < n; i++) {
+                const t = sealClip((rd.d[i] - SEAL_DENSITY_FLOOR) / Math.max(upper.d[i] - SEAL_DENSITY_FLOOR, 1e-6), 0, 1);
+                alpha.d[i] = t * t * (3 - 2 * t);
+            }
+            return { alpha: alpha, ref: ref };
+        }
+
+        // ===== 3. 도장 찾기 =====
+        function sealRegion(alpha) {
+            const { w, h } = alpha;
+            const ink = sealMap(alpha, v => v > 0.35 ? 1 : 0);
+            let any = false;
+            for (let i = 0; i < ink.d.length; i++) if (ink.d[i]) { any = true; break; }
+            if (!any) throw new Error('붉은 인주를 찾지 못했습니다. 도장이 붉은색인지, 너무 옅지 않은지 확인하세요.');
+            const bw = sealStrokeWidth(ink);
+            const k = Math.max(5, sealRound(5 * bw) | 1);
+            const grp = sealDilate(ink, k);
+            const cc = sealComponents(grp);
+            if (cc.n <= 2) return sealMap(grp, v => v > 0 ? 1 : 0);
+            const amount = new Float64Array(cc.n);
+            for (let i = 0; i < w * h; i++) amount[cc.labels[i]] += alpha.d[i];
+            amount[0] = 0;
+            let best = 1;
+            for (let i = 1; i < cc.n; i++) if (amount[i] > amount[best]) best = i;
+            const chosen = new Set([best]);
+            for (;;) {
+                let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+                chosen.forEach(i => { const s = cc.stats[i]; x0 = Math.min(x0, s[0]); y0 = Math.min(y0, s[1]); x1 = Math.max(x1, s[0] + s[2]); y1 = Math.max(y1, s[1] + s[3]); });
+                const add = [];
+                for (let i = 1; i < cc.n; i++) {
+                    if (chosen.has(i)) continue;
+                    const s = cc.stats[i], cx = s[0] + s[2] / 2, cy = s[1] + s[3] / 2;
+                    if (x0 <= cx && cx <= x1 && y0 <= cy && cy <= y1) add.push(i);
+                }
+                if (!add.length) break;
+                add.forEach(i => chosen.add(i));
+            }
+            const out = sealImg(w, h);
+            for (let i = 0; i < w * h; i++) out.d[i] = chosen.has(cc.labels[i]) ? 1 : 0;
+            return out;
+        }
+
+        // ===== 4. 모양 판정·보정 =====
+        function sealRatioAlong(thick, pts) {
+            const { w, h } = thick;
+            let hit = 0;
+            for (const [x, y] of pts) {
+                const xi = Math.min(w - 1, Math.max(0, sealRound(x))), yi = Math.min(h - 1, Math.max(0, sealRound(y)));
+                if (thick.d[yi * w + xi] > 0) hit++;
+            }
+            return hit / pts.length;
+        }
+        function sealBand(ink, bw) {
+            const hull = sealHull(sealNonZero(ink));
+            const plate = sealFillConvex(ink.w, ink.h, hull);
+            const bandW = Math.max(3, sealRound(bw * 2.5));
+            const inner = sealErode(plate, 2 * bandW + 1);
+            const band = sealImg(ink.w, ink.h);
+            for (let i = 0; i < band.d.length; i++) band.d[i] = (plate.d[i] > 0 && inner.d[i] === 0 && ink.d[i] > 0) ? 1 : 0;
+            return sealNonZero(band);
+        }
+        function sealOrderCorners(p) {
+            const sum = p.map(q => q[0] + q[1]), diff = p.map(q => q[1] - q[0]);
+            const arg = (arr, cmp) => arr.reduce((bi, v, i) => cmp(v, arr[bi]) ? i : bi, 0);
+            return [p[arg(sum, (a, b) => a < b)], p[arg(diff, (a, b) => a < b)], p[arg(sum, (a, b) => a > b)], p[arg(diff, (a, b) => a > b)]];
+        }
+        // 근사 꼭짓점을 변마다 맞춘 직선의 교점으로 바꾼다(모서리 화소 하나에 흔들리지 않게).
+        // 변 가운데 70% 구간, 바깥 테두리 쪽(굵기 1.2배 안)의 띠 점에 주성분 직선을 맞춘다. 기준본: _꼭짓점_다듬기
+        function sealRefineCorners(corners, band, bw) {
+            const lines = [];
+            for (let i = 0; i < 4; i++) {
+                const a = corners[i], b = corners[(i + 1) % 4];
+                const vx = b[0] - a[0], vy = b[1] - a[1], L = Math.hypot(vx, vy);
+                if (L < 1e-6) return corners;
+                const ux = vx / L, uy = vy / L, nx = -uy, ny = ux;
+                let n = 0, sx = 0, sy = 0;
+                const pick = [];
+                for (const p of band) {
+                    const dx = p[0] - a[0], dy = p[1] - a[1];
+                    const t = (dx * ux + dy * uy) / L, d = Math.abs(dx * nx + dy * ny);
+                    if (t > 0.15 && t < 0.85 && d < 1.2 * bw) { pick.push(p); n++; sx += p[0]; sy += p[1]; }
+                }
+                if (n < 10) return corners;
+                const cx = sx / n, cy = sy / n;
+                let cxx = 0, cxy = 0, cyy = 0;
+                for (const p of pick) { const dx = p[0] - cx, dy = p[1] - cy; cxx += dx * dx; cxy += dx * dy; cyy += dy * dy; }
+                const th = 0.5 * Math.atan2(2 * cxy, cxx - cyy);
+                lines.push([cx, cy, Math.cos(th), Math.sin(th)]);
+            }
+            const out = [];
+            for (let i = 0; i < 4; i++) {
+                const [x1, y1, dx1, dy1] = lines[(i + 3) % 4], [x2, y2, dx2, dy2] = lines[i];
+                const det = dx1 * (-dy2) - (-dx2) * dy1;
+                if (Math.abs(det) < 1e-6) return corners;
+                const s = ((x2 - x1) * (-dy2) - (-dx2) * (y2 - y1)) / det;
+                out.push([x1 + s * dx1, y1 + s * dy1]);
+            }
+            for (let i = 0; i < 4; i++) if (Math.max(Math.abs(out[i][0] - corners[i][0]), Math.abs(out[i][1] - corners[i][1])) > 3 * bw) return corners;
+            return out;
+        }
+        function sealJudgeShape(ink, bw) {
+            const res = { shape: 'none', score: {} };
+            let cnt = 0;
+            for (let i = 0; i < ink.d.length; i++) if (ink.d[i] > 0) cnt++;
+            if (cnt < 50) return res;
+            const band = sealBand(ink, bw);
+            if (band.length < 20) return res;
+            const rad = Math.max(2, sealRound(bw));
+            const thick = sealDilate(ink, 2 * rad + 1);
+
+            let ell = null, ellScore = 0;
+            try {
+                ell = sealFitEllipse(band);
+                const pts = [];
+                for (let k = 0; k < 360; k++) {
+                    const t = 2 * Math.PI * k / 360, a = ell.major / 2, b = ell.minor / 2;
+                    pts.push([ell.cx + a * Math.cos(t) * ell.majorDir[0] + b * Math.sin(t) * ell.minorDir[0],
+                              ell.cy + a * Math.cos(t) * ell.majorDir[1] + b * Math.sin(t) * ell.minorDir[1]]);
+                }
+                ellScore = sealRatioAlong(thick, pts);
+            } catch (e) { ell = null; }
+
+            const hull = sealHull(band);
+            const per = sealPerimeter(hull);
+            let rectScore = 0, corners = null;
+            for (const tol of [0.02, 0.03, 0.05, 0.08]) {
+                const ap = sealSimplify(hull, tol * per);
+                if (ap.length === 4) { corners = ap; break; }
+            }
+            if (corners) {
+                const c = [corners.reduce((s, q) => s + q[0], 0) / 4, corners.reduce((s, q) => s + q[1], 0) / 4];
+                const pts = [];
+                for (let i = 0; i < 4; i++) {
+                    const a = corners[i], b = corners[(i + 1) % 4];
+                    for (let k = 0; k < 90; k++) {
+                        const s = k / 90, px = a[0] + (b[0] - a[0]) * s, py = a[1] + (b[1] - a[1]) * s;
+                        let dx = c[0] - px, dy = c[1] - py; const L = Math.max(Math.hypot(dx, dy), 1e-6); dx /= L; dy /= L;
+                        pts.push([px + dx * bw / 2, py + dy * bw / 2]);
+                    }
+                }
+                rectScore = sealRatioAlong(thick, pts);
+                const ha = sealArea(hull), ra = sealArea(corners);
+                if (ha <= 0 || !(ra / ha >= 0.93 && ra / ha <= 1.02)) rectScore = 0;
+            }
+            res.score = { ellipse: Math.round(ellScore * 1000) / 1000, rect: Math.round(rectScore * 1000) / 1000 };
+            if (Math.max(ellScore, rectScore) < SEAL_BORDER_ACCEPT) return res;
+            if (rectScore > ellScore) { res.shape = 'rect'; res.corners = sealOrderCorners(sealRefineCorners(corners, band, bw)); }
+            else { res.shape = 'ellipse'; res.ellipse = ell; }
+            return res;
+        }
+        function sealCorrection(judge, toCircle) {
+            const rec = {};
+            if (judge.shape === 'ellipse') {
+                const e = judge.ellipse, ratio = e.minor / e.major;
+                rec.axisRatio = Math.round(ratio * 1000) / 1000;
+                if (!toCircle || ratio < SEAL_MIN_AXIS_RATIO) return { M: null, shape: ratio < 0.97 ? 'ellipse' : 'circle', rec: rec };
+                if (ratio > 0.995) return { M: null, shape: 'circle', rec: rec };
+                const u = e.minorDir, k = e.major / e.minor - 1;
+                const A = [[1 + k * u[0] * u[0], k * u[0] * u[1]], [k * u[0] * u[1], 1 + k * u[1] * u[1]]];
+                const M = [[A[0][0], A[0][1], e.cx - (A[0][0] * e.cx + A[0][1] * e.cy)],
+                           [A[1][0], A[1][1], e.cy - (A[1][0] * e.cx + A[1][1] * e.cy)], [0, 0, 1]];
+                rec.stretch = Math.round((k + 1) * 1000) / 1000;
+                return { M: M, shape: 'circle', rec: rec };
+            }
+            if (judge.shape === 'rect') {
+                const p = judge.corners, len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+                let W = (len(p[1], p[0]) + len(p[2], p[3])) / 2, H = (len(p[3], p[0]) + len(p[2], p[1])) / 2;
+                if (W / H >= 0.92 && W / H <= 1.08) W = H = (W + H) / 2;
+                const cx = (p[0][0] + p[1][0] + p[2][0] + p[3][0]) / 4, cy = (p[0][1] + p[1][1] + p[2][1] + p[3][1]) / 4;
+                const dst = [[cx - W / 2, cy - H / 2], [cx + W / 2, cy - H / 2], [cx + W / 2, cy + H / 2], [cx - W / 2, cy + H / 2]];
+                rec.tiltDeg = Math.round(Math.atan2(p[1][1] - p[0][1], p[1][0] - p[0][0]) * 18000 / Math.PI) / 100;
+                return { M: sealPerspective(p, dst), shape: 'rect', rec: rec };
+            }
+            return { M: null, shape: 'none', rec: rec };
+        }
+
+        // ===== 5. 획 보완·잡티 제거 =====
+        function sealRepair(alpha, trace, bw, strength) {
+            if (strength <= 0) return { alpha: alpha, filled: 0 };
+            const k = Math.max(3, sealRound(bw * 0.8 * strength) | 1);
+            const closed = sealErode(sealDilate(alpha, k), k);
+            const out = sealImg(alpha.w, alpha.h);
+            let filled = 0;
+            for (let i = 0; i < out.d.length; i++) {
+                out.d[i] = trace.d[i] > 0.035 ? Math.max(alpha.d[i], closed.d[i]) : alpha.d[i];
+                if (out.d[i] > 0.5 && alpha.d[i] <= 0.5) filled++;
+            }
+            return { alpha: out, filled: filled };
+        }
+        function sealDespeckle(alpha, minArea, nearDist) {
+            const { w, h } = alpha, n = w * h;
+            const bin = sealMap(alpha, v => v > 0.25 ? 1 : 0);
+            const cc = sealComponents(bin);
+            const small = new Uint8Array(cc.n);
+            let anySmall = false;
+            for (let i = 1; i < cc.n; i++) if (cc.stats[i][4] < minArea) { small[i] = 1; anySmall = true; }
+            if (!anySmall) return { alpha: alpha, removed: 0 };
+            const r = Math.max(2, sealRound(nearDist));
+            const keep = new Uint8Array(cc.n);
+            for (let i = 1; i < cc.n; i++) keep[i] = small[i] ? 0 : 1;
+            for (let it = 0; it < 50; it++) {
+                const near = sealDilate(sealMap(bin, (v, i) => keep[cc.labels[i]] ? 1 : 0), 2 * r + 1);
+                let added = false;
+                for (let i = 0; i < n; i++) {
+                    const lab = cc.labels[i];
+                    if (near.d[i] > 0 && small[lab] && !keep[lab]) { keep[lab] = 1; added = true; }
+                }
+                if (!added) break;
+            }
+            let removed = 0;
+            const drop = new Uint8Array(cc.n);
+            for (let i = 1; i < cc.n; i++) if (small[i] && !keep[i]) { drop[i] = 1; removed++; }
+            const kill = sealMap(bin, (v, i) => drop[cc.labels[i]] ? 1 : 0);
+            const around = sealDilate(kill, 5, true);
+            const keptAround = sealDilate(sealMap(bin, (v, i) => (keep[cc.labels[i]] && v) ? 1 : 0), 5, true);
+            const out = sealImg(w, h, Float32Array.from(alpha.d));
+            for (let i = 0; i < n; i++) {
+                const ring = around.d[i] > 0 && bin.d[i] === 0 && !(keptAround.d[i] > 0);
+                if (kill.d[i] > 0 || ring) out.d[i] = 0;
+            }
+            return { alpha: out, removed: removed };
+        }
+
+        // ===== 6. 인주 색 =====
+        function sealRgbToHsv(r, g, b) {
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx;
+            if (mn === mx) return [0, 0, v];
+            const s = (mx - mn) / mx;
+            const rc = (mx - r) / (mx - mn), gc = (mx - g) / (mx - mn), bc = (mx - b) / (mx - mn);
+            let h = r === mx ? bc - gc : (g === mx ? 2 + rc - bc : 4 + gc - rc);
+            h = ((h / 6) % 1 + 1) % 1;
+            return [h, s, v];
+        }
+        function sealHsvToRgb(h, s, v) {
+            if (s === 0) return [v, v, v];
+            const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - s * f), t = v * (1 - s * (1 - f));
+            return [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][((i % 6) + 6) % 6];
+        }
+        function sealInkColor(flat, alpha, mode) {
+            const n = alpha.d.length;
+            let sel = [];
+            for (let i = 0; i < n; i++) if (alpha.d[i] > 0.9) sel.push(i);
+            if (sel.length < 10) { sel = []; for (let i = 0; i < n; i++) if (alpha.d[i] > 0.5) sel.push(i); }
+            if (!sel.length) return [214, 40, 40];
+            const dens = sel.map(i => 1 - (flat[i * 3 + 1] + flat[i * 3 + 2]) / 2);
+            const md = sealPercentile(dens, 50);
+            const pick = sel.filter((_, k) => dens[k] >= md);
+            const rep = [0, 1, 2].map(c => sealPercentile(pick.map(i => flat[i * 3 + c]), 50));
+            if (mode === 'original') return rep.map(v => sealRound(v * 255));
+            let [hh, s, v] = sealRgbToHsv(rep[0], rep[1], rep[2]);
+            if (!(hh >= 0.90 || hh <= 0.06)) hh = 0.995;
+            s = Math.max(s, 0.80);
+            v = Math.min(Math.max(v, 0.80), 0.88);
+            return sealHsvToRgb(hh, s, v).map(x => sealRound(x * 255));
+        }
+
+        // ===== 전체 처리: 분석(무거움) =====
+        // rgb: Float32Array(w*h*3, 0~1). opts: { toCircle: true, repair: 1.0 }
+        function sealAnalyze(rgb, w, h, opts) {
+            const o = Object.assign({ toCircle: true, repair: 1.0 }, opts || {});
+            const rec = { sourceSize: [w, h] };
+            const flat = sealFlatten(rgb, w, h);
+            const ink = sealInk(flat, w, h);
+            const made = sealAlpha(ink.dens, ink.red, o.repair > 0);
+            rec.refDensity = Math.round(made.ref * 1000) / 1000;
+            const region = sealRegion(made.alpha);
+            let alpha = sealMap(made.alpha, (v, i) => region.d[i] ? v : 0);
+            let trace = sealMap(ink.dens, (v, i) => region.d[i] ? v * ink.red.d[i] : 0);
+            // 색은 자르기 전에(평탄화 이미지와 좌표가 같을 때) 정한다
+            const colorAuto = sealInkColor(flat, alpha, 'auto');
+            const colorOriginal = sealInkColor(flat, alpha, 'original');
+            // 속도: 도장 둘레(여백 4화소)만 잘라 낸다. 이후 처리는 위치와 무관하므로 결과는 같다.
+            {
+                let ry0 = Infinity, ry1 = -1, rx0 = Infinity, rx1 = -1;
+                for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (region.d[y * w + x]) {
+                    if (y < ry0) ry0 = y; if (y > ry1) ry1 = y; if (x < rx0) rx0 = x; if (x > rx1) rx1 = x;
+                }
+                const P = 4, cw = rx1 - rx0 + 1 + 2 * P, chh = ry1 - ry0 + 1 + 2 * P;
+                const crop = im => {
+                    const o = sealImg(cw, chh);
+                    for (let y = 0; y < ry1 - ry0 + 1; y++) for (let x = 0; x < rx1 - rx0 + 1; x++)
+                        o.d[(y + P) * cw + x + P] = im.d[(ry0 + y) * w + rx0 + x];
+                    return o;
+                };
+                alpha = crop(alpha); trace = crop(trace);
+            }
+            const inkMask = sealMap(alpha, v => v > 0.5 ? 1 : 0);
+            const bw = sealStrokeWidth(inkMask);
+            rec.strokeWidth = Math.round(bw * 10) / 10;
+            const judge = sealJudgeShape(inkMask, bw);
+            rec.borderScore = judge.score;
+            const cor = sealCorrection(judge, o.toCircle);
+            Object.assign(rec, cor.rec);
+            if (cor.M) {
+                alpha = sealMap(sealWarp(alpha, cor.M), v => sealClip(v, 0, 1));
+                trace = sealMap(sealWarp(trace, cor.M), v => sealClip(v, 0, 1));
+            }
+            rec.shape = cor.shape;
+            rec.corrected = !!cor.M;
+            let y0 = Infinity, y1 = -1, x0 = Infinity, x1 = -1;
+            for (let y = 0; y < alpha.h; y++) for (let x = 0; x < alpha.w; x++) if (alpha.d[y * alpha.w + x] > 0.05) {
+                if (y < y0) y0 = y; if (y > y1) y1 = y; if (x < x0) x0 = x; if (x > x1) x1 = x;
+            }
+            if (y1 < 0) throw new Error('보정 후 남은 인주가 없습니다.');
+            const size = Math.max(y1 - y0, x1 - x0) + 1;
+            const sp = sealDespeckle(alpha, Math.max(4, Math.floor(Math.pow(0.012 * size, 2))), 1.5 * bw);
+            const rp = sealRepair(sp.alpha, trace, bw, o.repair);
+            rec.removedSpecks = sp.removed;
+            rec.repairedPixels = rp.filled;
+            return { alpha: rp.alpha, trace: trace, ref: made.ref, colorAuto: colorAuto, colorOriginal: colorOriginal, shape: cor.shape, record: rec };
+        }
+
+        // ===== 윤곽 복원 (키우면서 가장자리를 매끈하고 또렷하게) =====
+        function sealOutline(plate, scale, smooth, weight) {
+            const nw = Math.max(1, Math.round(plate.w * scale)), nh = Math.max(1, Math.round(plate.h * scale));
+            let big = (nw !== plate.w || nh !== plate.h) ? sealResize(plate, nw, nh, scale > 1 ? 'cubic' : 'area') : sealImg(plate.w, plate.h, Float32Array.from(plate.d));
+            big = sealMap(big, v => sealClip(v, 0, 1));
+            if (smooth <= 0) return scale > 1 ? sealMap(big, v => sealSmooth(v, 0.15, 0.75)) : big;
+            const blur = sealGaussianBlur(big, 0.45 * smooth * Math.max(scale, 1));
+            const level = 0.45 - 0.13 * sealClip(weight, -1, 1);
+            const r = Math.max(1, sealRound(1.5 * Math.max(scale, 1)));
+            const around = sealDilate(blur, 2 * r + 1);
+            return sealMap(blur, (v, i) => Math.max(sealSmooth(v, level - 0.06, level + 0.06), around.d[i] < 0.6 ? sealSmooth(v, 0.10, 0.30) : 0));
+        }
+
+        // ===== 전체 처리: 마무리(가벼움) =====
+        // opts: { color: 'auto'|'original'|'#RRGGBB', rotate(도, 양수=시계 방향), marginRatio, square, minSide, maxSide, smooth, weight, texture }
+        function sealFinish(an, opts) {
+            const o = Object.assign({ color: 'auto', rotate: 0, marginRatio: 0.03, square: true, minSide: 600, maxSide: 1200, smooth: 1.0, weight: 0, texture: 0 }, opts || {});
+            const rec = Object.assign({}, an.record);
+            let alpha = an.alpha, trace = an.trace;
+            if (o.rotate) {
+                const R = sealRotation(alpha.w / 2, alpha.h / 2, -o.rotate);
+                alpha = sealMap(sealWarp(alpha, R), v => sealClip(v, 0, 1));
+                trace = sealMap(sealWarp(trace, R), v => sealClip(v, 0, 1));
+                rec.extraRotateDeg = o.rotate;
+            }
+            let y0 = Infinity, y1 = -1, x0 = Infinity, x1 = -1;
+            for (let y = 0; y < alpha.h; y++) for (let x = 0; x < alpha.w; x++) if (alpha.d[y * alpha.w + x] > 0.02) {
+                if (y < y0) y0 = y; if (y > y1) y1 = y; if (x < x0) x0 = x; if (x > x1) x1 = x;
+            }
+            if (y1 < 0) throw new Error('보정 후 남은 인주가 없습니다.');
+            const ch = y1 - y0 + 1, cw = x1 - x0 + 1;
+            const m = Math.max(2, sealRound(o.marginRatio * Math.max(ch, cw)));
+            let H = ch + 2 * m, W = cw + 2 * m;
+            if (o.square) H = W = Math.max(H, W);
+            const oy = Math.floor((H - ch) / 2), ox = Math.floor((W - cw) / 2);
+            const plate = sealImg(W, H), tplate = sealImg(W, H);
+            for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+                plate.d[(oy + y) * W + ox + x] = alpha.d[(y0 + y) * alpha.w + x0 + x];
+                tplate.d[(oy + y) * W + ox + x] = trace.d[(y0 + y) * trace.w + x0 + x];
+            }
+            const longSide = Math.max(H, W);
+            const target = Math.min(Math.max(longSide, o.minSide), o.maxSide);
+            const scale = target / longSide;
+            let out = sealOutline(plate, scale, o.smooth, o.weight);
+            if (o.texture > 0) {
+                const tb = sealResize(tplate, out.w, out.h, 'linear');
+                const ref = Math.max(an.ref, 1e-3);
+                out = sealMap(out, (v, i) => v * (1 - o.texture * (1 - sealClip(tb.d[i] / ref, 0.35, 1.0))));
+            }
+            let rgb;
+            if (o.color === 'auto') rgb = an.colorAuto;
+            else if (o.color === 'original') rgb = an.colorOriginal;
+            else if (/^#[0-9a-fA-F]{6}$/.test(o.color)) rgb = [1, 3, 5].map(i => parseInt(o.color.slice(i, i + 2), 16));
+            else throw new Error('색 지정이 잘못되었습니다: ' + o.color);
+            rec.inkColor = '#' + rgb.map(v => v.toString(16).padStart(2, '0').toUpperCase()).join('');
+            rec.resultSize = [out.w, out.h];
+            const rgba = new Uint8ClampedArray(out.w * out.h * 4);
+            for (let i = 0; i < out.w * out.h; i++) {
+                const a = Math.round(sealClip(out.d[i], 0, 1) * 255);
+                if (a > 0) { rgba[i * 4] = rgb[0]; rgba[i * 4 + 1] = rgb[1]; rgba[i * 4 + 2] = rgb[2]; }
+                rgba[i * 4 + 3] = a;
+            }
+            return { rgba: rgba, w: out.w, h: out.h, shape: an.shape, record: rec };
+        }
+
+        // 화면에서 읽은 RGBA(0~255)를 흰 종이 위에 놓은 RGB(0~1)로
+        function sealRgbFromRgba(rgba, w, h) {
+            const rgb = new Float32Array(w * h * 3);
+            for (let i = 0; i < w * h; i++) {
+                const a = rgba[i * 4 + 3] / 255;
+                for (let c = 0; c < 3; c++) rgb[i * 3 + c] = (rgba[i * 4 + c] * a + 255 * (1 - a)) / 255;
+            }
+            return rgb;
+        }
+    </script>
+    <script>
+        // ===== 공용 도우미 =====
+        const $ = id => document.getElementById(id);
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[ch]));
+        }
+
+        function clone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+        function todayStamp() {
+            const d = new Date();
+            const two = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}`;
+        }
+
+        let toastTimer = null;
+        function showToast(message, isError) {
+            const el = $('toast');
+            el.textContent = message;
+            el.classList.toggle('error', !!isError);
+            el.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), isError ? 5000 : 2800);
+        }
+
+        // ===== 저장소 (localStorage를 못 쓰는 환경에서도 멈추지 않게 감싼다) =====
+        const STORAGE_PRESETS = 'stamp_presets';
+        const STORAGE_LAST_TAB = 'stamp_last_tab';
+        const STORAGE_RECENT = 'stamp_recent_names';
+        const STORAGE_EXPORT = 'stamp_export_opts';
+        const RECENT_MAX = 10;
+
+        const store = {
+            get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+            set(key, value) { try { localStorage.setItem(key, value); return true; } catch (e) { return false; } }
+        };
+        let presetMemory = null; // 저장소를 못 쓸 때 이번 실행 동안만 들고 있는 목록
+
+        const DEFAULT_PRESETS = [
+            {
+                name: '표준 막도장 (빨강)',
+                settings: { width: 150, height: 200, border: 6, fontSize: 40, color: '#dc3545',
+                            fontFamily: "'Malgun Gothic'", autoFit: true, bgMode: 'transparent',
+                            bgColor: '#ffffff', noise: 0, stampMode: 'single', titleText: '',
+                            shape: 'ellipse', textDir: 'auto', lockRatio: false }
+            },
+            {
+                name: '대표자 직인 (검정)',
+                settings: { width: 204, height: 240, border: 7, fontSize: 42, color: '#1a1a1a',
+                            fontFamily: "'Gungsuh'", autoFit: true, bgMode: 'transparent',
+                            bgColor: '#ffffff', noise: 15, stampMode: 'title', titleText: '대표이사',
+                            shape: 'ellipse', textDir: 'auto', lockRatio: false }
+            },
+            {
+                name: '파랑 인감 (정원)',
+                settings: { width: 220, height: 220, border: 8, fontSize: 38, color: '#1e3a8a',
+                            fontFamily: "'Batang'", autoFit: true, bgMode: 'transparent',
+                            bgColor: '#ffffff', noise: 10, stampMode: 'single', titleText: '',
+                            shape: 'ellipse', textDir: 'auto', lockRatio: true }
+            },
+            {
+                name: '사각 직인 (검정)',
+                settings: { width: 240, height: 240, border: 6, fontSize: 40, color: '#1a1a1a',
+                            fontFamily: "'Gungsuh'", autoFit: true, bgMode: 'transparent',
+                            bgColor: '#ffffff', noise: 10, stampMode: 'title', titleText: '대표이사',
+                            shape: 'round', textDir: 'auto', lockRatio: true }
+            },
+            {
+                name: '가로 긴 서명 (검정)',
+                settings: { width: 280, height: 140, border: 5, fontSize: 36, color: '#1a1a1a',
+                            fontFamily: "'Malgun Gothic'", autoFit: true, bgMode: 'transparent',
+                            bgColor: '#ffffff', noise: 0, stampMode: 'single', titleText: '',
+                            shape: 'round', textDir: 'horizontal', lockRatio: false }
+            }
+        ];
+
+        function loadPresets() {
+            if (presetMemory) return clone(presetMemory);
+            const raw = store.get(STORAGE_PRESETS);
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) return parsed.map(sanitizePreset).filter(Boolean);
+                } catch (e) { /* 아래 기본값으로 */ }
+            }
+            const defaults = clone(DEFAULT_PRESETS);
+            savePresetsToStorage(defaults);
+            return defaults;
+        }
+
+        function savePresetsToStorage(list) {
+            const saved = store.set(STORAGE_PRESETS, JSON.stringify(list));
+            presetMemory = saved ? null : clone(list);
+            return saved;
+        }
+
+        function presetNotice(message) {
+            if (presetMemory) showToast('브라우저 저장 실패. 현재 창에서만 유지되므로 프리셋을 파일로 내보내세요.', true);
+            else if (message) showToast(message);
+        }
+
+        function loadRecent() {
+            try {
+                const list = JSON.parse(store.get(STORAGE_RECENT) || '[]');
+                return Array.isArray(list) ? list.filter(x => typeof x === 'string') : [];
+            } catch (e) { return []; }
+        }
+
+        function pushRecent(name) {
+            if (!name) return;
+            let list = loadRecent().filter(x => x !== name);
+            list.unshift(name);
+            list = list.slice(0, RECENT_MAX);
+            store.set(STORAGE_RECENT, JSON.stringify(list));
+            renderRecent();
+        }
+
+        // ===== 탭 전환 =====
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tabId));
+            store.set(STORAGE_LAST_TAB, tabId);
+            if (tabId === 'preset') renderPresetGrid();
+            if (tabId === 'batch') {
+                populateBatchPresetSelect();
+                if ($('batchGrid').querySelector('.batch-item')) renderBatch();
+            }
+        }
+
+        // ===== 설정 수집 / 적용 =====
+        let ratioLockCache = null; // '비율 고정'을 켠 시점의 가로÷세로
+
+        function checkedValue(name) {
+            const el = document.querySelector(`input[name="${name}"]:checked`);
+            return el ? el.value : '';
+        }
+
+        function setChecked(name, value) {
+            const el = document.querySelector(`input[name="${name}"][value="${value}"]`);
+            if (el) el.checked = true;
+        }
+
+        function getCurrentSettings() {
+            return normalizeSettings({
+                width: $('width').value,
+                height: $('height').value,
+                border: $('border').value,
+                fontSize: $('fontSize').value,
+                color: $('color').value,
+                fontFamily: $('fontFamily').value,
+                autoFit: $('autoFit').checked,
+                bgMode: checkedValue('bgMode'),
+                bgColor: $('bgColor').value,
+                noise: $('noise').value,
+                stampMode: checkedValue('stampMode'),
+                titleText: $('titleText').value,
+                shape: checkedValue('shape'),
+                textDir: checkedValue('textDir'),
+                lockRatio: $('lockRatio').checked
+            });
+        }
+
+        function applySettings(raw) {
+            const s = normalizeSettings(raw);
+            $('width').value = s.width;
+            $('height').value = s.height;
+            $('border').value = s.border;
+            $('fontSize').value = s.fontSize;
+            $('color').value = s.color;
+            $('fontFamily').value = s.fontFamily;
+            $('autoFit').checked = s.autoFit;
+            setChecked('bgMode', s.bgMode);
+            $('bgColor').value = s.bgColor;
+            $('noise').value = s.noise;
+            setChecked('stampMode', s.stampMode);
+            $('titleText').value = s.titleText;
+            setChecked('shape', s.shape);
+            setChecked('textDir', s.textDir);
+            $('lockRatio').checked = s.lockRatio;
+            ratioLockCache = s.lockRatio ? (s.width / s.height) : null;
+            updateAllRangeLabels(true);
+            updateModeVisibility();
+            drawStamp();
+        }
+
+        function mmLabel(px) { return pxToMm(px).toFixed(1) + 'mm'; }
+
+        // force가 아니면, 사용자가 숫자를 치고 있는 칸은 건드리지 않는다.
+        function updateAllRangeLabels(force) {
+            ['width', 'height'].forEach(id => {
+                const numEl = $(id + 'Mm');
+                if (force || document.activeElement !== numEl) numEl.value = pxToMm($(id).value).toFixed(1);
+            });
+            $('border-value').textContent = mmLabel($('border').value);
+            $('fontSize-value').textContent = mmLabel($('fontSize').value);
+            $('margin-value').textContent = mmLabel($('margin').value);
+            $('noise-value').textContent = $('noise').value;
+        }
+
+        function updateModeVisibility() {
+            const mode = checkedValue('stampMode');
+            $('group-title').style.display = mode === 'title' ? 'block' : 'none';
+            $('group-dir').style.display = mode === 'title' ? 'none' : 'block';
+            $('labelName').textContent = mode === 'title' ? '이름 (하단)' : '이름 또는 텍스트';
+
+            // 자동 최적화를 켜면 글자 크기 슬라이더를 잠근다(혼란 방지)
+            const autoFit = $('autoFit').checked;
+            const fsEl = $('fontSize');
+            fsEl.disabled = autoFit;
+            fsEl.style.opacity = autoFit ? '0.4' : '1';
+        }
+
+        // ===== 저장 설정 (해상도·여백) =====
+        function loadExportOptions() {
+            let dpi = 600, margin = 10;
+            try {
+                const o = JSON.parse(store.get(STORAGE_EXPORT) || '{}');
+                if (DPI_CHOICES.includes(o.dpi)) dpi = o.dpi;
+                margin = clampNum(o.margin, 0, 50, 10);
+            } catch (e) { /* 기본값 유지 */ }
+            document.querySelectorAll('.dpi-select').forEach(el => { el.value = String(dpi); });
+            $('margin').value = margin;
+        }
+
+        function getExportOptions() {
+            const dpi = parseInt($('exportDpi').value, 10);
+            return {
+                dpi: DPI_CHOICES.includes(dpi) ? dpi : 600,
+                margin: clampNum($('margin').value, 0, 50, 10)
+            };
+        }
+
+        function saveExportOptions() {
+            store.set(STORAGE_EXPORT, JSON.stringify(getExportOptions()));
+        }
+
+        function updateExportInfo() {
+            const s = getCurrentSettings();
+            const o = getExportOptions();
+            const m = effectiveMargin(s.border, o.margin);
+            const size = exportPixelSize(s.width, s.height, m, o.dpi);
+            $('exportInfo').innerHTML =
+                `도장 크기 <strong>${pxToMm(s.width).toFixed(1)} × ${pxToMm(s.height).toFixed(1)}mm</strong>` +
+                ` · 여백 포함 ${pxToMm(s.width + m * 2).toFixed(1)} × ${pxToMm(s.height + m * 2).toFixed(1)}mm<br>` +
+                `저장 이미지 <strong>${size.w} × ${size.h}px</strong> (${o.dpi}dpi)`;
+        }
+
+        // ===== 핵심 렌더러 =====
+        // 논리 좌표: 도장 중심이 원점, 1 = 설계 단위 1px(0.1mm). 실제 픽셀은 scale로 정한다.
+        const GLYPH_HALF = 0.46; // 글자 한 자가 위아래로 차지하는 절반 높이(글자 크기 대비)
+
+        function roundRectPath(ctx, x, y, w, h, r) {
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function tracePath(ctx, s) {
+            const rx = s.width / 2, ry = s.height / 2;
+            ctx.beginPath();
+            if (s.shape === 'rect') {
+                ctx.rect(-rx, -ry, rx * 2, ry * 2);
+            } else if (s.shape === 'round') {
+                roundRectPath(ctx, -rx, -ry, rx * 2, ry * 2, Math.min(rx, ry) * 0.25);
+            } else {
+                ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+            }
+        }
+
+        function setFont(ctx, s, fs) { ctx.font = `bold ${fs}px ${s.fontFamily}`; }
+
+        // 가로 한 줄. 한글·한자는 한 자씩 일정 간격으로 벌려 놓고, 영문·숫자만 있으면 붙여 쓴다.
+        function makeLine(text, stepRatio) {
+            const chars = Array.from(text);
+            const spaced = /[ᄀ-ᇿ⺀-ￜ]/.test(text);
+            return {
+                // ctx.font를 먼저 맞춘 뒤 부른다.
+                width(ctx, fs) {
+                    if (!spaced || chars.length < 2) return ctx.measureText(text).width;
+                    const first = ctx.measureText(chars[0]).width;
+                    const last = ctx.measureText(chars[chars.length - 1]).width;
+                    return fs * stepRatio * (chars.length - 1) + (first + last) / 2;
+                },
+                draw(ctx, fs, y) {
+                    if (!spaced || chars.length < 2) { ctx.fillText(text, 0, y); return; }
+                    const step = fs * stepRatio;
+                    const startX = -step * (chars.length - 1) / 2;
+                    chars.forEach((ch, i) => ctx.fillText(ch, startX + step * i, y));
+                }
+            };
+        }
+
+        // 세로쓰기: 한 자씩 위에서 아래로. 글자마다 그 높이의 도형 폭 안에 들어가는지 확인한다.
+        function drawVerticalName(ctx, s, name) {
+            const chars = Array.from(name);
+            const rx = s.width / 2, ry = s.height / 2;
+            const fits = fs => {
+                setFont(ctx, s, fs);
+                const spacing = fs * 1.15;
+                const startY = -spacing * (chars.length - 1) / 2;
+                return chars.every((ch, i) => {
+                    const y = startY + spacing * i;
+                    const half = bandHalfWidth(s.shape, rx, ry, s.border, y - fs * GLYPH_HALF, y + fs * GLYPH_HALF);
+                    return ctx.measureText(ch).width / 2 <= half;
+                });
+            };
+            const fs = s.autoFit ? shrinkToFit(computeAutoFontSize(chars.length, ry), fits) : s.fontSize;
+            setFont(ctx, s, fs);
+            const spacing = fs * 1.15;
+            const startY = -spacing * (chars.length - 1) / 2;
+            chars.forEach((ch, i) => ctx.fillText(ch, 0, startY + spacing * i));
+        }
+
+        // 가로쓰기: 한 줄을 가운데에.
+        function drawHorizontalName(ctx, s, name) {
+            const rx = s.width / 2, ry = s.height / 2;
+            const line = makeLine(name, 1.15);
+            const fits = fs => {
+                setFont(ctx, s, fs);
+                const half = bandHalfWidth(s.shape, rx, ry, s.border, -fs * GLYPH_HALF, fs * GLYPH_HALF);
+                return line.width(ctx, fs) <= half * 2 * 0.86;
+            };
+            const fs = s.autoFit ? shrinkToFit(ry * 2 * 0.52, fits) : s.fontSize;
+            setFont(ctx, s, fs);
+            line.draw(ctx, fs, 0);
+        }
+
+        // 2단: 위에 직책(작게), 아래에 이름(크게). 각 줄이 놓이는 높이의 도형 폭에 맞춘다.
+        function drawTitleAndName(ctx, s, title, name) {
+            const rx = s.width / 2, ry = s.height / 2;
+            const titleY = -ry * (s.shape === 'ellipse' ? 0.5 : 0.55);
+            const nameY = ry * 0.3;
+            const nameLine = makeLine(name, 1.1);
+            const titleLen = Math.max(Array.from(title).length, 1);
+            const nameLen = Math.max(Array.from(name).length, 1);
+
+            let titleFs = s.autoFit ? Math.min(ry * 0.35, (rx * 1.6) / titleLen) : s.fontSize * 0.55;
+            let nameFs = s.autoFit ? Math.min(ry * 0.55, (rx * 1.6) / nameLen) : s.fontSize;
+
+            if (s.autoFit) {
+                const fitsAt = (y, widthOf) => fs => {
+                    setFont(ctx, s, fs);
+                    const half = bandHalfWidth(s.shape, rx, ry, s.border, y - fs * GLYPH_HALF, y + fs * GLYPH_HALF);
+                    return widthOf(fs) <= half * 2 * 0.94;
+                };
+                titleFs = shrinkToFit(titleFs, fitsAt(titleY, () => ctx.measureText(title).width));
+                nameFs = shrinkToFit(nameFs, fitsAt(nameY, fs => nameLine.width(ctx, fs)));
+            }
+
+            setFont(ctx, s, titleFs);
+            ctx.fillText(title, 0, titleY);
+            setFont(ctx, s, nameFs);
+            nameLine.draw(ctx, nameFs, nameY);
+        }
+
+        // 테두리와 글자(잉크)를 그린다. 배경은 여기서 칠하지 않는다.
+        function drawInk(ctx, text, s) {
+            ctx.strokeStyle = s.color;
+            ctx.fillStyle = s.color;
+            ctx.lineWidth = s.border;
+            tracePath(ctx, s);
+            ctx.stroke();
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            const name = String(text == null ? '' : text).trim() || '이름';
+            const title = s.stampMode === 'title' ? s.titleText.trim() : '';
+            if (title) drawTitleAndName(ctx, s, title, name);
+            else if (resolveTextDir(s) === 'horizontal') drawHorizontalName(ctx, s, name);
+            else drawVerticalName(ctx, s, name);
+        }
+
+        // 잉크에만 긁힘을 낸다. 무늬는 도장 중심 기준 0.1mm 칸으로 정해지므로 해상도가 달라도 같다.
+        function applyInkNoise(ctx, W, H, intensity, seed, scale, cx, cy) {
+            const threshold = noiseThreshold(intensity);
+            const img = ctx.getImageData(0, 0, W, H);
+            const px = img.data;
+            const colCell = new Int32Array(W);
+            const rowCell = new Int32Array(H);
+            for (let x = 0; x < W; x++) colCell[x] = Math.floor((x + 0.5 - cx) / scale);
+            for (let y = 0; y < H; y++) rowCell[y] = Math.floor((y + 0.5 - cy) / scale);
+            for (let y = 0, i = 3; y < H; y++) {
+                const cellY = rowCell[y];
+                for (let x = 0; x < W; x++, i += 4) {
+                    if (px[i] === 0) continue;
+                    if (cellNoise(colCell[x], cellY, seed) < threshold) px[i] = 0;
+                }
+            }
+            ctx.putImageData(img, 0, 0);
+        }
+
+        // 캔버스 한가운데에 도장을 그린다. scale = 설계 단위 1px이 차지하는 실제 픽셀 수.
+        // bgRect를 주면 그 영역에만 배경을 칠한다(미리보기에서 저장 영역만 보여 줄 때).
+        function paintStamp(canvas, text, rawSettings, scale, bgRect) {
+            const s = normalizeSettings(rawSettings);
+            const W = canvas.width, H = canvas.height;
+            const cx = W / 2, cy = H / 2;
+
+            const ink = document.createElement('canvas');
+            ink.width = W;
+            ink.height = H;
+            const ictx = ink.getContext('2d', { willReadFrequently: s.noise > 0 });
+            ictx.setTransform(scale, 0, 0, scale, cx, cy);
+            drawInk(ictx, text, s);
+            if (s.noise > 0) {
+                const title = s.stampMode === 'title' ? s.titleText.trim() : '';
+                applyInkNoise(ictx, W, H, s.noise, hashString(title + '|' + String(text).trim()), scale, cx, cy);
+            }
+
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+            if (s.bgMode !== 'transparent') {
+                ctx.fillStyle = s.bgMode === 'white' ? '#ffffff' : s.bgColor;
+                const r = bgRect || { x: 0, y: 0, w: W, h: H };
+                ctx.fillRect(r.x, r.y, r.w, r.h);
+            }
+            ctx.drawImage(ink, 0, 0);
+        }
+
+        // 작은 견본(프리셋 카드·일괄 미리보기): 캔버스의 80%에 맞춘다.
+        function paintThumbnail(canvas, text, rawSettings) {
+            const s = normalizeSettings(rawSettings);
+            const scale = (canvas.width * 0.8) / Math.max(s.width, s.height);
+            paintStamp(canvas, text, s, scale);
+        }
+
+        // ===== 저장용 이미지 만들기 =====
+        function renderExportCanvas(text, rawSettings, o = getExportOptions()) {
+            const s = normalizeSettings(rawSettings);
+            const m = effectiveMargin(s.border, o.margin);
+            const size = exportPixelSize(s.width, s.height, m, o.dpi);
+            const canvas = document.createElement('canvas');
+            canvas.width = size.w;
+            canvas.height = size.h;
+            paintStamp(canvas, text, s, dpiToScale(o.dpi));
+            return canvas;
+        }
+
+        // 해상도 정보(dpi)를 넣은 PNG 바이트
+        async function stampPngBytes(text, rawSettings, options = getExportOptions()) {
+            const canvas = renderExportCanvas(text, rawSettings, options);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error('이미지를 만들지 못했습니다.');
+            const bytes = new Uint8Array(await blob.arrayBuffer());
+            return setPngDpi(bytes, options.dpi);
+        }
+
+        function saveBytes(bytes, fileName, mime) {
+            const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+
+        // 파일명 몸통: 직책이 있으면 '직책_이름'
+        function stampFileBase(name, rawSettings) {
+            const s = normalizeSettings(rawSettings);
+            const title = s.stampMode === 'title' ? s.titleText.trim() : '';
+            return safeFileName((title ? title + '_' : '') + name);
+        }
+
+        async function downloadStamp(name, settings, fileName) {
+            try {
+                const bytes = await stampPngBytes(name, settings);
+                saveBytes(bytes, fileName, 'image/png');
+                return true;
+            } catch (e) {
+                showToast('저장하지 못했습니다: ' + e.message, true);
+                return false;
+            }
+        }
+
+        async function copyStamp(name, settings) {
+            if (!(navigator.clipboard && window.ClipboardItem)) {
+                showToast('이 브라우저에서는 복사를 쓸 수 없습니다. PNG 다운로드를 이용하세요.', true);
+                return false;
+            }
+            try {
+                // 이미지를 다 만든 뒤에 복사를 걸면 '사용자가 누른 직후'라는 조건을 놓칠 수 있다.
+                // 그래서 누른 즉시 복사를 걸고, 이미지는 약속(Promise)으로 넘긴다.
+                const pending = stampPngBytes(name, settings).then(bytes => new Blob([bytes], { type: 'image/png' }));
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': pending })]);
+                showToast(`'${name}' 도장을 복사했습니다. 문서에서 Ctrl+V로 붙이세요.`);
+                return true;
+            } catch (e) {
+                showToast('복사하지 못했습니다(' + e.message + '). PNG 다운로드를 이용하세요.', true);
+                return false;
+            }
+        }
+
+        // ===== 단일 생성 탭 =====
+        const PREVIEW_BOX = 400; // 미리보기 한 변(화면 px)
+
+        function drawStamp() {
+            const canvas = $('canvas');
+            const s = getCurrentSettings();
+            const text = $('text1').value.trim() || '이름';
+            const dpr = Math.max(1, window.devicePixelRatio || 1);
+            const side = Math.round(PREVIEW_BOX * dpr);
+            if (canvas.width !== side || canvas.height !== side) {
+                canvas.width = side;
+                canvas.height = side;
+            }
+
+            // 저장 영역(도장 + 여백)이 미리보기 칸을 넘으면 줄여서 보여 준다.
+            const m = effectiveMargin(s.border, getExportOptions().margin);
+            const fit = Math.min(1, PREVIEW_BOX / (s.width + m * 2), PREVIEW_BOX / (s.height + m * 2));
+            const scale = fit * dpr;
+            const areaW = (s.width + m * 2) * scale, areaH = (s.height + m * 2) * scale;
+            const area = { x: (side - areaW) / 2, y: (side - areaH) / 2, w: areaW, h: areaH };
+            paintStamp(canvas, text, s, scale, area);
+
+            // 점선 = 저장되는 영역
+            const ctx = canvas.getContext('2d');
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.setLineDash([4 * dpr, 4 * dpr]);
+            ctx.strokeStyle = '#c5cbe0';
+            ctx.lineWidth = dpr;
+            ctx.strokeRect(area.x + dpr / 2, area.y + dpr / 2, area.w - dpr, area.h - dpr);
+            ctx.restore();
+
+            $('previewNote').textContent = fit < 1
+                ? `점선 = 저장되는 영역 · 화면에는 ${Math.round(fit * 100)}%로 줄여 표시`
+                : '점선 = 저장되는 영역(여백 포함)';
+            updateExportInfo();
+        }
+
+        function currentName() {
+            const name = $('text1').value.trim();
+            if (!name) {
+                showToast('이름 또는 텍스트를 입력해 주세요.', true);
+                $('text1').focus();
+            }
+            return name;
+        }
+
+        async function downloadCurrentStamp() {
+            const name = currentName();
+            if (!name) return;
+            const settings = getCurrentSettings();
+            if (await downloadStamp(name, settings, `막도장_${stampFileBase(name, settings)}.png`)) pushRecent(name);
+        }
+
+        async function copyCurrentStamp() {
+            const name = currentName();
+            if (!name) return;
+            if (await copyStamp(name, getCurrentSettings())) pushRecent(name);
+        }
+
+        function resetForm() {
+            $('text1').value = '홍길동';
+            applySettings(DEFAULT_PRESETS[0].settings);
+        }
+
+        // ===== 최근 이름 =====
+        function renderRecent() {
+            const list = loadRecent();
+            const container = $('recentList');
+            if (!list.length) {
+                container.innerHTML = '<div class="empty-state" style="padding:12px;">아직 기록이 없습니다.</div>';
+                return;
+            }
+            container.innerHTML = '';
+            list.forEach(n => {
+                const chip = document.createElement('span');
+                chip.className = 'recent-chip';
+                chip.textContent = n;
+                chip.addEventListener('click', () => {
+                    $('text1').value = n;
+                    drawStamp();
+                });
+                container.appendChild(chip);
+            });
+        }
+
+        // ===== 프리셋 =====
+        function saveCurrentAsPreset() {
+            const nameInput = $('newPresetName');
+            const name = nameInput.value.trim();
+            if (!name) { alert('프리셋 이름을 입력하세요.'); return; }
+            const list = loadPresets();
+            const idx = list.findIndex(p => p.name === name);
+            if (idx >= 0) {
+                if (!confirm(`'${name}' 프리셋이 이미 있습니다. 덮어쓸까요?`)) return;
+                list[idx] = { name, settings: getCurrentSettings() };
+            } else {
+                list.push({ name, settings: getCurrentSettings() });
+            }
+            savePresetsToStorage(list);
+            nameInput.value = '';
+            presetNotice(`'${name}' 프리셋을 저장했습니다.`);
+            renderPresetGrid();
+        }
+
+        function renderPresetGrid() {
+            const grid = $('presetGrid');
+            const list = loadPresets();
+            if (!list.length) {
+                grid.innerHTML = '<div class="empty-state">프리셋이 없습니다. 단일 생성 탭에서 저장하세요.</div>';
+                return;
+            }
+            grid.innerHTML = '';
+            list.forEach((preset, idx) => {
+                const card = document.createElement('div');
+                card.className = 'preset-card';
+                const safeName = escapeHtml(preset.name);
+                card.innerHTML = `
+                    <canvas width="300" height="300"></canvas>
+                    <div class="preset-name" title="${safeName}">${safeName}</div>
+                    <div class="preset-actions">
+                        <button class="btn-primary btn-small" data-action="load">불러오기</button>
+                        <button class="btn-secondary btn-small" data-action="dup">복제</button>
+                        <button class="btn-danger btn-small" data-action="del">삭제</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+                const sampleName = preset.settings.stampMode === 'title' ? '홍길동' : '홍길동';
+                paintThumbnail(card.querySelector('canvas'), sampleName, preset.settings);
+                card.querySelectorAll('button').forEach(btn => {
+                    btn.addEventListener('click', () => handlePresetAction(btn.dataset.action, idx));
+                });
+            });
+        }
+
+        function handlePresetAction(action, idx) {
+            const list = loadPresets();
+            if (!list[idx]) return;
+            if (action === 'load') {
+                applySettings(list[idx].settings);
+                switchTab('single');
+            } else if (action === 'dup') {
+                let name, n = 1;
+                do {
+                    const suffix = n === 1 ? ' (복사본)' : ` (복사본 ${n})`;
+                    name = list[idx].name.slice(0, 60 - suffix.length) + suffix;
+                    n++;
+                } while (list.some(p => p.name === name));
+                list.push({ name, settings: clone(list[idx].settings) });
+                savePresetsToStorage(list);
+                presetNotice();
+                renderPresetGrid();
+            } else if (action === 'del') {
+                if (!confirm(`'${list[idx].name}' 프리셋을 삭제할까요?`)) return;
+                list.splice(idx, 1);
+                savePresetsToStorage(list);
+                presetNotice();
+                renderPresetGrid();
+            }
+        }
+
+        function exportPresets() {
+            const data = new TextEncoder().encode(JSON.stringify(loadPresets(), null, 2));
+            saveBytes(data, `막도장_프리셋_${todayStamp()}.json`, 'application/json');
+        }
+
+        // 가져오기: 파일을 읽은 뒤 '추가 / 전체 교체 / 취소'를 고르게 한다.
+        let pendingImport = null;
+
+        function importPresets(e) {
+            const file = e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                let imported;
+                try {
+                    imported = JSON.parse(decodeTextBytes(new Uint8Array(ev.target.result)));
+                    if (!Array.isArray(imported)) throw new Error('프리셋 목록 형식이 아닙니다.');
+                } catch (err) {
+                    alert('프리셋 파일을 읽을 수 없습니다: ' + err.message);
+                    return;
+                }
+                const existing = loadPresets();
+                const preview = mergePresets(existing, imported, 'merge');
+                const usable = preview.added + preview.skipped;
+                if (!usable) {
+                    alert('파일에 쓸 수 있는 프리셋이 없습니다. 기존 프리셋은 그대로 둡니다.');
+                    return;
+                }
+                pendingImport = imported;
+                $('importSummary').innerHTML =
+                    `파일에 프리셋 <strong>${usable}개</strong>가 있습니다` +
+                    (preview.invalid ? ` (형식이 맞지 않는 ${preview.invalid}개는 제외)` : '') + '.<br>' +
+                    `지금 저장된 프리셋은 <strong>${existing.length}개</strong>이고, 이 중 이름이 겹치는 것은 ${preview.skipped}개입니다.`;
+                $('importModal').classList.add('active');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function closeImportModal() {
+            pendingImport = null;
+            $('importModal').classList.remove('active');
+        }
+
+        function applyImport(mode) {
+            if (!pendingImport) { closeImportModal(); return; }
+            const result = mergePresets(loadPresets(), pendingImport, mode);
+            savePresetsToStorage(result.list);
+            closeImportModal();
+            renderPresetGrid();
+            presetNotice(mode === 'replace'
+                ? `프리셋을 파일 내용 ${result.added}개로 바꿨습니다.`
+                : `프리셋 ${result.added}개를 추가했습니다` + (result.skipped ? ` (같은 이름 ${result.skipped}개는 건너뜀).` : '.'));
+        }
+
+        function restoreDefaultPresets() {
+            if (!confirm(`기본 프리셋 ${DEFAULT_PRESETS.length}종을 현재 목록에 추가합니다. (같은 이름은 건너뜁니다) 계속할까요?`)) return;
+            const result = mergePresets(loadPresets(), DEFAULT_PRESETS, 'merge');
+            savePresetsToStorage(result.list);
+            renderPresetGrid();
+            presetNotice(`기본 프리셋 ${result.added}개를 추가했습니다.`);
+        }
+
+        // ===== 일괄 생성 =====
+        const CURRENT_SETTINGS_OPTION = '__current__';
+
+        function populateBatchPresetSelect() {
+            const select = $('batchPreset');
+            const previous = select.value;
+            select.innerHTML = '';
+            const first = document.createElement('option');
+            first.value = CURRENT_SETTINGS_OPTION;
+            first.textContent = '(현재 단일 생성 탭 설정 사용)';
+            select.appendChild(first);
+            loadPresets().forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = 'preset:' + p.name;
+                opt.textContent = p.name;
+                select.appendChild(opt);
+            });
+            // 이전 선택이 남아 있으면 유지하고, 지워진 프리셋이면 '현재 설정'으로 돌아간다.
+            select.value = previous;
+            if (select.selectedIndex < 0) select.value = CURRENT_SETTINGS_OPTION;
+        }
+
+        function getBatchSettings() {
+            const val = $('batchPreset').value;
+            if (val.startsWith('preset:')) {
+                const found = loadPresets().find(p => 'preset:' + p.name === val);
+                if (found) return found.settings;
+            }
+            return getCurrentSettings();
+        }
+
+        function batchEntries() { return parseNameList($('batchNames').value); }
+
+        // '직책|이름'이나 직책 열이 있는 줄은 그 줄만 2단 직인으로 만든다.
+        function entrySettings(base, entry) {
+            return entry.title ? Object.assign({}, base, { stampMode: 'title', titleText: entry.title }) : base;
+        }
+
+        function batchFileName(entry, settings, prefix = $('batchPrefix').value.trim()) {
+            return (prefix ? safeFileName(prefix) + '_' : '') + stampFileBase(entry.name, settings) + '.png';
+        }
+
+        function renderBatch() {
+            const entries = batchEntries();
+            const grid = $('batchGrid');
+            $('batchCount').textContent = entries.length;
+
+            if (!entries.length) {
+                grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">이름을 한 줄씩 입력하세요.</div>';
+                return;
+            }
+
+            const base = getBatchSettings();
+            grid.innerHTML = '';
+            entries.forEach(entry => {
+                const settings = entrySettings(base, entry);
+                const item = document.createElement('div');
+                item.className = 'batch-item';
+                const safeName = escapeHtml(entry.name);
+                const safeTitle = entry.title ? escapeHtml(entry.title) + ' ' : '';
+                item.innerHTML = `
+                    <canvas width="300" height="300"></canvas>
+                    <div class="batch-name" title="${safeTitle}${safeName}">${safeTitle}${safeName}</div>
+                    <div class="batch-buttons">
+                        <button class="btn-primary btn-small" data-action="save">저장</button>
+                        <button class="btn-secondary btn-small" data-action="copy">복사</button>
+                    </div>
+                `;
+                grid.appendChild(item);
+                paintThumbnail(item.querySelector('canvas'), entry.name, settings);
+                item.querySelector('[data-action="save"]').addEventListener('click', () => {
+                    downloadStamp(entry.name, settings, batchFileName(entry, settings));
+                });
+                item.querySelector('[data-action="copy"]').addEventListener('click', () => {
+                    copyStamp(entry.name, settings);
+                });
+            });
+        }
+
+        // 전체를 ZIP 한 파일로: 브라우저의 '여러 파일 다운로드' 차단에 걸리지 않는다.
+        async function downloadBatchZip() {
+            const entries = batchEntries();
+            if (!entries.length) { alert('이름을 입력하세요.'); return; }
+            const base = getBatchSettings();
+            const btn = $('batchZipBtn');
+            const options = getExportOptions();
+            const prefix = $('batchPrefix').value.trim();
+            const label = btn.textContent;
+            btn.disabled = true;
+            try {
+                const names = [], datas = [];
+                for (let i = 0; i < entries.length; i++) {
+                    const settings = entrySettings(base, entries[i]);
+                    datas.push(await stampPngBytes(entries[i].name, settings, options));
+                    names.push(batchFileName(entries[i], settings, prefix));
+                    if (i % 5 === 4 || i === entries.length - 1) {
+                        btn.textContent = `만드는 중… ${i + 1}/${entries.length}`;
+                        await new Promise(resolve => setTimeout(resolve, 0)); // 화면이 멈춘 것처럼 보이지 않게
+                    }
+                }
+                const unique = uniqueFileNames(names);
+                const zip = makeZip(unique.map((name, i) => ({ name: name, data: datas[i] })), new Date());
+                saveBytes(zip, `막도장_${prefix ? safeFileName(prefix) + '_' : ''}${todayStamp()}.zip`, 'application/zip');
+                showToast(`도장 ${entries.length}개를 ZIP 한 파일로 저장했습니다.`);
+            } catch (e) {
+                showToast('ZIP을 만들지 못했습니다: ' + e.message, true);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = label;
+            }
+        }
+
+        // 명단 파일: UTF-8이 아니면 엑셀 기본 인코딩(CP949)으로 읽는다.
+        function loadBatchFile(e) {
+            const file = e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                $('batchNames').value = decodeTextBytes(new Uint8Array(ev.target.result));
+                renderBatch();
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // ===== 사용설명서 모달 =====
+        function openHelp() {
+            $('helpModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+        function closeHelp() {
+            $('helpModal').classList.remove('active');
+            document.body.style.overflow = '';
+        }
+        document.addEventListener('keydown', e => {
+            if (e.key !== 'Escape') return;
+            closeHelp();
+            closeImportModal(); // Esc는 언제나 '취소'
+        });
+
+        // ===== 이벤트 바인딩 =====
+        const SIZE_MIN = 80, SIZE_MAX = 400;
+
+        function syncRatioLock(changedId) {
+            if (!$('lockRatio').checked || !ratioLockCache) return;
+            const clampSize = v => Math.min(SIZE_MAX, Math.max(SIZE_MIN, Math.round(v)));
+            const other = changedId === 'width' ? 'height' : 'width';
+            const ratio = changedId === 'width' ? ratioLockCache : 1 / ratioLockCache;
+            const desired = Number($(changedId).value) / ratio;
+            $(other).value = clampSize(desired);
+            if (desired < SIZE_MIN || desired > SIZE_MAX) {
+                $(changedId).value = clampSize(Number($(other).value) * ratio);
+            }
+        }
+
+        // mm 숫자 칸. commit=false(입력 중)에는 범위 안의 값만 반영하고 칸의 글자는 건드리지 않는다.
+        function onMmInput(id, commit) {
+            const numEl = $(id + 'Mm');
+            const px = mmToPx(parseFloat(numEl.value));
+            if (Number.isFinite(px) && (commit || (px >= SIZE_MIN && px <= SIZE_MAX))) {
+                $(id).value = Math.min(SIZE_MAX, Math.max(SIZE_MIN, px));
+                syncRatioLock(id);
+            }
+            updateAllRangeLabels(commit);
+            drawStamp();
+        }
+
+        function attachEventListeners() {
+            const inputs = ['text1', 'titleText', 'width', 'height', 'border', 'fontSize',
+                            'color', 'fontFamily', 'autoFit', 'bgColor', 'noise', 'margin'];
+            inputs.forEach(id => {
+                const el = $(id);
+                ['input', 'change'].forEach(type => {
+                    el.addEventListener(type, () => {
+                        if (id === 'width' || id === 'height') syncRatioLock(id);
+                        if (id === 'autoFit') updateModeVisibility();
+                        if (id === 'margin') saveExportOptions();
+                        updateAllRangeLabels(false);
+                        drawStamp();
+                    });
+                });
+            });
+
+            ['width', 'height'].forEach(id => {
+                $(id + 'Mm').addEventListener('input', () => onMmInput(id, false));
+                $(id + 'Mm').addEventListener('change', () => onMmInput(id, true));
+            });
+
+            // 비율 고정을 켜는 순간의 비율을 기억한다.
+            $('lockRatio').addEventListener('change', e => {
+                ratioLockCache = e.target.checked
+                    ? parseInt($('width').value, 10) / parseInt($('height').value, 10)
+                    : null;
+            });
+
+            document.querySelectorAll('input[name="bgMode"], input[name="stampMode"], input[name="shape"], input[name="textDir"]').forEach(el => {
+                el.addEventListener('change', () => { updateModeVisibility(); drawStamp(); });
+            });
+
+            // 해상도 선택은 두 탭이 같은 값을 쓴다.
+            document.querySelectorAll('.dpi-select').forEach(el => {
+                el.addEventListener('change', () => {
+                    document.querySelectorAll('.dpi-select').forEach(other => { other.value = el.value; });
+                    saveExportOptions();
+                    updateExportInfo();
+                    sealScheduleFinish();
+                });
+            });
+
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            $('batchPreset').addEventListener('change', renderBatch);
+            $('batchNames').addEventListener('input', () => {
+                $('batchCount').textContent = '0';
+                $('batchGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1;">변경한 명단은 미리보기 생성을 눌러 확인하세요.</div>';
+            });
+            $('importMergeBtn').addEventListener('click', () => applyImport('merge'));
+            $('importReplaceBtn').addEventListener('click', () => applyImport('replace'));
+            $('importCancelBtn').addEventListener('click', closeImportModal);
+            $('importModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeImportModal(); });
+        }
+
+        // ===== 스캔 도장 보정 탭 (v2.1) — 계산은 seal-logic 블록 =====
+        const sealState = { rgb: null, w: 0, h: 0, name: '', src: null, analysis: null, result: null,
+            timer: null, analysisTimer: null, loadId: 0, analysisMs: 0 };
+
+        // 범위 안의 숫자(소수 그대로). clampNum은 정수로 반올림하므로 여기서는 쓰지 않는다.
+        function sealNum(v, min, max, fallback) {
+            const n = Number(v);
+            if (v === null || v === undefined || v === '' || !Number.isFinite(n)) return fallback;
+            return Math.min(max, Math.max(min, n));
+        }
+
+        function setSealStatus(text, mode) {
+            const el = $('sealStatus');
+            el.textContent = text;
+            el.classList.toggle('busy', mode === 'busy');
+            el.classList.toggle('error', mode === 'error');
+        }
+
+        function sealExportOptions() {
+            const dpi = getExportOptions().dpi;
+            const mm = pxToMm($('sealSize').value);
+            const margin = pxToMm($('sealMargin').value);
+            const px = Math.max(16, Math.round((mm + 2 * margin) / 25.4 * dpi));
+            return { dpi: dpi, mm: mm, margin: margin, px: px };
+        }
+
+        function sealFinishOptions() {
+            const e = sealExportOptions();
+            const mode = checkedValue('sealColorMode');
+            return {
+                color: mode === 'custom' ? $('sealColor').value : mode,
+                rotate: Number($('sealRotate').value),
+                marginRatio: e.margin / e.mm,
+                square: true,
+                minSide: e.px,
+                maxSide: e.px,
+                smooth: sealNum($('sealSmooth').value, 0, 2, 1),
+                weight: sealNum($('sealWeight').value, -1, 1, 0),
+                texture: sealNum($('sealTexture').value, 0, 1, 0)
+            };
+        }
+
+        function updateSealLabels() {
+            const sm = parseFloat($('sealSmooth').value);
+            $('sealSmooth-value').textContent = sm === 0 ? '끔' : (sm < 0.8 ? '약하게' : (sm <= 1.2 ? '보통' : '강하게'));
+            const wt = parseFloat($('sealWeight').value);
+            $('sealWeight-value').textContent = wt === 0 ? '그대로' : (wt > 0 ? `굵게 +${wt.toFixed(1)}` : `가늘게 ${wt.toFixed(1)}`);
+            const tx = parseFloat($('sealTexture').value);
+            $('sealTexture-value').textContent = tx === 0 ? '깔끔하게(단색)' : `질감 ${Math.round(tx * 100)}%`;
+            const e = sealExportOptions();
+            $('sealExportInfo').innerHTML =
+                `저장 크기: <strong>${(e.mm + 2 * e.margin).toFixed(1)} × ${(e.mm + 2 * e.margin).toFixed(1)} mm</strong> (도장 ${e.mm.toFixed(1)}mm + 여백) · ` +
+                `<strong>${e.px} × ${e.px} px</strong> · ${e.dpi}dpi<br>문서에 그림으로 넣으면 이 크기로 들어갑니다.`;
+        }
+
+        function drawSealSource() {
+            const canvas = $('sealSrcCanvas');
+            const dpr = Math.max(1, window.devicePixelRatio || 1);
+            const side = Math.round(280 * dpr);
+            canvas.width = side; canvas.height = side;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, side, side);
+            if (!sealState.src) return;
+            const k = Math.min(side / sealState.src.width, side / sealState.src.height);
+            const w = sealState.src.width * k, h = sealState.src.height * k;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(sealState.src, (side - w) / 2, (side - h) / 2, w, h);
+        }
+
+        function sealResultCanvas() {
+            const r = sealState.result;
+            const c = document.createElement('canvas');
+            c.width = r.w; c.height = r.h;
+            c.getContext('2d').putImageData(new ImageData(r.rgba, r.w, r.h), 0, 0);
+            return c;
+        }
+
+        function drawSealResult() {
+            const canvas = $('sealOutCanvas');
+            const dpr = Math.max(1, window.devicePixelRatio || 1);
+            const side = Math.round(280 * dpr);
+            canvas.width = side; canvas.height = side;
+            const ctx = canvas.getContext('2d');
+            if (checkedValue('sealBg') === 'white') {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, side, side);
+            } else {
+                const cell = Math.round(10 * dpr);
+                for (let y = 0; y < side; y += cell) for (let x = 0; x < side; x += cell) {
+                    ctx.fillStyle = ((x / cell + y / cell) % 2) ? '#cdcdcd' : '#f5f5f5';
+                    ctx.fillRect(x, y, cell, cell);
+                }
+            }
+            if (!sealState.result) return;
+            const src = sealResultCanvas();
+            const k = Math.min(side / src.width, side / src.height);
+            const w = src.width * k, h = src.height * k;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(src, (side - w) / 2, (side - h) / 2, w, h);
+        }
+
+        function sealRecordHtml(rec) {
+            const shapeName = { circle: '원형', ellipse: '타원형(원래 모양 유지)', rect: '사각형', none: '테두리 확인 안 됨(모양 보정 안 함)' }[rec.shape] || rec.shape;
+            const lines = [];
+            let fix = '';
+            if (rec.corrected) fix = rec.shape === 'rect' ? ' · 기울기·원근 바로잡음' : ' · 찌그러진 원을 원으로 폄';
+            lines.push(`<strong>모양</strong>: ${escapeHtml(shapeName)}${fix}`);
+            lines.push(`<strong>인주 색</strong>: <span style="display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;background:${rec.inkColor}"></span> ${rec.inkColor}`);
+            lines.push(`<strong>획 보완</strong>: ${rec.repairedPixels}화소 · <strong>지운 잡티</strong>: ${rec.removedSpecks}개`);
+            lines.push(`<strong>처리</strong>: 원본 ${rec.sourceSize[0]}×${rec.sourceSize[1]}px → 결과 ${rec.resultSize[0]}×${rec.resultSize[1]}px · ${(sealState.analysisMs / 1000).toFixed(1)}초`);
+            return lines.join('<br>');
+        }
+
+        function sealRunFinish() {
+            if (!sealState.analysis) return;
+            try {
+                sealState.result = sealFinish(sealState.analysis, sealFinishOptions());
+            } catch (e) {
+                sealState.result = null;
+                drawSealResult();
+                $('sealRecord').innerHTML = '';
+                setSealStatus(e.message, 'error');
+                sealButtons();
+                return;
+            }
+            drawSealResult();
+            $('sealRecord').innerHTML = sealRecordHtml(sealState.result.record);
+            const shape = sealState.result.record.shape;
+            setSealStatus(shape === 'circle' || shape === 'ellipse'
+                ? '보정했습니다. 글자 방향이 기울었으면 「회전」으로 바로 세우세요.'
+                : '보정했습니다. 원본과 비교해 빠진 획이 없는지 확인하세요.');
+            sealButtons();
+        }
+
+        function sealScheduleFinish() {
+            updateSealLabels();
+            clearTimeout(sealState.timer);
+            if (!sealState.analysis) return;
+            sealState.result = null;
+            sealButtons();
+            setSealStatus('변경한 설정을 적용하고 있습니다…', 'busy');
+            sealState.timer = setTimeout(sealRunFinish, 80);
+        }
+
+        function clearSealOutput() {
+            clearTimeout(sealState.timer);
+            clearTimeout(sealState.analysisTimer);
+            sealState.analysis = null;
+            sealState.result = null;
+            $('sealRecord').textContent = '';
+            drawSealResult();
+            sealButtons();
+        }
+
+        function sealRunAnalysis() {
+            if (!sealState.rgb) return;
+            clearSealOutput();
+            setSealStatus('도장을 찾아 보정하는 중입니다… (사진이 크면 몇 초 걸립니다)', 'busy');
+            // 안내 문구가 먼저 화면에 그려지도록 잠깐 비켜 준 뒤 계산한다
+            sealState.analysisTimer = setTimeout(() => {
+                const t0 = performance.now();
+                try {
+                    sealState.analysis = sealAnalyze(sealState.rgb, sealState.w, sealState.h, {
+                        toCircle: $('sealToCircle').checked,
+                        repair: $('sealRepair').checked ? 1 : 0
+                    });
+                } catch (e) {
+                    sealState.analysis = null;
+                    drawSealResult();
+                    $('sealRecord').innerHTML = '';
+                    setSealStatus(e.message, 'error');
+                    return;
+                }
+                sealState.analysisMs = performance.now() - t0;
+                sealRunFinish();
+            }, 40);
+        }
+
+        function sealButtons() {
+            const ok = !!sealState.result;
+            $('sealDownloadBtn').disabled = !ok;
+            $('sealCopyBtn').disabled = !ok;
+        }
+
+        function loadImageElement(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+                img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이미지를 열지 못했습니다.')); };
+                img.src = url;
+            });
+        }
+
+        async function sealLoadFile(file) {
+            if (!file) return;
+            const id = ++sealState.loadId;
+            clearSealOutput();
+            sealState.src = sealState.rgb = null;
+            $('sealFileName').textContent = file.name || '붙여넣은 이미지';
+            drawSealSource();
+            if (file.type && !file.type.startsWith('image/')) {
+                setSealStatus('이미지 파일(JPG·PNG 등)만 올릴 수 있습니다. PDF는 이미지로 바꿔 올리세요.', 'error');
+                return;
+            }
+            setSealStatus('이미지를 읽는 중입니다…', 'busy');
+            let pic;
+            try {
+                pic = await createImageBitmap(file, { imageOrientation: 'from-image' });
+            } catch (e) {
+                try { pic = await loadImageElement(file); }
+                catch (e2) {
+                    if (id !== sealState.loadId) return;
+                    setSealStatus('이미지를 열지 못했습니다. 아이폰 HEIC 사진은 JPG로 저장해 올리세요.', 'error');
+                    return;
+                }
+            }
+            if (id !== sealState.loadId) { if (pic.close) pic.close(); return; }
+            const iw = pic.width, ih = pic.height;
+            const ratio = Math.min(1, SEAL_WORK_MAX_SIDE / Math.max(iw, ih));
+            const w = Math.max(1, Math.round(iw * ratio)), h = Math.max(1, Math.round(ih * ratio));
+            const c = document.createElement('canvas');
+            c.width = w; c.height = h;
+            const ctx = c.getContext('2d', { willReadFrequently: true });
+            ctx.fillStyle = '#ffffff';                 // 투명 PNG는 흰 종이 위에 놓고 처리한다
+            ctx.fillRect(0, 0, w, h);
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(pic, 0, 0, w, h);
+            if (pic.close) pic.close();
+            sealState.rgb = sealRgbFromRgba(ctx.getImageData(0, 0, w, h).data, w, h);
+            sealState.w = w; sealState.h = h;
+            sealState.src = c;
+            sealState.name = (file.name || '붙여넣은 이미지').replace(/\.[^.]+$/, '');
+            $('sealFileName').textContent = (file.name || '붙여넣은 이미지') + (ratio < 1 ? ` (${iw}×${ih} → ${w}×${h}로 줄여 처리)` : ` (${iw}×${ih})`);
+            drawSealSource();
+            sealRunAnalysis();
+        }
+
+        async function sealPngBytes() {
+            const dpi = sealExportOptions().dpi;
+            const canvas = sealResultCanvas();
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            if (!blob) throw new Error('이미지를 만들지 못했습니다.');
+            return setPngDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
+        }
+
+        async function downloadSeal() {
+            if (!sealState.result) return;
+            try {
+                const fileName = `보정도장_${safeFileName(sealState.name)}.png`;
+                saveBytes(await sealPngBytes(), fileName, 'image/png');
+            } catch (e) {
+                showToast('저장하지 못했습니다: ' + e.message, true);
+            }
+        }
+
+        async function copySeal() {
+            if (!sealState.result) return;
+            if (!(navigator.clipboard && window.ClipboardItem)) {
+                showToast('이 브라우저에서는 복사를 쓸 수 없습니다. PNG 다운로드를 이용하세요.', true);
+                return;
+            }
+            try {
+                const pending = sealPngBytes().then(bytes => new Blob([bytes], { type: 'image/png' }));
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': pending })]);
+                showToast('보정한 도장을 복사했습니다. 문서에서 Ctrl+V로 붙이세요.');
+            } catch (e) {
+                showToast('복사하지 못했습니다(' + e.message + '). PNG 다운로드를 이용하세요.', true);
+            }
+        }
+
+        function resetSealSettings() {
+            $('sealRotate').value = 0; $('sealRotateNum').value = 0;
+            $('sealSmooth').value = 1; $('sealWeight').value = 0; $('sealTexture').value = 0;
+            setChecked('sealColorMode', 'auto');
+            $('sealColor').value = '#c8102e';
+            $('sealSize').value = 150; $('sealSizeMm').value = '15.0';
+            $('sealMargin').value = 5; $('sealMarginMm').value = '0.5';
+            const needAnalysis = !$('sealToCircle').checked || !$('sealRepair').checked;
+            $('sealToCircle').checked = true; $('sealRepair').checked = true;
+            if (needAnalysis) {
+                updateSealLabels();
+                sealRunAnalysis();
+            } else sealScheduleFinish();
+        }
+
+        function attachSealListeners() {
+            const drop = $('sealDrop'), file = $('sealFile');
+            drop.addEventListener('click', () => file.click());
+            drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+            file.addEventListener('change', () => { sealLoadFile(file.files[0]); file.value = ''; });
+            ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('dragover'); }));
+            ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('dragover'); }));
+            drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) sealLoadFile(f); });
+            document.addEventListener('paste', e => {
+                if (!$('tab-seal').classList.contains('active')) return;
+                const items = (e.clipboardData && e.clipboardData.items) || [];
+                for (const it of items) {
+                    if (it.kind === 'file' && it.type.startsWith('image/')) { e.preventDefault(); sealLoadFile(it.getAsFile()); return; }
+                }
+            });
+
+            // 슬라이더 ↔ 숫자 칸
+            const pair = (rangeId, numId, toNum, toRange, digits) => {
+                $(rangeId).addEventListener('input', () => { $(numId).value = toNum(+$(rangeId).value).toFixed(digits); sealScheduleFinish(); });
+                $(numId).addEventListener('input', () => { const v = parseFloat($(numId).value); if (!isNaN(v)) $(rangeId).value = toRange(v); sealScheduleFinish(); });
+                $(numId).addEventListener('blur', () => {
+                    $(numId).value = toNum(+$(rangeId).value).toFixed(digits);
+                });
+            };
+            pair('sealRotate', 'sealRotateNum', v => v, v => v, 0);
+            pair('sealSize', 'sealSizeMm', pxToMm, mmToPx, 1);
+            pair('sealMargin', 'sealMarginMm', pxToMm, mmToPx, 1);
+            ['sealSmooth', 'sealWeight', 'sealTexture', 'sealColor'].forEach(id => $(id).addEventListener('input', sealScheduleFinish));
+            document.querySelectorAll('input[name="sealColorMode"]').forEach(el => el.addEventListener('change', sealScheduleFinish));
+            $('sealColor').addEventListener('input', () => setChecked('sealColorMode', 'custom'));
+            document.querySelectorAll('input[name="sealBg"]').forEach(el => el.addEventListener('change', drawSealResult));
+            $('sealToCircle').addEventListener('change', sealRunAnalysis);
+            $('sealRepair').addEventListener('change', sealRunAnalysis);
+            $('sealDownloadBtn').addEventListener('click', downloadSeal);
+            $('sealCopyBtn').addEventListener('click', copySeal);
+            $('sealResetBtn').addEventListener('click', resetSealSettings);
+            updateSealLabels();
+            drawSealSource();
+            drawSealResult();
+        }
+
+        // ===== 초기화 =====
+        window.addEventListener('load', () => {
+            loadPresets(); // 기본 프리셋 주입 보장
+            loadExportOptions();
+            attachEventListeners();
+            attachSealListeners();
+            updateAllRangeLabels(true);
+            updateModeVisibility();
+            drawStamp();
+            renderRecent();
+            const lastTab = store.get(STORAGE_LAST_TAB);
+            switchTab(['single', 'preset', 'batch', 'seal'].includes(lastTab) ? lastTab : 'single');
+        });
+    </script>
+    <!-- ===== TEAM JINO 공용 로그인 (첫 화면과 같은 방식) =====
+         이 파일에는 비밀번호도 고객사 정보도 없습니다. 도장 이미지는 브라우저 안에서만 만들고 어디로도 보내지 않습니다.
+         한 곳에서 로그인하면 12시간 동안 다른 TEAM JINO 프로그램과 함께 열립니다(localStorage 의 jinoPortal).
+         열 때마다, 그리고 10분마다 열쇠 파일에 내 줄이 있는지 확인합니다(퇴사자 차단). -->
+    <script>
+    (function () {
+        'use strict';
+        var KEY_URLS = ['https://raw.githubusercontent.com/jinolabor/config-files/main/key.json', 'https://raw.githubusercontent.com/dhkim0629-ops/config-files/main/key.json'];
+        var RECHECK = 10 * 60 * 1000, PK = 'jinoPortal', PK_H = 12, watchT = null;
+        var el = function (id) { return document.getElementById(id); };
+        var unb64 = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+        function b64(u) { var s = ''; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s); }
+        function jpGet() { try { var p = JSON.parse(localStorage.getItem(PK) || 'null'); if (p && p.k && p.eid && p.exp > Date.now()) return p; localStorage.removeItem(PK); } catch (x) {} return null; }
+        function jpSet(K, eid, mt) { try { localStorage.setItem(PK, JSON.stringify({ k: b64(new Uint8Array(K)), eid: eid, mt: mt || '', exp: Date.now() + PK_H * 3600e3 })); } catch (x) {} }
+        function jpOff() { try { localStorage.removeItem(PK); } catch (x) {} }
+        async function fetchKeys() {
+            var last = null;
+            for (var i = 0; i < KEY_URLS.length; i++) {
+                try {
+                    var r = await fetch(KEY_URLS[i] + '?t=' + Date.now(), { cache: 'no-store' });
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    var j = await r.json();
+                    if (!j || !Array.isArray(j.entries)) throw new Error('bad');
+                    return j;
+                } catch (e) { last = e; }
+            }
+            throw last || new Error('열쇠 파일을 불러오지 못했습니다');
+        }
+        async function unwrap(pw, e, iter) {
+            var base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+            var wk = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: unb64(e.salt), iterations: e.iter || iter || 150000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+            return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.iv) }, wk, unb64(e.wk)));
+        }
+        async function mtoken(id, pw) { return b64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('jino-payroll-member|' + id + '|' + pw)))); }
+        async function nameOf(j, K, eid) {
+            var e = (j.entries || []).find(function (x) { return x.id === eid; });
+            if (e && e.n) {
+                try {
+                    var key = await crypto.subtle.importKey('raw', K, 'AES-GCM', false, ['decrypt']);
+                    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(e.n.iv) }, key, unb64(e.n.ct)));
+                } catch (x) {}
+            }
+            return eid === 'master' ? '대표' : '구성원';
+        }
+        function say(t, err) { var m = el('lmsg'); m.textContent = t; m.className = err ? 'err' : ''; }
+        function lockOut(msg) {
+            if (watchT) { clearInterval(watchT); watchT = null; }
+            el('app').hidden = true; el('login').hidden = false; el('pw').value = '';
+            say(msg || '', !!msg);
+            setTimeout(function () { el('pw').focus(); }, 50);
+        }
+        function open(name, eid) {
+            el('login').hidden = true; el('app').hidden = false;
+            el('who').textContent = name ? name + ' 님' : '';
+            if (watchT) clearInterval(watchT);
+            watchT = setInterval(async function () {
+                if (!jpGet()) { lockOut('로그인 시간이 지났습니다. 다시 로그인해 주세요.'); return; }
+                try {
+                    var d = await fetchKeys();
+                    if (!(d.entries || []).some(function (e) { return e.id === eid; })) { jpOff(); lockOut('이 비밀번호는 더 이상 쓸 수 없습니다.'); }
+                } catch (e) {}
+            }, RECHECK);
+        }
+        el('lform').addEventListener('submit', async function (ev) {
+            ev.preventDefault();
+            var pw = el('pw').value;
+            if (!pw) { say('비밀번호를 넣어 주세요.', true); return; }
+            if (!window.crypto || !crypto.subtle) { say('이 브라우저에서는 열 수 없습니다. 최신 Chrome이나 Edge로 열어 주세요.', true); return; }
+            el('lgo').disabled = true; say('확인하는 중…');
+            try {
+                var d;
+                try { d = await fetchKeys(); } catch (e) { say('열쇠 파일을 확인하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.', true); return; }
+                var list = d.entries || [], hit = null;
+                for (var i = 0; i < list.length && !hit; i++) { try { hit = { id: list[i].id, k: await unwrap(pw, list[i], d.iter) }; } catch (e) {} }
+                if (!hit) { say('비밀번호가 맞지 않거나 사용이 중지된 비밀번호입니다.', true); el('pw').select(); return; }
+                jpSet(hit.k, hit.id, await mtoken(hit.id, pw));
+                var name = await nameOf(d, hit.k, hit.id);
+                try { localStorage.setItem('jinoPortalName', name); } catch (x) {}
+                say(''); el('pw').value = ''; open(name, hit.id);
+            } catch (e) { say('열지 못했습니다: ' + (e && e.message || e), true); }
+            finally { el('lgo').disabled = false; }
+        });
+        // 이미 로그인(12시간 안)했으면 비밀번호 없이 엶 — 열쇠 파일에 내 줄이 있는지 먼저 확인
+        (async function () {
+            var p = jpGet();
+            if (!p) { setTimeout(function () { el('pw').focus(); }, 50); return; }
+            el('lgo').disabled = true; say('로그인 확인 중…');
+            try {
+                var d = await fetchKeys();
+                if (!(d.entries || []).some(function (e) { return e.id === p.eid; })) { jpOff(); say('다시 로그인해 주세요.'); return; }
+                say(''); open(await nameOf(d, unb64(p.k), p.eid), p.eid);
+            } catch (e) { say('열쇠 파일을 확인하지 못했습니다. 인터넷 연결을 확인한 뒤 새로 고쳐 주세요.', true); }
+            finally { el('lgo').disabled = false; }
+        })();
+    })();
+    </script>
+    <script src="/jino-nav.js"></script>
+</body>
+</html>

@@ -8,4 +8,5 @@
 - 보험료정산: https://jinolabor.github.io/settlement/
 - 페이롤: https://jinolabor.github.io/payroll/
 - 퇴직금 산정: https://jinolabor.github.io/severance/
+- 막도장 생성기: https://jinolabor.github.io/stamp/
 - 커뮤니티(시범): https://jinolabor.github.io/community/

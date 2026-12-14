@@ -14,6 +14,7 @@
     settlement: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h2M14 15h1M9 18h2M14 18h1"/>',
     safety: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
     forms: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
+    stamp: '<rect x="9" y="3" width="6" height="6" rx="1.5"/><path d="M11 9v3M13 9v3"/><path d="M7 12h10a2 2 0 0 1 2 2v2H5v-2a2 2 0 0 1 2-2z"/><path d="M5 20h14"/>',
     law: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
     address: '<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/>',
     leave: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -28,6 +29,7 @@
       { k: 'settlement', t: '보험료 정산', u: '/settlement/' },
       { k: 'safety', t: '중처법 이행관리', u: '/safety/' },
       { k: 'forms', t: '스마트지노 문서작성', u: '/forms/' },
+      { k: 'stamp', t: '막도장 생성기', u: '/stamp/' },
       { k: 'law', t: '개정법 안내', u: 'https://jino-member.com', ext: 1 },
     ] },
     { h: '산정 프로그램', items: [
