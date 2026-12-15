@@ -66,6 +66,23 @@ td input.n.ed{background:#fff8e1;border-color:#d9b44a}
   .pf{display:flex!important;justify-content:space-between;border-top:1px solid var(--line);margin-top:10px;padding-top:5px;font-size:8.5pt;color:#5b6676}
 }
 .pf{display:none}
+
+.tabs{background:#fff;border-bottom:1px solid var(--line);padding:0 28px;display:flex;gap:4px}
+.tabs button{border:0;background:none;padding:14px 20px 12px;font-size:16.5px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--navy)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:flex-end;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+.acts .stat{margin-right:auto;color:var(--sub);font-size:14.5px}.acts .stat b{color:#0e2f66}
+.ppl td{padding:5px 6px}.ppl input{width:100%;height:40px;padding:0 9px;border:1px solid #b9c3cf;border-radius:4px;font:inherit}
+.ppl td.no{width:46px;color:var(--sub)}.ppl button.x{width:36px;height:36px;border:1px solid #d7b3ae;background:#fff;color:var(--red);border-radius:5px;font-size:17px}
+.paste{margin-top:12px}.paste summary{cursor:pointer;font-weight:700;color:var(--navy);font-size:15px}
+.paste textarea{width:100%;height:130px;margin:8px 0;padding:10px;border:1px solid #b9c3cf;border-radius:5px;font:inherit;font-size:14.5px}
+.mx td small{display:block;font-size:12.5px;color:var(--sub);font-weight:400;white-space:nowrap}.mx td.z{color:#b8c0cc}.mx td.nm{text-align:left;font-weight:700;white-space:nowrap}
+.mx .lnk{border:0;background:none;color:var(--navy);text-decoration:underline;font:inherit;font-size:13.5px;padding:0;margin-left:6px}
+.hist td{white-space:nowrap}.hist td.l{white-space:normal}.tag{display:inline-block;padding:2px 9px;border-radius:3px;font-size:13px;font-weight:700;background:var(--soft);color:#0e2f66}.tag.b{background:#e6f4ea;color:#1b6b3a}
+.btn.sm{height:36px;padding:0 12px;font-size:14px}.btn.del{color:var(--red);border-color:#d7b3ae}
+#toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 20px;border-radius:6px;font-size:15px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+@media print{.tabs,#toast{display:none!important}.mx td small{font-size:7.5pt}.mx th,.mx td{padding:3px 4px}}
 </style>
 </head>
 <body>
@@ -83,9 +100,11 @@ td input.n.ed{background:#fff8e1;border-color:#d9b44a}
 
 <div id="app" hidden>
 <header class="top"><h1>연차 산정</h1><span class="sub">입사일·퇴사일만 넣으면 연차유급휴가 산정 내역이 나옵니다</span><span class="sp"></span><b class="who" id="who"></b></header>
+<nav class="tabs noprint"><button type="button" data-tab="one" class="on">한 명 산정</button><button type="button" data-tab="bulk">여러 명 · 연도별 표</button><button type="button" data-tab="hist">저장 이력</button></nav>
 <div class="wrap">
+ <section id="t-one">
   <div class="card noprint">
-    <h2>기본 정보 <small>넣은 내용은 이 화면에서만 계산하고 어디에도 저장·전송하지 않습니다</small></h2>
+    <h2>기본 정보 <small>[저장]을 누르면 TEAM JINO가 함께 보는 저장 이력에 남습니다 (내용은 팀 열쇠로 잠가 보관)</small></h2>
     <div class="grid">
       <label class="f">회사 이름 <span class="h">선택</span><input type="text" id="co" placeholder="예: ○○건설(주)"></label>
       <label class="f">근로자 이름 <span class="h">선택</span><input type="text" id="nm" placeholder="예: 홍길동"></label>
@@ -97,12 +116,41 @@ td input.n.ed{background:#fff8e1;border-color:#d9b44a}
     </div>
     <div class="opt" id="fiscalOpt" hidden><label><input type="checkbox" id="resettle"> 취업규칙에 「퇴직 시 입사일 기준으로 재정산」 규정 있음 <span style="color:var(--sub)">(회계연도 기준이 더 많아도 입사일 기준 일수로 정산)</span></label></div>
     <div class="vers" id="vers"></div>
+    <div class="acts"><span class="stat" id="oneStat">아직 저장하지 않았습니다.</span><button type="button" class="btn" id="oneNew">새 산정</button><button type="button" class="btn" id="oneCopy" hidden>새 이력으로 저장</button><button type="button" class="btn pri" id="oneSave">저장</button></div>
   </div>
-  <div id="out"><div class="card empty">입사일과 퇴사일을 넣으면 산정 내역이 나옵니다.</div></div>
+  <div id="out"></div>
+ </section>
+ <section id="t-bulk" hidden>
+  <div class="card noprint">
+    <h2>여러 명 · 연도별 연차 발생표 <small>이름과 입사일을 넣으면 사람마다 연도별 발생일수가 한 표로 나옵니다</small></h2>
+    <div class="grid">
+      <label class="f">회사 이름 <span class="h">선택</span><input type="text" id="bco" placeholder="예: ○○건설(주)"></label>
+      <label class="f">연차 관리 기준<select id="bbasis"><option value="hire">입사일 기준</option><option value="fiscal">회계연도 기준</option></select></label>
+      <label class="f" id="bfmBox" hidden>회계연도 시작 월<select id="bfm"></select></label>
+      <label class="f">연도 범위<span class="h">최대 10개 연도</span><div style="display:flex;gap:6px;align-items:center"><select id="by1"></select><span>~</span><select id="by2"></select></div></label>
+    </div>
+    <div class="scroll" style="margin-top:14px"><table class="ppl"><thead><tr><th>No</th><th>이름</th><th>입사일</th><th>퇴사일 <span style="font-weight:400;font-size:13px">(재직 중이면 비움)</span></th><th></th></tr></thead><tbody id="ppl"></tbody></table></div>
+    <div style="margin-top:10px"><button type="button" class="btn" id="pAdd">+ 사람 추가</button></div>
+    <details class="paste"><summary>엑셀에서 여러 명 한꺼번에 붙여넣기</summary>
+      <textarea id="pasteBox" placeholder="엑셀에서 이름 · 입사일 · 퇴사일(없으면 비움) 칸을 복사해 여기에 붙여 넣으세요.&#10;예)&#10;홍길동	2020-10-13&#10;김지노	2023.3.2	2026.12.31"></textarea>
+      <button type="button" class="btn" id="pasteGo">표에 넣기</button> <span style="color:var(--sub);font-size:14px">날짜는 2020-10-13 · 2020.10.13 · 20201013 모두 읽습니다.</span></details>
+    <div class="acts"><span class="stat" id="bulkStat">아직 저장하지 않았습니다.</span><button type="button" class="btn" id="bulkNew">새 표</button><button type="button" class="btn" id="bulkCopy" hidden>새 이력으로 저장</button><button type="button" class="btn pri" id="bulkSave">저장</button></div>
+  </div>
+  <div id="bout"></div>
+ </section>
+ <section id="t-hist" hidden>
+  <div class="card">
+    <h2>저장 이력 <small>TEAM JINO가 저장한 산정 내역 — 누르면 그대로 다시 엽니다</small></h2>
+    <div style="display:flex;gap:10px;margin-bottom:12px"><input type="search" id="hq" placeholder="회사 이름 · 근로자 이름 · 저장한 사람 검색" style="flex:1;max-width:420px;height:44px;padding:0 12px;border:1px solid #b9c3cf;border-radius:5px;font:inherit"><button type="button" class="btn" id="hRe">↻ 새로 고침</button></div>
+    <div id="hlist"><div class="empty">불러오는 중입니다…</div></div>
+  </div>
+ </section>
 </div>
 </div>
+<div id="toast" role="status"></div>
+<style id="pgStyle"></style>
 <script>
-/* 연차 산정 — 근로기준법 제60조. 넣은 내용은 브라우저 안에서만 계산하고 저장·전송하지 않습니다.
+/* 연차 산정 — 근로기준법 제60조. 계산은 브라우저 안에서만 하고, [저장]을 누른 내역만 팀 열쇠로 잠가 서버(annual_docs)에 둡니다.
    계산식은 AnnualCalc(ENGINE-START~END)에만 둡니다. 매년 80% 이상 출근한 것으로 보고, 발생일수는 화면에서 고칠 수 있습니다. */
 /* ENGINE-START */
 var AnnualCalc=(function(){
@@ -144,19 +192,54 @@ var AnnualCalc=(function(){
     T.gen=r1(T.gen);T.use=r1(T.use);T.ex=r1(T.ex);T.un=r1(T.un);T.pay=Math.max(0,r1(T.un+T.adj));T.live=Math.max(0,r1(T.live+T.adj));T.dead=r1(Math.max(0,T.pay-T.live));
     T.amt=o.wage?Math.round(T.pay*o.wage):null;T.amtLive=o.wage?Math.round(T.live*o.wage):null;
     return T}
-  return {D:D,fd:fd,addD:addD,addM:addM,calc:calc,hireRows:hireRows,fiscalRows:fiscalRows,sameStart:sameStart};
+  // 발생 하나하나(여러 명 · 연도별 표용): 월 단위 1일씩, 그 밖은 발생분 한 줄씩
+  function events(S,L,basis,fm){var ev=[];for(var i=1;i<=11;i++){var g=addM(S,i);if(L<g)break;ev.push({d:g,n:1,t:'m'})}
+    ((basis==='fiscal'&&!sameStart(S,fm))?fiscalRows(S,L,fm):hireRows(S,L)).forEach(function(r){if(r.type!=='m')ev.push({d:r.grant,n:r.auto,t:r.type})});return ev}
+  return {D:D,fd:fd,addD:addD,addM:addM,calc:calc,events:events,hireRows:hireRows,fiscalRows:fiscalRows,sameStart:sameStart};
 })();
 /* ENGINE-END */
 (function(){
-  var $=function(s){return document.querySelector(s)},A=AnnualCalc,CIRC=['①','②','③','④'];
-  var ST={vers:[''],ov:{},used:{},excl:{}};
+  var $=function(s){return document.querySelector(s)},$$=function(s){return [].slice.call(document.querySelectorAll(s))},A=AnnualCalc,CIRC=['①','②','③','④'];
+  var ST={vers:[''],ov:{},used:{},excl:{}},ONE={key:null,rev:0},BK={key:null,rev:0,people:[{nm:'',hire:'',quit:''}]},HIST=null,TAB='one';
   function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
   function kd(d){return d.getUTCFullYear()+'. '+(d.getUTCMonth()+1)+'. '+d.getUTCDate()+'.'}
   function n1(n){return (Math.round(n*10)/10).toLocaleString('ko-KR')}
   function won(n){return n==null?'—':Math.round(n).toLocaleString('ko-KR')+'원'}
   function today(){var t=new Date();return new Date(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate()))}
-  $('#fm').innerHTML=Array.from({length:12},function(_,i){return '<option value="'+(i+1)+'">'+(i+1)+'월</option>'}).join('');
-  $('#asof').value=A.fd(today());
+  var TT=0;function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(TT);TT=setTimeout(function(){t.classList.remove('on')},3200)}
+  function stamp(at,by){var d=new Date(at);return (d.getMonth()+1)+'. '+d.getDate()+'. '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+(by?' · '+by:'')}
+
+  /* ---------- 저장 이력: 서버(Supabase annual_docs) — 내용은 팀 열쇠에서 만든 열쇠로 잠근 글자만 보냅니다 ---------- */
+  var SB_URL='https://vsbddasoslqmcvoppvuj.supabase.co',SB_KEY='sb_publishable__6dfg59E_kmUEO9nkLNA_Q_gxt1jidT',AK=null,AKSRC='';
+  function jp(){try{var p=JSON.parse(localStorage.getItem('jinoPortal')||'null');if(p&&p.k&&p.eid&&p.exp>Date.now())return p}catch(x){}return null}
+  var unb64=function(s){return Uint8Array.from(atob(s),function(c){return c.charCodeAt(0)})};
+  function b64(u){var s='';for(var i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+  async function akey(){var p=jp();if(!p)throw new Error('로그인 시간이 지났습니다. 새로 고친 뒤 다시 로그인해 주세요.');
+    if(!AK||AKSRC!==p.k){var base=await crypto.subtle.importKey('raw',unb64(p.k),'HKDF',false,['deriveKey']);
+      AK=await crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new TextEncoder().encode('jino-annual'),info:new TextEncoder().encode('jino-annual-v1')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);AKSRC=p.k}
+    return AK}
+  async function enc(o){var k=await akey(),iv=crypto.getRandomValues(new Uint8Array(12));return {iv:b64(iv),data:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(JSON.stringify(o)))))}}
+  async function dec(iv,d){var k=await akey();return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(iv)},k,unb64(d))))}
+  async function rpc(fn,args){var p=jp();if(!p||!p.mt)throw new Error('로그인 시간이 지났습니다. 새로 고친 뒤 다시 로그인해 주세요.');
+    var r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(Object.assign({p_token:p.mt},args||{}))});
+    var t=await r.text(),j=null;try{j=t?JSON.parse(t):null}catch(e){}
+    if(!r.ok){var m=(j&&j.message)||('서버 오류 (HTTP '+r.status+')');throw new Error(m==='denied'?'저장 권한이 없습니다. 대표에게 구성원 승인을 요청해 주세요.':m)}
+    return j}
+  function newKey(){var a=crypto.getRandomValues(new Uint8Array(9));return 'a'+Date.now().toString(36)+Array.from(a,function(x){return (x%36).toString(36)}).join('')}
+  async function put(cur,meta,doc,del){var m=await enc(meta),b=del?{iv:null,data:null}:await enc(doc),key=cur.key||newKey();
+    var r=await rpc('annual_put',{p_key:key,p_expected_rev:cur.rev||0,p_meta_iv:m.iv,p_meta:m.data,p_iv:b.iv,p_data:b.data,p_deleted:!!del});
+    if(!r||!r.ok){if(r&&r.conflict)throw new Error((r.updated_by||'다른 구성원')+' 님이 먼저 고쳤습니다. 저장 이력에서 다시 열어 주세요.');throw new Error('저장하지 못했습니다.')}
+    cur.key=key;cur.rev=r.rev;cur.at=r.updated_at||new Date().toISOString();cur.by=r.updated_by||'';HIST=null;return r}
+
+  /* ---------- 탭 ---------- */
+  function setTab(t){TAB=t;$$('.tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===t)});['one','bulk','hist'].forEach(function(k){$('#t-'+k).hidden=k!==t});
+    $('#pgStyle').textContent=t==='bulk'?'@media print{@page{size:A4 landscape;margin:11mm 10mm}}':'';if(t==='hist')histLoad(false);if(t==='bulk')bulkRender()}
+  $$('.tabs button').forEach(function(b){b.onclick=function(){setTab(b.dataset.tab)}});
+  function doPrint(name){var t=document.title;document.title=name;window.print();document.title=t}
+
+  /* ---------- 한 명 산정 ---------- */
+  var fmOpts=Array.from({length:12},function(_,i){return '<option value="'+(i+1)+'">'+(i+1)+'월</option>'}).join('');
+  $('#fm').innerHTML=fmOpts;$('#bfm').innerHTML=fmOpts;$('#asof').value=A.fd(today());
   function versUI(){
     $('#vers').innerHTML=ST.vers.map(function(v,i){return '<label class="ver">퇴사일 '+(ST.vers.length>1?'버전 '+CIRC[i]:'')+' <span style="font-weight:400;color:var(--sub);font-size:13.5px">마지막 근무일</span><div><input type="date" data-v="'+i+'" value="'+esc(v)+'" min="1980-01-01" max="2099-12-31">'+(ST.vers.length>1?'<button type="button" data-vx="'+i+'" title="이 버전 빼기">×</button>':'')+'</div></label>'}).join('')
       +(ST.vers.length<4?'<button type="button" class="btn" id="vAdd">+ 퇴사일 버전 추가</button>':'');
@@ -169,6 +252,17 @@ var AnnualCalc=(function(){
     later()})});
   // 칸을 옮겨 가는 도중에 표를 다시 그리면 누른 칸이 사라지므로, 다시 그리기는 한 박자 늦추고 누른 칸을 다시 잡아 줍니다
   var RT=0;function later(){clearTimeout(RT);RT=setTimeout(render,0)}
+  function oneStat(){$('#oneStat').innerHTML=ONE.key?'<b>저장됨</b> · '+esc(stamp(ONE.at,ONE.by))+' <span style="color:var(--sub)">— 고친 뒤 [저장]을 누르면 이 이력에 덮어씁니다</span>':'아직 저장하지 않았습니다.';$('#oneCopy').hidden=!ONE.key}
+  function oneDoc(){return {type:'one',co:$('#co').value.trim(),nm:$('#nm').value.trim(),hire:$('#hire').value,wage:String($('#wage').value).replace(/[^\d]/g,''),basis:$('#basis').value,fm:+$('#fm').value||1,resettle:$('#resettle').checked,vers:ST.vers.filter(Boolean),ov:ST.ov,used:ST.used,excl:ST.excl}}
+  function oneLoad(d,cur){ONE=cur||{key:null,rev:0};$('#co').value=d.co||'';$('#nm').value=d.nm||'';$('#hire').value=d.hire||'';$('#wage').value=d.wage?(+d.wage).toLocaleString('ko-KR'):'';
+    $('#basis').value=d.basis==='fiscal'?'fiscal':'hire';$('#fm').value=d.fm||1;$('#resettle').checked=!!d.resettle;$('#asof').value=A.fd(today());
+    ST={vers:(d.vers&&d.vers.length?d.vers.slice(0,4):['']),ov:d.ov||{},used:d.used||{},excl:d.excl||{}};versUI();render();oneStat()}
+  async function oneSave(copy){var d=oneDoc();if(!d.hire){toast('입사일을 넣은 뒤 저장해 주세요.');return}
+    var cur=copy?{key:null,rev:0}:ONE,b=$('#oneSave');b.disabled=true;
+    try{await put(cur,{t:'one',co:d.co,nm:d.nm,hire:d.hire,vers:d.vers,basis:d.basis},d);ONE=cur;oneStat();toast(copy?'새 이력으로 저장했습니다.':'저장했습니다.')}catch(e){toast(e.message||'저장하지 못했습니다.')}
+    b.disabled=false}
+  $('#oneSave').onclick=function(){oneSave(false)};$('#oneCopy').onclick=function(){oneSave(true)};
+  $('#oneNew').onclick=function(){oneLoad({},null);$('#co').focus()};
   function render(){
     var fiscalSel=$('#basis').value==='fiscal';$('#fmBox').hidden=!fiscalSel;$('#fiscalOpt').hidden=!fiscalSel;
     var S=A.D($('#hire').value),out=$('#out'),wage=+String($('#wage').value).replace(/[^\d]/g,'')||0,asof=A.D($('#asof').value)||today(),fm=+$('#fm').value||1;
@@ -183,7 +277,6 @@ var AnnualCalc=(function(){
     var title=($('#co').value.trim()?esc($('#co').value.trim())+' · ':'')+($('#nm').value.trim()?esc($('#nm').value.trim())+' · ':'')+'입사일 '+kd(S)+' · '+(fiscal?'회계연도 기준('+fm+'월 시작)':'입사일 기준');
     var h='<div class="tools noprint"><button type="button" class="btn pri" id="doPrint">인쇄 · PDF 저장</button></div>'
       +'<div class="ph"><div class="r1"><b>노무그룹지노</b><span>작성일 '+kd(today())+'</span></div><h1>연차유급휴가 산정 내역</h1><p>'+title+'</p></div>';
-    // 1. 발생·사용 내역
     h+='<div class="card"><h2>1. 연차 발생·사용 내역 <small class="noprint">발생일수를 고치거나 사용·제외 일수를 넣을 수 있습니다 (노란 칸 = 고친 값)</small></h2><div class="scroll"><table><thead><tr><th>발생일</th><th>근거</th><th>사용기간 종료</th><th>발생</th><th>사용</th><th title="사용 촉진으로 소멸했거나 이미 수당으로 지급한 일수">제외<br><span style="font-weight:400;font-size:12.5px">촉진·기지급</span></th><th>미사용</th>'
       +(multi?R.map(function(t,i){return '<th>'+CIRC[i]+'</th>'}).join(''):'')+'</tr></thead><tbody>';
     top.rows.forEach(function(r){
@@ -198,7 +291,6 @@ var AnnualCalc=(function(){
     if(S<A.D('2017-05-30'))h+='<div class="warn"><b>확인 필요</b> — 2017. 5. 29. 이전 입사자는 옛 법에 따라 1년 미만 기간에 쓴 휴가를 만 1년 발생분 15일에서 빼야 합니다. 해당하면 발생일수를 직접 고쳐 주세요.</div>';
     if(same)h+='<div class="warn">입사일이 회계연도 첫날과 같아 입사일 기준과 회계연도 기준의 결과가 같습니다. 입사일 기준으로 계산했습니다.</div>';
     h+='</div>';
-    // 2. 버전별 비교 (한 버전이면 요약)
     function line(t,f,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><td class="l">'+t+'</td>'+R.map(f).join('')+'</tr>'}
     h+='<div class="card"><h2>2. '+(multi?'퇴사일 버전별 비교':'산정 결과')+'</h2><div class="scroll"><table><thead><tr><th style="width:30%">구분</th>'+R.map(function(t,i){return '<th>'+(multi?'버전 '+CIRC[i]+' ':'')+kd(t.L)+' 퇴사</th>'}).join('')+'</tr></thead><tbody>'
       +line('총 발생',function(t){return '<td>'+n1(t.gen)+'일</td>'})
@@ -216,7 +308,6 @@ var AnnualCalc=(function(){
         :'버전에 따라 수당 대상 일수가 다릅니다: '+R.map(function(t,i){return CIRC[i]+' '+n1(t.pay)+'일'}).join(' / ')+'. 퇴사일 사이에 새 연차가 발생'+(fiscal?'하거나 퇴직 시 정산 기준이 달라집니다.':'합니다.'))+'</div>'}
     else h+='<div class="key"><b>결론</b> — 미사용 연차수당 대상은 <b>'+n1(R[0].pay)+'일</b>'+(wage?' ('+won(R[0].amt)+')':'')+'이고, 그중 소멸시효 안에 있는 것은 <b>'+n1(R[0].live)+'일</b>'+(wage?' ('+won(R[0].amtLive)+')':'')+'입니다.</div>';
     h+='</div>';
-    // 3. 소멸시효
     h+='<div class="card"><h2>3. 소멸시효 검토 <small>임금채권 3년 (근로기준법 제49조) · 기준일 '+kd(asof)+'</small></h2><div class="scroll"><table><thead><tr><th>발생분</th><th>미사용</th><th>수당 청구권 발생</th><th>시효 완성일</th><th>기준일 현재</th></tr></thead><tbody>';
     top.rows.forEach(function(r){h+='<tr><td>'+kd(r.grant)+(r.type==='m'&&r.grantTo>r.grant?' ~':'')+' ('+n1(r.gen)+'일)</td><td>'+n1(r.un)+'일</td><td>'+(r.ended?kd(r.claim):'퇴사일 다음 날')+'</td><td>'+(r.ended?kd(r.expire):'퇴사 후 3년')+'</td><td class="'+(r.dead?'x':'ok')+'">'+(r.un<=0?'—':r.dead?'시효 완성':'청구 가능')+'</td></tr>'});
     if(top.adj>0)h+='<tr><td>퇴직 시 정산 조정분</td><td>'+n1(top.adj)+'일</td><td>퇴사일 다음 날</td><td>퇴사 후 3년</td><td class="ok">청구 가능</td></tr>';
@@ -230,7 +321,7 @@ var AnnualCalc=(function(){
     var ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.k?[ae.dataset.k,ae.dataset.key]:null;
     out.innerHTML=h;
     if(fk){var ne=out.querySelector('input[data-k="'+fk[0]+'"][data-key="'+fk[1]+'"]');if(ne){ne.focus();ne.select()}}
-    $('#doPrint').onclick=function(){var t=document.title;document.title='연차유급휴가 산정 내역'+($('#nm').value.trim()?'_'+$('#nm').value.trim():'');window.print();document.title=t};
+    $('#doPrint').onclick=function(){doPrint('연차유급휴가 산정 내역'+($('#nm').value.trim()?'_'+$('#nm').value.trim():''))};
   }
   $('#out').addEventListener('change',function(e){var t=e.target,k=t.dataset.k;if(!k)return;
     var v=String(t.value).replace(/[^\d.]/g,''),n=v===''?'':Math.max(0,Math.round(+v*10)/10);if(n!==''&&isNaN(n))n='';
@@ -238,11 +329,100 @@ var AnnualCalc=(function(){
       if(n===''||(!t.classList.contains('ed')&&n===auto))delete ST.ov[t.dataset.key];else ST.ov[t.dataset.key]=n}
     else if(!n)delete ST[k][t.dataset.key];else ST[k][t.dataset.key]=n;
     later()});
-  versUI();render();
+
+  /* ---------- 여러 명 · 연도별 표 ---------- */
+  var Y0=today().getUTCFullYear();
+  (function(){var o='';for(var y=Y0-12;y<=Y0+5;y++)o+='<option>'+y+'</option>';$('#by1').innerHTML=o;$('#by2').innerHTML=o;$('#by1').value=Y0-2;$('#by2').value=Y0+1})();
+  function pdate(s){s=String(s==null?'':s).trim();if(!s)return '';var m,y,mo,d;
+    if(/^\d{5}(\.\d+)?$/.test(s)&&+s>20000&&+s<80000){var dt=new Date(Date.UTC(1899,11,30)+Math.floor(+s)*864e5);return A.fd(dt)}
+    if((m=/^(\d{4})(\d{2})(\d{2})$/.exec(s))){y=m[1];mo=m[2];d=m[3]}
+    else if((m=/^(\d{6})$/.exec(s))){y=(+s.slice(0,2)<50?'20':'19')+s.slice(0,2);mo=s.slice(2,4);d=s.slice(4)}
+    else if((m=/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/.exec(s))){y=m[1];mo=m[2];d=m[3]}
+    else if((m=/^(\d{2})\D+(\d{1,2})\D+(\d{1,2})\D*$/.exec(s))){y=(+m[1]<50?'20':'19')+m[1];mo=m[2];d=m[3]}
+    else return '';
+    var iso=y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2);return A.D(iso)?iso:''}
+  function pplUI(){$('#ppl').innerHTML=BK.people.map(function(p,i){return '<tr><td class="no">'+(i+1)+'</td><td><input type="text" data-p="nm" data-i="'+i+'" value="'+esc(p.nm)+'" placeholder="이름"></td><td><input type="date" data-p="hire" data-i="'+i+'" value="'+esc(p.hire)+'" min="1980-01-01" max="2099-12-31"></td><td><input type="date" data-p="quit" data-i="'+i+'" value="'+esc(p.quit)+'" min="1980-01-01" max="2099-12-31"></td><td style="width:50px"><button type="button" class="x" data-px="'+i+'" title="이 줄 빼기">×</button></td></tr>'}).join('')}
+  $('#ppl').addEventListener('change',function(e){var t=e.target;if(t.dataset.p){BK.people[+t.dataset.i][t.dataset.p]=t.value.trim();bulkRender()}});
+  $('#ppl').addEventListener('click',function(e){var x=e.target.dataset.px;if(x!=null){BK.people.splice(+x,1);if(!BK.people.length)BK.people.push({nm:'',hire:'',quit:''});pplUI();bulkRender()}});
+  $('#pAdd').onclick=function(){BK.people.push({nm:'',hire:'',quit:''});pplUI();var a=$$('#ppl input[data-p=nm]');a[a.length-1].focus()};
+  $('#pasteGo').onclick=function(){var add=[],bad=0;String($('#pasteBox').value).split(/\r?\n/).forEach(function(ln){if(!ln.trim())return;
+      var c=ln.split(/\t|,|;/).map(function(x){return x.trim()});if(c.length<2){c=ln.trim().split(/\s{2,}|\s(?=\d{4}\D)/)}
+      var nm=c[0]||'',hire='',quit='';for(var i=1;i<c.length;i++){var d=pdate(c[i]);if(d){if(!hire)hire=d;else if(!quit)quit=d}}
+      if(/이름|성명/.test(nm)&&!hire)return;if(!nm||!hire){bad++;return}add.push({nm:nm,hire:hire,quit:quit})});
+    if(!add.length){toast('읽은 줄이 없습니다. 이름과 입사일이 한 줄에 함께 있어야 합니다.');return}
+    BK.people=BK.people.filter(function(p){return p.nm||p.hire}).concat(add);$('#pasteBox').value='';pplUI();bulkRender();toast(add.length+'명을 넣었습니다.'+(bad?' ('+bad+'줄은 입사일을 읽지 못해 뺐습니다)':''))};
+  ['bco','bbasis','bfm','by1','by2'].forEach(function(id){$('#'+id).addEventListener('change',function(){
+    if(id==='by1'&&+$('#by2').value<+$('#by1').value)$('#by2').value=$('#by1').value;
+    if(id==='by2'&&+$('#by2').value<+$('#by1').value)$('#by1').value=$('#by2').value;
+    if(+$('#by2').value-+$('#by1').value>9){if(id==='by1')$('#by2').value=+$('#by1').value+9;else $('#by1').value=+$('#by2').value-9;toast('한 번에 10개 연도까지 볼 수 있습니다.')}
+    bulkRender()})});
+  function bulkData(){var y1=+$('#by1').value,y2=+$('#by2').value,basis=$('#bbasis').value,fm=+$('#bfm').value||1,end=A.D(y2+'-12-31'),years=[];for(var y=y1;y<=y2;y++)years.push(y);
+    var rows=BK.people.filter(function(p){return p.hire&&A.D(p.hire)}).map(function(p){var S=A.D(p.hire),Q=p.quit&&A.D(p.quit),L=Q&&Q<end?Q:end,cells={},tot=0;
+      if(L>=S)A.events(S,L,basis,fm).forEach(function(e){var y=e.d.getUTCFullYear();if(y<y1||y>y2)return;var c=cells[y]=cells[y]||{n:0,m:0,ev:[]};c.n+=e.n;tot+=e.n;if(e.t==='m')c.m++;else c.ev.push(e)});
+      return {p:p,S:S,Q:Q,cells:cells,tot:Math.round(tot*10)/10,bad:Q&&Q<S}});
+    return {years:years,rows:rows,basis:basis,fm:fm}}
+  function cellTxt(c){if(!c)return '';var a=[];if(c.m)a.push('월 단위 '+c.m+'일');c.ev.forEach(function(e){a.push((e.d.getUTCMonth()+1)+'.'+e.d.getUTCDate()+'. '+n1(e.n)+'일'+(e.t==='p'?'(비례)':''))});return a.join(' + ')}
+  function bulkRender(){$('#bfmBox').hidden=$('#bbasis').value!=='fiscal';var B=bulkData(),o=$('#bout');
+    if(!B.rows.length){o.innerHTML='<div class="card empty">이름과 입사일을 넣으면 연도별 발생표가 나옵니다.</div>';return}
+    var co=$('#bco').value.trim(),btxt=B.basis==='fiscal'?'회계연도 기준('+B.fm+'월 시작)':'입사일 기준',sum={},gt=0;
+    var h='<div class="tools noprint"><button type="button" class="btn" id="bCsv">엑셀(CSV) 받기</button><button type="button" class="btn pri" id="bPrint">인쇄 · PDF 저장</button></div>'
+      +'<div class="ph"><div class="r1"><b>노무그룹지노</b><span>작성일 '+kd(today())+'</span></div><h1>연도별 연차유급휴가 발생 현황</h1><p>'+(co?esc(co)+' · ':'')+B.rows.length+'명 · '+B.years[0]+'~'+B.years[B.years.length-1]+'년 · '+btxt+'</p></div>'
+      +'<div class="card"><h2>연도별 연차 발생 현황 <small>'+(co?esc(co)+' · ':'')+B.rows.length+'명 · '+btxt+'</small></h2><div class="scroll"><table class="mx"><thead><tr><th>No</th><th>이름</th><th>입사일</th><th>퇴사일</th>'+B.years.map(function(y){return '<th>'+y+'년</th>'}).join('')+'<th>합계</th></tr></thead><tbody>';
+    B.rows.forEach(function(r,i){h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(r.p.nm||'(이름 없음)')+'<button type="button" class="lnk noprint" data-one="'+i+'">상세</button></td><td>'+kd(r.S)+'</td><td>'+(r.bad?'<span style="color:var(--red)">날짜 확인</span>':r.Q?kd(r.Q):'재직')+'</td>'
+      +B.years.map(function(y){var c=r.cells[y];if(c){sum[y]=(sum[y]||0)+c.n}return c?'<td><b>'+n1(c.n)+'</b><small>'+esc(cellTxt(c))+'</small></td>':'<td class="z">—</td>'}).join('')+'<td><b>'+n1(r.tot)+'</b></td></tr>';gt+=r.tot});
+    h+='<tr class="sum"><td colspan="4">합계</td>'+B.years.map(function(y){return '<td>'+n1(sum[y]||0)+'</td>'}).join('')+'<td>'+n1(gt)+'</td></tr></tbody></table></div><ul class="note">'
+      +'<li>각 칸은 그 해(1. 1.~12. 31.)에 새로 발생하는 연차 일수이고, 아래 작은 글씨는 발생일입니다. 사용일수는 반영하지 않습니다.</li>'
+      +'<li>매년 80% 이상 출근한 것으로 보고 계산했습니다. 퇴사일을 비운 사람은 표의 마지막 연도 말까지 재직하는 것으로 봅니다.</li>'
+      +(B.basis==='fiscal'?'<li>회계연도 기준: 입사 다음 회계연도 첫날에 비례 발생(15일 × 재직일수 ÷ 365), 그다음 회계연도부터 15일·가산. 1년 미만 월 단위 연차는 입사일 기준으로 발생합니다.</li>':'')
+      +'<li>이름 옆 [상세]를 누르면 그 사람을 「한 명 산정」으로 옮겨 사용일수·수당·소멸시효까지 볼 수 있습니다.</li></ul></div>'
+      +'<div class="pf"><span>노무그룹지노 · 서울시 용산구 서빙고로 17 용산센트럴파크타워 업무동 1003호</span><span>02-6080-8558</span></div>';
+    o.innerHTML=h;
+    $('#bPrint').onclick=function(){doPrint('연도별 연차 발생 현황'+(co?'_'+co:''))};
+    $('#bCsv').onclick=function(){var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+      var L=[['No','이름','입사일','퇴사일'].concat(B.years.map(function(y){return y+'년'}),['합계'])];
+      B.rows.forEach(function(r,i){L.push([i+1,r.p.nm,A.fd(r.S),r.Q?A.fd(r.Q):''].concat(B.years.map(function(y){return r.cells[y]?Math.round(r.cells[y].n*10)/10:0}),[r.tot]))});
+      L.push(['','합계','',''].concat(B.years.map(function(y){return Math.round((sum[y]||0)*10)/10}),[Math.round(gt*10)/10]));
+      var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.map(function(r){return r.map(q).join(',')}).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='연도별 연차 발생 현황'+(co?'_'+co:'')+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)};
+    $$('#bout [data-one]').forEach(function(b){b.onclick=function(){var r=B.rows[+b.dataset.one];oneLoad({co:co,nm:r.p.nm,hire:r.p.hire,basis:B.basis,fm:B.fm,vers:[r.p.quit||'']},null);setTab('one');window.scrollTo(0,0);if(!r.p.quit)toast('퇴사일을 넣으면 산정 내역이 나옵니다.')}});
+  }
+  function bulkStat(){$('#bulkStat').innerHTML=BK.key?'<b>저장됨</b> · '+esc(stamp(BK.at,BK.by))+' <span style="color:var(--sub)">— 고친 뒤 [저장]을 누르면 이 이력에 덮어씁니다</span>':'아직 저장하지 않았습니다.';$('#bulkCopy').hidden=!BK.key}
+  function bulkLoad(d,cur){BK=Object.assign({key:null,rev:0},cur||{});BK.people=(d.people&&d.people.length?d.people.map(function(p){return {nm:p.nm||'',hire:p.hire||'',quit:p.quit||''}}):[{nm:'',hire:'',quit:''}]);
+    $('#bco').value=d.co||'';$('#bbasis').value=d.basis==='fiscal'?'fiscal':'hire';$('#bfm').value=d.fm||1;if(d.y1){$('#by1').value=d.y1;$('#by2').value=d.y2}pplUI();bulkRender();bulkStat()}
+  async function bulkSave(copy){var ppl=BK.people.filter(function(p){return p.nm||p.hire});if(!ppl.some(function(p){return p.hire})){toast('이름과 입사일을 넣은 뒤 저장해 주세요.');return}
+    var d={type:'bulk',co:$('#bco').value.trim(),basis:$('#bbasis').value,fm:+$('#bfm').value||1,y1:+$('#by1').value,y2:+$('#by2').value,people:ppl},cur=copy?{key:null,rev:0}:BK,b=$('#bulkSave');b.disabled=true;
+    try{await put(cur,{t:'bulk',co:d.co,n:ppl.length,y1:d.y1,y2:d.y2,basis:d.basis,names:ppl.slice(0,3).map(function(p){return p.nm}).join(', ')},d);BK.key=cur.key;BK.rev=cur.rev;BK.at=cur.at;BK.by=cur.by;bulkStat();toast(copy?'새 이력으로 저장했습니다.':'저장했습니다.')}catch(e){toast(e.message||'저장하지 못했습니다.')}
+    b.disabled=false}
+  $('#bulkSave').onclick=function(){bulkSave(false)};$('#bulkCopy').onclick=function(){bulkSave(true)};$('#bulkNew').onclick=function(){bulkLoad({},null)};
+
+  /* ---------- 저장 이력 ---------- */
+  async function histLoad(force){var box=$('#hlist');if(HIST&&!force){histRender();return}
+    box.innerHTML='<div class="empty">불러오는 중입니다…</div>';
+    try{var rows=await rpc('annual_list'),out=[];for(var i=0;i<rows.length;i++){try{out.push({key:rows[i].key,rev:rows[i].rev,at:rows[i].updated_at,by:rows[i].updated_by||'',m:await dec(rows[i].meta_iv,rows[i].meta)})}catch(e){}}
+      HIST=out;histRender()}catch(e){box.innerHTML='<div class="empty" style="color:var(--red)">'+esc(e.message||'불러오지 못했습니다.')+'</div>'}}
+  function histRender(){var q=$('#hq').value.replace(/\s+/g,'').toLowerCase(),box=$('#hlist');
+    var L=(HIST||[]).filter(function(x){return !q||((x.m.co||'')+(x.m.nm||'')+(x.m.names||'')+x.by).replace(/\s+/g,'').toLowerCase().indexOf(q)>=0});
+    if(!HIST.length){box.innerHTML='<div class="empty">아직 저장한 산정 내역이 없습니다. 「한 명 산정」이나 「여러 명 · 연도별 표」에서 [저장]을 누르면 여기에 쌓입니다.</div>';return}
+    if(!L.length){box.innerHTML='<div class="empty">찾는 내역이 없습니다.</div>';return}
+    box.innerHTML='<div class="scroll"><table class="hist"><thead><tr><th>구분</th><th>회사</th><th>대상</th><th>내용</th><th>저장한 사람</th><th>저장 일시</th><th></th></tr></thead><tbody>'+L.map(function(x){var m=x.m,one=m.t!=='bulk',d=new Date(x.at);
+      return '<tr><td>'+(one?'<span class="tag">한 명</span>':'<span class="tag b">여러 명</span>')+'</td><td class="l">'+esc(m.co||'—')+'</td><td class="l"><b>'+(one?esc(m.nm||'(이름 없음)'):esc(m.n+'명')+(m.names?' <span style="font-weight:400;color:var(--sub)">'+esc(m.names)+(m.n>3?' 외':'')+'</span>':''))+'</b></td>'
+        +'<td class="l">'+(one?'입사 '+esc(m.hire||'')+(m.vers&&m.vers.length?' · 퇴사 '+esc(m.vers.join(' / ')):''):esc(m.y1+'~'+m.y2+'년'))+' · '+(m.basis==='fiscal'?'회계연도':'입사일')+' 기준</td>'
+        +'<td>'+esc(x.by)+'</td><td>'+d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'. '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+'</td>'
+        +'<td><button type="button" class="btn sm pri" data-open="'+x.key+'">열기</button> <button type="button" class="btn sm del" data-del="'+x.key+'">삭제</button></td></tr>'}).join('')+'</tbody></table></div>'}
+  $('#hq').oninput=function(){if(HIST)histRender()};$('#hRe').onclick=function(){histLoad(true)};
+  $('#hlist').addEventListener('click',async function(e){var t=e.target,k=t.dataset.open||t.dataset.del;if(!k)return;var x=(HIST||[]).filter(function(h){return h.key===k})[0];if(!x)return;
+    if(t.dataset.del){if(!confirm('이 저장 이력을 지울까요? TEAM JINO 모두의 목록에서 사라집니다.'))return;
+      try{await put({key:x.key,rev:x.rev},x.m,null,true);if(ONE.key===k){ONE={key:null,rev:0};oneStat()}if(BK.key===k){BK.key=null;BK.rev=0;bulkStat()}toast('지웠습니다.');histLoad(true)}catch(err){toast(err.message||'지우지 못했습니다.');histLoad(true)}return}
+    t.disabled=true;
+    try{var r=(await rpc('annual_get',{p_key:k}))[0];if(!r||r.deleted){toast('이미 지워진 이력입니다.');histLoad(true);return}
+      var d=await dec(r.iv,r.data),cur={key:r.key,rev:r.rev,at:r.updated_at,by:r.updated_by||''};
+      if(d.type==='bulk'){bulkLoad(d,cur);setTab('bulk')}else{oneLoad(d,cur);setTab('one')}window.scrollTo(0,0)}
+    catch(err){toast(err.message||'열지 못했습니다.')}t.disabled=false});
+
+  versUI();render();pplUI();oneStat();bulkStat();
 })();
 </script>
 <!-- ===== TEAM JINO 공용 로그인 (첫 화면과 같은 방식) =====
-     이 파일에는 비밀번호도 고객사 정보도 없습니다. 연차 산정은 브라우저 안에서만 계산하고 어디로도 보내지 않습니다.
+     이 파일에는 비밀번호도 고객사 정보도 없습니다. 연차 산정은 브라우저 안에서 계산하고, [저장]을 누른 내역만 팀 열쇠로 잠가 서버에 둡니다.
      한 곳에서 로그인하면 12시간 동안 다른 TEAM JINO 프로그램과 함께 열립니다(localStorage 의 jinoPortal).
      열 때마다, 그리고 10분마다 열쇠 파일에 내 줄이 있는지 확인합니다(퇴사자 차단). -->
 <script>
