@@ -10,6 +10,7 @@
     home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     contract: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
     payroll: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>',
+    annual: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8.5 15.5l2.2 2.2 4.8-4.8"/>',
     severance: '<circle cx="12" cy="12" r="9"/><path d="M8 9l1.6 6 2.4-6 2.4 6L16 9M7 11.5h10"/>',
     settlement: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h2M14 15h1M9 18h2M14 18h1"/>',
     safety: '<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
@@ -34,6 +35,7 @@
     ] },
     { h: '산정 프로그램', items: [
       { k: 'severance', t: '퇴직금 · 연차 산정', u: '/severance/' },
+      { k: 'annual', t: '연차 산정', u: '/annual/' },
     ] },
     { h: '사무소', items: [
       { k: 'address', t: '거래처 주소록', u: '/address/' },
