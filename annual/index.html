@@ -82,11 +82,16 @@ td input.n.ed{background:#fff8e1;border-color:#d9b44a}
 .hist td{white-space:nowrap}.hist td.l{white-space:normal}.tag{display:inline-block;padding:2px 9px;border-radius:3px;font-size:13px;font-weight:700;background:var(--soft);color:#0e2f66}.tag.b{background:#e6f4ea;color:#1b6b3a}
 .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}.seg button{height:42px;padding:0 16px;border:1px solid #9fb2cc;background:#fff;color:var(--navy);border-radius:5px;font-size:15px;font-weight:700}.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .lg{margin-top:18px;break-inside:avoid}.lg h3{margin:0 0 6px;font-size:16.5px;color:#0e2f66}.lg h3 small{font-weight:500;color:var(--sub);font-size:14px;margin-left:8px}.lg .ft{margin:6px 0 0;font-size:14.5px;color:#374151}
+.ylbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:14px}.ylr{font-size:14.5px;font-weight:700;color:var(--sub)}.ylr select{height:40px;margin-left:6px;padding:0 8px;border:1px solid #b9c3cf;border-radius:5px;font:inherit;font-weight:500}
+table.yl{font-size:14.5px}table.yl th,table.yl td{padding:6px 7px;white-space:nowrap;border-color:#b8c2d0}table.yl thead tr:first-child th{background:#1f3a5f;color:#fff}table.yl tr.s th{background:#eef2f8;color:#1f3a5f}
+table.yl td.nm{font-weight:700;position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 #b8c2d0}table.yl tr.s th:first-child{position:sticky;left:0;z-index:2;box-shadow:1px 0 0 #b8c2d0}table.yl td.g{font-weight:800;color:#1f3a5f}table.yl td.u{background:#eef2f8}table.yl td.m{background:#fffcf0;padding:3px}table.yl td.l{text-align:left;white-space:normal;min-width:170px}
+table.yl input.mu{width:42px;height:32px;padding:0;background:transparent;border-color:#d9d2b0}table.yl input.mu:focus{background:#fff}
+.ylfoot{margin:12px 0 0;color:#c00000;font-weight:700;font-size:14.5px}
 .st{display:inline-block;padding:1px 8px;border-radius:3px;font-size:13.5px;font-weight:700}.st.a{background:#e6f4ea;color:#1b6b3a}.st.b{background:var(--soft);color:#0e2f66}.st.c{background:#eef0f3;color:#6b7280}
 .btn.sm{height:36px;padding:0 12px;font-size:14px}.btn.del{color:var(--red);border-color:#d7b3ae}
 #toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 20px;border-radius:6px;font-size:15px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
-@media print{.tabs,#toast,.seg{display:none!important}.lg h3{font-size:10.5pt}.lg .ft{font-size:9pt}.st{padding:0;background:none!important}.mx td small{font-size:7.5pt}.mx th,.mx td{padding:3px 4px}}
+@media print{.tabs,#toast,.seg{display:none!important}table.yl{font-size:7.5pt}table.yl th,table.yl td{padding:2px 3px}table.yl input.mu{width:22px;font-size:7.5pt}table.yl td.l{min-width:0}.ylfoot{font-size:8.5pt}.lg h3{font-size:10.5pt}.lg .ft{font-size:9pt}.st{padding:0;background:none!important}.mx td small{font-size:7.5pt}.mx th,.mx td{padding:3px 4px}}
 </style>
 </head>
 <body>
@@ -136,8 +141,8 @@ td input.n.ed{background:#fff8e1;border-color:#d9b44a}
       <label class="f">연도 범위<span class="h">연도별 발생표 · 최대 10개 연도</span><div style="display:flex;gap:6px;align-items:center"><select id="by1"></select><span>~</span><select id="by2"></select></div></label>
     </div>
     <div class="opt"><label><input type="checkbox" id="bresettle"> 취업규칙에 「퇴직 시 입사일 기준으로 재정산」 규정 있음 <span style="color:var(--sub)">(회계연도 기준이 더 많아도 입사일 기준 일수로 정산)</span></label></div>
-    <div class="scroll" style="margin-top:14px"><table class="ppl"><thead><tr><th>No</th><th>이름</th><th>입사일</th><th>퇴사일 <span style="font-weight:400;font-size:13px">(재직 중이면 비움)</span></th><th>1일 통상임금 <span style="font-weight:400;font-size:13px">(원 · 선택)</span></th><th></th></tr></thead><tbody id="ppl"></tbody></table></div>
-    <div style="margin-top:10px"><button type="button" class="btn" id="pAdd">+ 사람 추가</button></div>
+    <details id="pplBox" open style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;color:var(--navy);font-size:15px;margin-bottom:8px">명단 <span id="pplCnt"></span></summary><div class="scroll"><table class="ppl"><thead><tr><th>No</th><th>이름</th><th>입사일</th><th>퇴사일 <span style="font-weight:400;font-size:13px">(재직 중이면 비움)</span></th><th>1일 통상임금 <span style="font-weight:400;font-size:13px">(원 · 선택)</span></th><th></th></tr></thead><tbody id="ppl"></tbody></table></div></details>
+    <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center"><button type="button" class="btn" id="pAdd">+ 사람 추가</button><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer" title="연도별 시트(사원명 · 부서 · 직책 · 입사일 · 퇴사일 · 월별 사용)가 있는 연차관리대장 엑셀">연차관리대장 엑셀 올리기<input type="file" id="xlIn" accept=".xlsx" hidden></label><span style="color:var(--sub);font-size:14px">회사에 드린 연차관리대장 엑셀을 올리면 사람 · 부서 · 월별 사용일수까지 읽어 「연차관리대장」을 회계연도 · 입사일 · 비교로 보여 줍니다.</span></div>
     <details class="paste"><summary>엑셀에서 여러 명 한꺼번에 붙여넣기</summary>
       <textarea id="pasteBox" placeholder="엑셀에서 이름 · 입사일 · 퇴사일(없으면 비움) · 1일 통상임금(선택) 칸을 복사해 여기에 붙여 넣으세요.&#10;예)&#10;홍길동	2020-10-13&#10;김지노	2023.3.2	2026.12.31	96,000"></textarea>
       <button type="button" class="btn" id="pasteGo">표에 넣기</button> <span style="color:var(--sub);font-size:14px">날짜는 2020-10-13 · 2020.10.13 · 20201013 모두 읽습니다.</span></details>
@@ -176,10 +181,12 @@ var AnnualCalc=(function(){
     for(var n=1;n<=60;n++){var g=addM(S,12*n);if(L<g)break;var a=add(n),ex=a-15;
       r.push({key:'y'+n,type:'y',grant:g,auto:a,why:'만 '+n+'년'+(ex?' · 가산 '+ex+'일 (제60조 제4항)':n===1?' (제60조 제1항)':''),winTo:addD(addM(S,12*(n+1)),-1)})}
     return r}
-  function fiscalRows(S,L,fm){var r=[],m=monthly(S,L);if(m)r.push(m);
+  function fiscalRows(S,L,fm,opt){var r=[],m=monthly(S,L);if(m)r.push(m);
     var F0=new Date(Date.UTC(S.getUTCFullYear(),fm-1,1));while(F0<=S)F0=new Date(Date.UTC(F0.getUTCFullYear()+1,fm-1,1));
     function FY(k){return new Date(Date.UTC(F0.getUTCFullYear()+k,fm-1,1))}
-    if(L>=F0){var dd=days(S,F0);r.push({key:'p',type:'p',grant:F0,auto:Math.ceil(15*dd/365*10-1e-9)/10,why:'입사연도 비례 · 15일 × '+dd+'일 ÷ 365일',winTo:addD(FY(1),-1)})}
+    // opt.led(연도별 연차관리대장 엑셀 방식): 비례 연차는 입사 1년이 되는 날에도 재직해야 주고, 그날부터 연말까지 일수로 계산해 0.5일 단위로 반올림
+    var Y1=addM(S,12),led=opt&&opt.led;
+    if(L>=F0&&(!led||L>=Y1)){var dd=led?days(Y1,FY(1)):days(S,F0);r.push({key:'p',type:'p',grant:F0,auto:led?Math.round(15*dd/365*2)/2:Math.ceil(15*dd/365*10-1e-9)/10,why:'입사연도 비례 · 15일 × '+dd+'일 ÷ 365일',winTo:addD(FY(1),-1)})}
     for(var k=1;k<=60;k++){var g=FY(k);if(L<g)break;var a=add(k),ex=a-15;r.push({key:'f'+k,type:'f',grant:g,auto:a,why:'회계연도 '+k+'년차'+(ex?' · 가산 '+ex+'일':''),winTo:addD(FY(k+1),-1)})}
     return r}
   function sameStart(S,fm){return S.getUTCDate()===1&&S.getUTCMonth()===fm-1}
@@ -202,8 +209,8 @@ var AnnualCalc=(function(){
     T.amt=o.wage?Math.round(T.pay*o.wage):null;T.amtLive=o.wage?Math.round(T.live*o.wage):null;
     return T}
   // 발생 하나하나(여러 명 · 연도별 표용): 월 단위 1일씩, 그 밖은 발생분 한 줄씩
-  function events(S,L,basis,fm){var ev=[];for(var i=1;i<=11;i++){var g=addM(S,i);if(L<g)break;ev.push({d:g,n:1,t:'m'})}
-    ((basis==='fiscal'&&!sameStart(S,fm))?fiscalRows(S,L,fm):hireRows(S,L)).forEach(function(r){if(r.type!=='m')ev.push({d:r.grant,n:r.auto,t:r.type})});return ev}
+  function events(S,L,basis,fm,opt){var ev=[];for(var i=1;i<=11;i++){var g=addM(S,i);if(L<g)break;ev.push({d:g,n:1,t:'m'})}
+    ((basis==='fiscal'&&!sameStart(S,fm))?fiscalRows(S,L,fm,opt):hireRows(S,L)).forEach(function(r){if(r.type!=='m')ev.push({d:r.grant,n:r.auto,t:r.type})});return ev}
   return {D:D,fd:fd,addD:addD,addM:addM,calc:calc,events:events,hireRows:hireRows,fiscalRows:fiscalRows,sameStart:sameStart};
 })();
 /* ENGINE-END */
@@ -355,13 +362,13 @@ var AnnualCalc=(function(){
     else return '';
     var iso=y+'-'+('0'+mo).slice(-2)+'-'+('0'+d).slice(-2);return A.D(iso)?iso:''}
   function wfmt(w){w=String(w==null?'':w).replace(/[^\d]/g,'');return w?(+w).toLocaleString('ko-KR'):''}
-  function pplUI(){$('#ppl').innerHTML=BK.people.map(function(p,i){return '<tr><td class="no">'+(i+1)+'</td><td><input type="text" data-p="nm" data-i="'+i+'" value="'+esc(p.nm)+'" placeholder="이름"></td><td><input type="date" data-p="hire" data-i="'+i+'" value="'+esc(p.hire)+'" min="1980-01-01" max="2099-12-31"></td><td><input type="date" data-p="quit" data-i="'+i+'" value="'+esc(p.quit)+'" min="1980-01-01" max="2099-12-31"></td><td><input type="text" data-p="wage" data-i="'+i+'" value="'+esc(wfmt(p.wage))+'" inputmode="numeric" placeholder="넣으면 수당 금액 계산" style="text-align:right"></td><td style="width:50px"><button type="button" class="x" data-px="'+i+'" title="이 줄 빼기">×</button></td></tr>'}).join('')}
+  function pplUI(){var np=BK.people.filter(function(p){return p.nm||p.hire}).length;$('#pplCnt').textContent=np?np+'명 (누르면 접거나 펼칩니다)':'';if(np>15)$('#pplBox').open=false;else if(np<=1)$('#pplBox').open=true;$('#ppl').innerHTML=BK.people.map(function(p,i){return '<tr><td class="no">'+(i+1)+'</td><td><input type="text" data-p="nm" data-i="'+i+'" value="'+esc(p.nm)+'" placeholder="이름"></td><td><input type="date" data-p="hire" data-i="'+i+'" value="'+esc(p.hire)+'" min="1980-01-01" max="2099-12-31"></td><td><input type="date" data-p="quit" data-i="'+i+'" value="'+esc(p.quit)+'" min="1980-01-01" max="2099-12-31"></td><td><input type="text" data-p="wage" data-i="'+i+'" value="'+esc(wfmt(p.wage))+'" inputmode="numeric" placeholder="넣으면 수당 금액 계산" style="text-align:right"></td><td style="width:50px"><button type="button" class="x" data-px="'+i+'" title="이 줄 빼기">×</button></td></tr>'}).join('')}
   $('#ppl').addEventListener('change',function(e){var t=e.target,k=t.dataset.p;if(!k)return;var p=BK.people[+t.dataset.i];
     if(k==='wage'){p.wage=String(t.value).replace(/[^\d]/g,'');t.value=wfmt(p.wage)}else p[k]=t.value.trim();
     if(k==='hire'){p.used={};p.excl={}}
     bulkRender()});
   $('#ppl').addEventListener('click',function(e){var x=e.target.dataset.px;if(x!=null){BK.people.splice(+x,1);if(!BK.people.length)BK.people.push({nm:'',hire:'',quit:''});pplUI();bulkRender()}});
-  $('#pAdd').onclick=function(){BK.people.push({nm:'',hire:'',quit:''});pplUI();var a=$$('#ppl input[data-p=nm]');a[a.length-1].focus()};
+  $('#pAdd').onclick=function(){BK.people.push({nm:'',hire:'',quit:''});pplUI();$('#pplBox').open=true;var a=$$('#ppl input[data-p=nm]');a[a.length-1].focus()};
   // 붙여넣기: 탭으로 나뉜 줄은 칸 자리로 읽습니다(이름 · 입사일 · 퇴사일 · 1일 통상임금). 그 밖에는 날짜를 찾아 앞의 것을 입사일, 뒤의 것을 퇴사일로 봅니다
   $('#pasteGo').onclick=function(){var add=[],bad=0;String($('#pasteBox').value).split(/\r?\n/).forEach(function(ln){if(!ln.trim())return;
       var nm='',hire='',quit='',wage='',c;
@@ -392,8 +399,8 @@ var AnnualCalc=(function(){
   function r1(n){return Math.round(n*10)/10}
   function csv(name,L){var q=function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
     var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+L.map(function(r){return r.map(q).join(',')}).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000)}
-  var VIEWS=[['mx','연도별 발생표'],['st','소멸시효 · 연차수당'],['cmp','입사일 · 회계연도 비교'],['lg','연차관리대장']];
-  var VNAME={mx:'연도별 연차유급휴가 발생 현황',st:'미사용 연차수당 · 소멸시효 검토',cmp:'입사일 기준 · 회계연도 기준 비교 (퇴사자)',lg:'연차유급휴가 관리대장'};
+  var VIEWS=[['mx','연도별 발생표'],['yl','연차관리대장 (연도별)'],['st','소멸시효 · 연차수당'],['cmp','입사일 · 회계연도 비교 (퇴사자)'],['lg','발생분별 대장 (시효)']];
+  var VNAME={yl:'연차관리대장',mx:'연도별 연차유급휴가 발생 현황',st:'미사용 연차수당 · 소멸시효 검토',cmp:'입사일 기준 · 회계연도 기준 비교 (퇴사자)',lg:'연차유급휴가 관리대장'};
   var BT=0;function blater(){clearTimeout(BT);BT=setTimeout(bulkRender,0)}
   function pf(){return '<div class="pf"><span>노무그룹지노 · 서울시 용산구 서빙고로 17 용산센트럴파크타워 업무동 1003호</span><span>02-6080-8558</span></div>'}
   function qtxt(T){return T.Q?kd(T.Q):'재직'}
@@ -405,7 +412,9 @@ var AnnualCalc=(function(){
     var sub=(co?esc(co)+' · ':'')+PL.length+'명 · '+(V==='cmp'?'회계연도 '+fm+'월 시작':btxt)+(V==='mx'?'':' · 기준일 '+kd(as));
     var h=seg+'<div class="tools noprint"><button type="button" class="btn" id="bCsv">엑셀(CSV) 받기</button><button type="button" class="btn pri" id="bPrint">인쇄 · PDF 저장</button></div>'
       +'<div class="ph"><div class="r1"><b>노무그룹지노</b><span>작성일 '+kd(today())+'</span></div><h1>'+VNAME[V]+'</h1><p>'+sub+'</p></div>',CSV=[];
-    if(!PL.length)h+='<div class="card empty">「대상」에 맞는 사람이 없습니다.</div>';
+    if(V==='yl'){var YL=ylHtml(co);h=seg+'<div class="tools noprint"><button type="button" class="btn" id="bCsv">지금 표만 엑셀(CSV) 받기</button><button type="button" class="btn pri" id="bPrint">인쇄 · PDF 저장</button></div>'
+      +'<div class="ph"><div class="r1"><b>노무그룹지노</b><span>작성일 '+kd(today())+'</span></div><h1>'+BK.ly+'년 연차관리대장</h1><p>'+(co?esc(co)+' · ':'')+YB.filter(function(x){return x[0]===(BK.lb||'fiscal')})[0][1]+'</p></div>'+YL.h;CSV=YL.csv}
+    else if(!PL.length)h+='<div class="card empty">「대상」에 맞는 사람이 없습니다.</div>';
     else if(V==='mx'){var B=bulkData(),sum={},gt=0;
       h+='<div class="card"><h2>연도별 연차 발생 현황 <small>'+sub+'</small></h2><div class="scroll"><table class="mx"><thead><tr><th>No</th><th>이름</th><th>입사일</th><th>퇴사일</th>'+B.years.map(function(y){return '<th>'+y+'년</th>'}).join('')+'<th>합계</th></tr></thead><tbody>';
       B.rows.forEach(function(r,i){h+='<tr><td>'+(i+1)+'</td><td class="nm">'+esc(r.p.nm||'(이름 없음)')+'<button type="button" class="lnk noprint" data-one="'+r.i+'">상세</button></td><td>'+kd(r.S)+'</td><td>'+(r.bad?'<span style="color:var(--red)">날짜 확인</span>':r.Q?kd(r.Q):'재직')+'</td>'
@@ -476,11 +485,12 @@ var AnnualCalc=(function(){
         +'<li>매년 80% 이상 출근한 것으로 보고 계산했습니다. 출근율이 모자라는 해가 있거나 발생일수를 고쳐야 하면 [상세]로 「한 명 산정」에 옮겨 고칩니다.</li>'
         +'<li>연차를 쓴 날짜는 이 대장에 적지 않습니다. 사용일수 합계만 발생분별로 넣습니다.</li></ul></div>'}
     h+=pf();
-    var ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.bk?[ae.dataset.bk,ae.dataset.i,ae.dataset.key]:null;
+    var ae=document.activeElement,fk=ae&&ae.dataset&&ae.dataset.bk?[ae.dataset.bk,ae.dataset.i,ae.dataset.key]:null,fm2=ae&&ae.dataset&&(ae.dataset.mu!=null||ae.dataset.pg!=null)?ae.dataset:null,fsel=fm2?(fm2.mu!=null?'input[data-mu="'+fm2.mu+'"][data-m="'+fm2.m+'"]':'input[data-pg="'+fm2.pg+'"]'):'',sc=o.querySelector('.yl')&&o.querySelector('.yl').parentNode.scrollLeft;
     o.innerHTML=h;
+    if(V==='yl'){ylBind();if(sc&&o.querySelector('.yl'))o.querySelector('.yl').parentNode.scrollLeft=sc;if(fsel){var n2=o.querySelector(fsel);if(n2){n2.focus();n2.select()}}}
     if(fk){var ne=o.querySelector('input[data-bk="'+fk[0]+'"][data-i="'+fk[1]+'"][data-key="'+fk[2]+'"]');if(ne){ne.focus();ne.select()}}
     $('#pgStyle').textContent=TAB==='bulk'?'@media print{@page{size:A4 landscape;margin:11mm 10mm}}':'';
-    var fn=VNAME[V].replace(/ \(퇴사자\)/,'').replace(/ · /g,'·')+(co?'_'+co:'');
+    var fn=(V==='yl'?BK.ly+'년 연차관리대장('+YB.filter(function(x){return x[0]===(BK.lb||'fiscal')})[0][1]+')':VNAME[V]).replace(/ \(퇴사자\)/,'').replace(/ · /g,'·')+(co?'_'+co:'');
     $('#bPrint').onclick=function(){doPrint(fn)};
     $('#bCsv').onclick=function(){if(CSV.length<2){toast('받을 내용이 없습니다.');return}csv(fn,CSV)};
     if($('#bFold'))$('#bFold').onchange=function(){BK.fold=this.checked;bulkRender()};
@@ -491,11 +501,165 @@ var AnnualCalc=(function(){
   $('#bout').addEventListener('change',function(e){var t=e.target,k=t.dataset.bk;if(!k)return;var p=BK.people[+t.dataset.i];if(!p)return;
     var v=String(t.value).replace(/[^\d.]/g,''),n=v===''?'':Math.max(0,Math.round(+v*10)/10);if(n!==''&&isNaN(n))n='';
     p[k]=p[k]||{};if(!n)delete p[k][t.dataset.key];else p[k][t.dataset.key]=n;blater()});
+  /* ---------- 연차관리대장 (연도별 · 엑셀 양식) — 회계연도 기준 / 입사일 기준 / 두 기준 비교 ----------
+     회사에 드리는 연차관리대장 엑셀(연도별 시트: 사원정보 · 연차적용기간 · 연간 연차수 · 월별 사용 · 사용 · 잔여 · 포괄 · 비고)과 같은 모양입니다.
+     그 엑셀을 올리면 사람 · 부서 · 직책 · 월별 사용일수를 읽어 오고, [대장 엑셀 받기]는 같은 양식으로 연도마다 세 시트(회계연도 · 입사일 · 비교)를 만듭니다. */
+  var XLP=null;
+  function loadXL(){if(window.ExcelJS)return Promise.resolve();if(XLP)return XLP;var urls=['https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js','https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'];
+    XLP=new Promise(function(res,rej){(function next(i){if(i>=urls.length){XLP=null;return rej(new Error('엑셀 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'))}var s=document.createElement('script');s.src=urls[i];s.onload=function(){res()};s.onerror=function(){next(i+1)};document.head.appendChild(s)})(0)});return XLP}
+  var YB=[['fiscal','회계연도 기준'],['hire','입사일 기준'],['cmp','회계연도 · 입사일 비교']],MON=[1,2,3,4,5,6,7,8,9,10,11,12];
+  var YFOOT={fiscal:'※ 연차휴가는 회계연도(1월 1일~12월 31일) 기준으로 계산했습니다. 근로자가 퇴직할 때에는 반드시 입사일 기준으로 연차를 다시 계산하여, 입사일 기준이 근로자에게 더 유리하면 그 차이만큼 연차미사용수당을 추가로 정산해야 합니다. 퇴직 시 연차 정산은 노무그룹 지노에 문의해 주십시오.',
+    hire:'※ 연차휴가를 각 근로자의 입사일 기준으로 계산했습니다. 「연간 연차수」는 그 해에 입사일 기준으로 새로 발생한 일수(1년 미만 월 단위 연차 포함)이고, 「연차적용기간」은 그 해에 시작하는 연차 사용기간입니다. 월별 사용일수는 달력 연도(1~12월) 기준이므로 잔여일수는 참고용입니다.',
+    cmp:'※ 같은 사람의 연차를 회계연도 기준과 입사일 기준으로 나란히 계산했습니다. 「누계」는 입사일부터 그 해 말(그 전에 퇴사했으면 퇴사일)까지 발생한 일수의 합입니다. 퇴직할 때 입사일 기준 누계가 회계연도 기준 누계보다 많으면 그 차이만큼 연차미사용수당을 추가로 정산해야 합니다.'};
+  function ylYears(){if(BK.xly&&BK.xly.length)return BK.xly.slice().sort();var a=[];for(var y=+$('#by1').value;y<=+$('#by2').value;y++)a.push(y);return a}
+  function ylInfo(p,Y){var d=(p.dy&&p.dy[Y])||{};return {dept:d.d!=null?d.d:(p.dept||''),title:d.t!=null?d.t:(p.title||''),note:d.n!=null?d.n:(p.note||''),quit:d.q!=null?d.q:(p.quit||'')}}
+  function ylList(Y){var y0=A.D(Y+'-01-01'),y1=A.D(Y+'-12-31'),inFile=BK.xly&&BK.xly.indexOf(Y)>=0;
+    return BK.people.map(function(p,i){return {p:p,i:i}}).filter(function(x){var S=A.D(x.p.hire);if(!S)return false;
+      if(inFile&&x.p.ys&&x.p.ys.length)return x.p.ys.indexOf(Y)>=0;var Q=x.p.quit&&A.D(x.p.quit);return S<=y1&&(!Q||Q>=y0)})
+      .sort(function(a,b){var oa=a.p.ord&&a.p.ord[Y]!=null?a.p.ord[Y]:1e4+a.i,ob=b.p.ord&&b.p.ord[Y]!=null?b.p.ord[Y]:1e4+b.i;return oa-ob})}
+  function ylCalc(p,Y){var S=A.D(p.hire),inf=ylInfo(p,Y),Q=(inf.quit&&A.D(inf.quit))||null,yE=A.D(Y+'-12-31'),L=Q&&Q<yE?Q:yE,opt=BK.lr==='ceil'?null:{led:true};
+    var R={S:S,Q:Q,inf:inf,ex:/^(사장|고문)$/.test(String(inf.title).trim()),fY:0,hY:0,fC:0,hC:0,bad:Q&&Q<S},n=0,per='';
+    if(L>=S){A.events(S,L,'fiscal',1,opt).forEach(function(e){R.fC+=e.n;if(e.d.getUTCFullYear()===Y)R.fY+=e.n});
+      A.events(S,L,'hire',1).forEach(function(e){R.hC+=e.n;if(e.d.getUTCFullYear()===Y)R.hY+=e.n})}
+    ['fY','hY','fC','hC'].forEach(function(k){R[k]=Math.round(R[k]*10)/10});
+    // 입사일 기준 연차적용기간: 그 해에 맞은 입사 기념일부터 1년 (아직 1년이 안 됐으면 입사일부터 1년)
+    for(var k=60;k>=1;k--){var An=A.addM(S,12*k);if(An.getUTCFullYear()<=Y&&An<=L){n=k;break}}
+    var a=n?A.addM(S,12*n):S;R.hPer=A.fd(a)+' ~ '+A.fd(A.addD(A.addM(S,12*(n+1)),-1))+(n?'':' (1년 미만)');R.fPer=Y+'-01-01 ~ '+Y+'-12-31';
+    var mu=(p.mu&&p.mu[Y])||[];R.mu=mu;R.use=0;MON.forEach(function(m){R.use+=+mu[m-1]||0});R.use=Math.round(R.use*10)/10;R.pg=p.pg&&p.pg[Y]!=null&&p.pg[Y]!==''?+p.pg[Y]:null;
+    R.df=Math.round((R.hC-R.fC)*10)/10;R.out=!!(Q&&Q<=yE);return R}
+  function ylSettle(R){return R.ex?'':R.df>0?(R.out?'퇴사 — ':'퇴직 시 ')+'입사일 기준으로 '+n1(R.df)+'일 추가 정산':R.df<0?'회계연도 기준이 '+n1(-R.df)+'일 많음':'두 기준 같음'}
+  function ylHtml(co){var Ys=ylYears();if(Ys.indexOf(BK.ly)<0)BK.ly=Ys[Ys.length-1];var Y=BK.ly,b=BK.lb||'fiscal',L=ylList(Y),CSV=[];
+    var h='<div class="card"><h2>'+Y+'년 연차관리대장 <small>'+(co?esc(co)+' · ':'')+L.length+'명 · '+YB.filter(function(x){return x[0]===b})[0][1]+'</small></h2>'
+      +'<div class="ylbar noprint"><div class="seg" style="margin:0">'+Ys.map(function(y){return '<button type="button" data-ly="'+y+'"'+(y===Y?' class="on"':'')+'>'+y+'년</button>'}).join('')+'</div>'
+      +'<div class="seg" style="margin:0">'+YB.map(function(x){return '<button type="button" data-lb="'+x[0]+'"'+(x[0]===b?' class="on"':'')+'>'+x[1]+'</button>'}).join('')+'</div>'
+      +'<label class="ylr">비례 연차 끝수 <select id="ylR"><option value="half"'+(BK.lr==='ceil'?'':' selected')+'>0.5일 단위 반올림 (대장 엑셀과 같음)</option><option value="ceil"'+(BK.lr==='ceil'?' selected':'')+'>소수 첫째 자리 올림 (다른 보기와 같음)</option></select></label>'
+      +'<button type="button" class="btn pri" id="ylXl" style="margin-left:auto">대장 엑셀 받기 (회계연도 · 입사일 · 비교)</button></div>';
+    if(!L.length)return {h:h+'<div class="empty">'+Y+'년에 재직한 사람이 없습니다.</div></div>',csv:CSV};
+    if(b==='cmp'){var Z={f:0,h:0,fc:0,hc:0,up:0,nUp:0};
+      h+='<div class="scroll"><table class="yl"><thead><tr><th colspan="5">사원정보</th><th colspan="4">'+Y+'년 연차수</th><th colspan="3">'+Y+'년 사용 · 잔여</th><th colspan="4">입사일부터 '+Y+'년 말(퇴사일)까지 누계</th><th rowspan="2">비고</th></tr>'
+        +'<tr class="s"><th>사원명</th><th>부서</th><th>직책</th><th>입사일</th><th>퇴사일</th><th>회계연도<br>기준</th><th>입사일<br>기준</th><th>차이</th><th>입사일 기준 연차적용기간</th><th>사용일수</th><th>잔여<br>(회계연도)</th><th>잔여<br>(입사일)</th><th>회계연도<br>누계</th><th>입사일<br>누계</th><th>차이</th><th>퇴직 시 정산</th></tr></thead><tbody>';
+      CSV=[['사원명','부서','직책','입사일','퇴사일',Y+'년 회계연도 기준',Y+'년 입사일 기준','차이','입사일 기준 연차적용기간','사용일수','잔여(회계연도)','잔여(입사일)','회계연도 누계','입사일 누계','누계 차이','퇴직 시 정산','비고']];
+      L.forEach(function(x){var p=x.p,R=ylCalc(p,Y),i=R.inf,d=Math.round((R.hY-R.fY)*10)/10;
+        if(!R.ex){Z.f+=R.fY;Z.h+=R.hY;Z.fc+=R.fC;Z.hc+=R.hC;if(R.df>0){Z.up+=R.df;Z.nUp++}}
+        h+='<tr><td class="nm">'+esc(p.nm)+'</td><td>'+esc(i.dept)+'</td><td>'+esc(i.title)+'</td><td>'+esc(p.hire)+'</td><td>'+esc(i.quit)+'</td>'
+          +(R.ex?'<td colspan="4" class="x">연차 관리 대상 아님 ('+esc(i.title)+')</td><td>'+n1(R.use)+'</td><td colspan="6"></td>'
+            :'<td class="g">'+n1(R.fY)+'</td><td class="g">'+n1(R.hY)+'</td><td>'+(d>0?'+':'')+n1(d)+'</td><td>'+R.hPer+'</td><td>'+n1(R.use)+'</td><td class="u">'+n1(R.fY-R.use)+'</td><td class="u">'+n1(R.hY-R.use)+'</td><td>'+n1(R.fC)+'</td><td>'+n1(R.hC)+'</td><td>'+(R.df>0?'<b style="color:var(--red)">+'+n1(R.df)+'</b>':n1(R.df))+'</td><td class="l">'+(R.df>0?'<b'+(R.out?' style="color:var(--red)"':'')+'>'+ylSettle(R)+'</b>':'<span class="x">'+ylSettle(R)+'</span>')+'</td>')
+          +'<td class="l">'+esc(i.note)+(p.re?(i.note?' / ':'')+esc(p.re):'')+'</td></tr>';
+        CSV.push([p.nm,i.dept,i.title,p.hire,i.quit].concat(R.ex?['','','','',R.use,'','','','','','연차 관리 대상 아님']:[R.fY,R.hY,d,R.hPer,R.use,r1(R.fY-R.use),r1(R.hY-R.use),R.fC,R.hC,R.df,ylSettle(R)],[i.note+(p.re?(i.note?' / ':'')+p.re:'')]))});
+      h+='<tr class="sum"><td colspan="5">합계</td><td>'+n1(Z.f)+'</td><td>'+n1(Z.h)+'</td><td>'+n1(Z.h-Z.f)+'</td><td colspan="4"></td><td>'+n1(Z.fc)+'</td><td>'+n1(Z.hc)+'</td><td>'+n1(Z.hc-Z.fc)+'</td><td class="l">입사일 기준이 더 많은 사람 '+Z.nUp+'명 · '+n1(Z.up)+'일</td><td></td></tr></tbody></table></div>'}
+    else{var fis=b==='fiscal';
+      h+='<div class="scroll"><table class="yl"><thead><tr><th colspan="5">사원정보</th><th colspan="2">'+Y+'년 연차휴가 정보</th><th colspan="12">월별 연차휴가 사용 내역</th><th rowspan="2">연차휴가<br>사용일수</th><th rowspan="2">연차휴가<br>잔여일수</th><th rowspan="2">포괄<br>연차휴가일수</th><th rowspan="2">미사용<br>(포괄 초과)</th><th rowspan="2">비고</th></tr>'
+        +'<tr class="s"><th>사원명</th><th>부서</th><th>직책</th><th>입사일</th><th>퇴사일</th><th>연차적용기간</th><th>연간<br>연차수</th>'+MON.map(function(m){return '<th>'+m+'월</th>'}).join('')+'</tr></thead><tbody>';
+      CSV=[['사원명','부서','직책','입사일','퇴사일','연차적용기간','연간 연차수'].concat(MON.map(function(m){return m+'월'}),['사용일수','잔여일수','포괄 연차휴가일수','미사용(포괄 초과)','비고'])];
+      L.forEach(function(x){var p=x.p,R=ylCalc(p,Y),i=R.inf,G=R.ex?null:(fis?R.fY:R.hY),U=G==null?null:r1(G-R.use),W=U==null?null:r1(U-(R.pg||0));
+        h+='<tr><td class="nm">'+esc(p.nm)+'</td><td>'+esc(i.dept)+'</td><td>'+esc(i.title)+'</td><td>'+esc(p.hire)+'</td><td>'+(R.bad?'<span style="color:var(--red)">날짜 확인</span>':esc(i.quit))+'</td><td>'+(R.ex?'':fis?R.fPer:R.hPer)+'</td><td class="g">'+(G==null?'':n1(G))+'</td>'
+          +MON.map(function(m){var v=R.mu[m-1];return '<td class="m"><input class="n mu" data-mu="'+x.i+'" data-y="'+Y+'" data-m="'+m+'" value="'+(v==null||v===''?'':esc(v))+'" inputmode="decimal" aria-label="'+m+'월 사용일수"></td>'}).join('')
+          +'<td>'+n1(R.use)+'</td><td class="u">'+(U==null?'':n1(U))+'</td><td class="m"><input class="n mu" data-pg="'+x.i+'" data-y="'+Y+'" value="'+(R.pg==null?'':R.pg)+'" inputmode="decimal" aria-label="포괄 연차휴가일수"></td><td>'+(W==null||R.pg==null?'':n1(W))+'</td>'
+          +'<td class="l">'+esc(i.note)+(p.re?(i.note?' / ':'')+esc(p.re):'')+'</td></tr>';
+        CSV.push([p.nm,i.dept,i.title,p.hire,i.quit,R.ex?'':fis?R.fPer:R.hPer,G==null?'':G].concat(MON.map(function(m){var v=R.mu[m-1];return v==null?'':v}),[R.use,U==null?'':U,R.pg==null?'':R.pg,W==null||R.pg==null?'':W,i.note+(p.re?(i.note?' / ':'')+p.re:'')]))});
+      h+='</tbody></table></div>'}
+    h+='<p class="ylfoot">'+YFOOT[b]+'</p><ul class="note">'
+      +'<li><b>회계연도 기준</b> 연간 연차수 = 그 해 1월 1일에 발생한 연차(1년 이상: 15일 + 2년마다 1일 가산, 최대 25일) + 그 해에 발생한 1년 미만 월 단위 연차. 입사 1년이 되는 해에는 비례 연차(15일 × 입사 1년 되는 날부터 연말까지 일수 ÷ 365)를 더합니다'+(BK.lr==='ceil'?' (다른 보기와 같이 1월 1일 발생 · 소수 첫째 자리 올림)':' — 그 전에 퇴사하면 비례 연차는 없습니다')+'.</li>'
+      +'<li><b>입사일 기준</b> 연간 연차수 = 그 해에 맞은 입사 기념일에 발생한 연차 + 그 해에 발생한 1년 미만 월 단위 연차.</li>'
+      +(b==='cmp'?'<li>누계의 「차이」가 퇴직할 때 추가로 정산할 일수입니다. 연말 기준으로는 입사일 기준이 대체로 더 많습니다 — 그 해 입사 기념일에 발생한 연차를 회계연도 기준은 다음 해 1월 1일에야 주기 때문입니다. 2017. 5. 29. 이전 입사자는 옛 법 때문에 누계 일수 자체는 실제와 다를 수 있으나 두 기준의 차이는 같습니다.</li>':'')
+      +'<li>직책이 사장·고문인 사람은 대장 엑셀과 같이 연차수를 비워 둡니다. 매년 80% 이상 출근한 것으로 보고 계산했습니다(휴직·출산휴가 등은 비고를 보고 따로 확인).</li>'
+      +'<li>월별 사용일수와 포괄 연차휴가일수는 칸에 바로 고칠 수 있습니다. 여기의 월별 사용일수는 「소멸시효 · 연차수당」의 발생분별 사용일수와는 따로 관리됩니다.</li></ul></div>';
+    return {h:h,csv:CSV}}
+  function ylBind(){$$('#bout [data-ly]').forEach(function(b){b.onclick=function(){BK.ly=+b.dataset.ly;bulkRender()}});
+    $$('#bout [data-lb]').forEach(function(b){b.onclick=function(){BK.lb=b.dataset.lb;bulkRender()}});
+    if($('#ylR'))$('#ylR').onchange=function(){BK.lr=this.value;bulkRender()};
+    if($('#ylXl'))$('#ylXl').onclick=function(){var t=this;t.disabled=true;ylXlsx().catch(function(e){toast(e.message||'엑셀을 만들지 못했습니다.')}).then(function(){t.disabled=false})}}
+  $('#bout').addEventListener('focusin',function(e){var t=e.target;if(t.classList&&t.classList.contains('mu'))setTimeout(function(){try{t.select()}catch(x){}},0)});
+  $('#bout').addEventListener('change',function(e){var t=e.target,d=t.dataset;if(d.mu==null&&d.pg==null)return;var p=BK.people[+(d.mu!=null?d.mu:d.pg)];if(!p)return;
+    var v=String(t.value).replace(/[^\d.]/g,''),n=v===''?null:Math.max(0,Math.round(+v*10)/10);if(n!=null&&isNaN(n))n=null;
+    if(d.mu!=null){p.mu=p.mu||{};var a=p.mu[d.y]=p.mu[d.y]||[];a[+d.m-1]=n}else{p.pg=p.pg||{};if(n==null)delete p.pg[d.y];else p.pg[d.y]=n}
+    blater()});
+  // 대장 엑셀 만들기 — 연도마다 회계연도 · 입사일 · 비교 세 시트, 받은 대장과 같은 모양(머리글 색 · 칸 너비 · 틀 고정 · 수식)
+  async function ylXlsx(){await loadXL();var co=$('#bco').value.trim(),wb=new ExcelJS.Workbook(),NAVY='FF1F3A5F',SUB='FFEEF2F8',USE='FFFFFCF0',LINE='FFB8C2D0',NF='0.0;\\-0.0;0';
+    var bd={style:'thin',color:{argb:LINE}},BD={top:bd,left:bd,bottom:bd,right:bd},FT=function(o){return Object.assign({name:'맑은 고딕',size:9.5},o||{})},CEN={horizontal:'center',vertical:'middle',wrapText:true};
+    function dt(s){return s&&A.D(s)?A.D(s):null}
+    function head(ws,Y,title,last,groups,subs){ws.mergeCells(1,1,1,last);ws.getRow(1).height=21.95;[2,3,4].forEach(function(r){ws.getRow(r).height=17.25});
+      ws.mergeCells(2,1,4,6);var a=ws.getCell(2,1);a.value=Y+'년';a.font=FT({size:20,bold:true,color:{argb:NAVY}});a.alignment=CEN;
+      ws.mergeCells(2,7,4,last);var g=ws.getCell(2,7);g.value=title+'  —  '+(co||'');g.font=FT({size:15,bold:true,color:{argb:NAVY}});g.alignment=CEN;
+      for(var c=1;c<=last;c++)ws.getCell(4,c).border={bottom:{style:'medium',color:{argb:NAVY}}};
+      ws.getRow(5).height=16.5;ws.getRow(6).height=16.5;ws.getRow(7).height=27.95;
+      groups.forEach(function(G){ws.mergeCells(5,G[0],G[2]?7:6,G[1]);var x=ws.getCell(5,G[0]);x.value=G[3]});
+      for(var r=5;r<=7;r++)for(c=1;c<=last;c++){var x=ws.getCell(r,c);x.fill={type:'pattern',pattern:'solid',fgColor:{argb:NAVY}};x.font=FT({bold:true,color:{argb:'FFFFFFFF'}});x.alignment=CEN;x.border=BD}
+      subs.forEach(function(s,i){if(s==null)return;var x=ws.getCell(7,i+1);x.value=s;x.fill={type:'pattern',pattern:'solid',fgColor:{argb:SUB}};x.font=FT({bold:true,color:{argb:NAVY}})});
+      ws.views=[{state:'frozen',xSplit:1,ySplit:7,zoomScale:85,showGridLines:false}];
+      ws.pageSetup={orientation:'landscape',paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'5:7',margins:{left:0.3,right:0.3,top:0.4,bottom:0.4,header:0.2,footer:0.2}}}
+    function body(ws,r,c,v,o){var x=ws.getCell(r,c);if(v!=null&&v!=='')x.value=v;x.font=FT(o&&o.font);x.alignment=o&&o.left?{horizontal:'left',vertical:'middle',wrapText:true}:{horizontal:'center',vertical:'middle'};x.border=BD;if(o&&o.fill)x.fill={type:'pattern',pattern:'solid',fgColor:{argb:o.fill}};if(o&&o.nf)x.numFmt=o.nf;return x}
+    function foot(ws,r,last,txt){ws.mergeCells(r,1,r,last);var x=ws.getCell(r,1);x.value=txt;x.font=FT({bold:true,color:{argb:'FFC00000'}});x.alignment={vertical:'top',wrapText:true};ws.getRow(r).height=40}
+    ylYears().forEach(function(Y){var L=ylList(Y);
+      ['fiscal','hire'].forEach(function(b){var fis=b==='fiscal',ws=wb.addWorksheet(Y+'년 '+(fis?'회계연도 기준':'입사일 기준'));
+        [10,14,7,9.8,9.8,fis?21.2:30,7].concat(MON.map(function(){return 4.1}),[7.5,7.5,8.5,8.5,4.4,34]).forEach(function(w,i){ws.getColumn(i+1).width=w+0.7});
+        head(ws,Y,'연차계산 및 휴가관리 ('+(fis?'회계연도 기준':'입사일 기준')+')',23,[[1,5,0,'사원정보'],[6,7,0,Y+'년 연차휴가 정보'],[8,19,0,'월별 연차휴가 사용 내역'],[20,20,1,'연차휴가\n사용일수'],[21,21,1,'연차휴가\n잔여일수'],[22,22,1,'포괄\n연차휴가일수'],[23,23,1,'미사용\n(포괄 초과)']],
+          ['사원명','부서','직책','입사일','퇴사일','연차적용기간','연간\n연차수'].concat(MON.map(function(m){return m+'월'})));
+        var y=ws.getCell(7,25);y.value='비고';y.font=FT({size:11});y.alignment={horizontal:'center',vertical:'middle'};
+        L.forEach(function(x,k){var p=x.p,R=ylCalc(p,Y),i=R.inf,r=8+k,G=R.ex?null:(fis?R.fY:R.hY);ws.getRow(r).height=20.1;
+          body(ws,r,1,p.nm,{font:{bold:true}});body(ws,r,2,i.dept);body(ws,r,3,i.title);body(ws,r,4,dt(p.hire),{nf:'yyyy\\-mm\\-dd'});body(ws,r,5,dt(i.quit),{nf:'yyyy\\-mm\\-dd'});
+          body(ws,r,6,R.ex?'':fis?R.fPer:R.hPer);body(ws,r,7,G,{font:{bold:true,color:{argb:NAVY}},nf:NF});
+          MON.forEach(function(m){var v=R.mu[m-1];body(ws,r,7+m,v==null||v===''?null:+v,{fill:USE})});
+          body(ws,r,20,{formula:'SUM(H'+r+':S'+r+')',result:R.use},{nf:NF});body(ws,r,21,{formula:'G'+r+'-T'+r,result:r1((G||0)-R.use)},{nf:NF,fill:SUB});
+          body(ws,r,22,R.pg,{nf:NF});body(ws,r,23,{formula:'U'+r+'-V'+r,result:r1((G||0)-R.use-(R.pg||0))},{nf:NF});
+          var nt=i.note+(p.re?(i.note?' / ':'')+p.re:'');if(nt){var z=ws.getCell(r,25);z.value=nt;z.font=FT({size:11});z.alignment={vertical:'middle'}}});
+        foot(ws,8+L.length+1,23,YFOOT[b])});
+      var ws=wb.addWorksheet(Y+'년 비교');[10,14,7,9.8,9.8,8.5,8.5,7,24,8,8.5,8.5,8.5,8.5,7,34,34].forEach(function(w,i){ws.getColumn(i+1).width=w+0.7});
+      head(ws,Y,'회계연도 기준 · 입사일 기준 비교',16,[[1,5,0,'사원정보'],[6,9,0,Y+'년 연차수'],[10,12,0,Y+'년 사용 · 잔여'],[13,16,0,'입사일부터 '+Y+'년 말(퇴사일)까지 누계']],
+        ['사원명','부서','직책','입사일','퇴사일','회계연도\n기준','입사일\n기준','차이','입사일 기준 연차적용기간','사용일수','잔여\n(회계연도)','잔여\n(입사일)','회계연도\n누계','입사일\n누계','차이','퇴직 시 정산']);
+      var y=ws.getCell(7,17);y.value='비고';y.font=FT({size:11});y.alignment={horizontal:'center',vertical:'middle'};
+      L.forEach(function(x,k){var p=x.p,R=ylCalc(p,Y),i=R.inf,r=8+k,RED={bold:true,color:{argb:'FFC00000'}};ws.getRow(r).height=20.1;
+        body(ws,r,1,p.nm,{font:{bold:true}});body(ws,r,2,i.dept);body(ws,r,3,i.title);body(ws,r,4,dt(p.hire),{nf:'yyyy\\-mm\\-dd'});body(ws,r,5,dt(i.quit),{nf:'yyyy\\-mm\\-dd'});
+        if(R.ex){for(var c=6;c<=16;c++)body(ws,r,c,c===9?'연차 관리 대상 아님':c===10?R.use:null,c===10?{nf:NF}:null)}
+        else{body(ws,r,6,R.fY,{font:{bold:true,color:{argb:NAVY}},nf:NF});body(ws,r,7,R.hY,{font:{bold:true,color:{argb:NAVY}},nf:NF});body(ws,r,8,{formula:'G'+r+'-F'+r,result:r1(R.hY-R.fY)},{nf:NF});body(ws,r,9,R.hPer);
+          body(ws,r,10,R.use,{nf:NF,fill:USE});body(ws,r,11,{formula:'F'+r+'-J'+r,result:r1(R.fY-R.use)},{nf:NF,fill:SUB});body(ws,r,12,{formula:'G'+r+'-J'+r,result:r1(R.hY-R.use)},{nf:NF,fill:SUB});
+          body(ws,r,13,R.fC,{nf:NF});body(ws,r,14,R.hC,{nf:NF});body(ws,r,15,{formula:'N'+r+'-M'+r,result:R.df},{nf:NF,font:R.df>0?RED:null});body(ws,r,16,ylSettle(R),{left:true,font:R.df>0&&R.out?RED:null})}
+        var nt=i.note+(p.re?(i.note?' / ':'')+p.re:'');if(nt){var z=ws.getCell(r,17);z.value=nt;z.font=FT({size:11});z.alignment={vertical:'middle'}}});
+      foot(ws,8+L.length+1,16,YFOOT.cmp)});
+    var buf=await wb.xlsx.writeBuffer(),d=today(),a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    a.download=(co?co+'_':'')+'연차관리대장_'+String(d.getUTCFullYear()).slice(2)+('0'+(d.getUTCMonth()+1)).slice(-2)+('0'+d.getUTCDate()).slice(-2)+'.xlsx';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500);toast('대장 엑셀을 만들었습니다.')}
+  // 대장 엑셀 읽기 — 시트 이름에 연도가 있고 「사원명」 머리글이 있는 시트를 연도별로 읽습니다 (같은 해 시트가 여럿이면 괄호 없는 이름을 먼저)
+  async function ylImport(file){await loadXL();var wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());
+    function cv(c){var v=c&&c.value;if(v==null)return null;if(v instanceof Date)return v;if(typeof v==='object'){if(v.result!=null)return v.result;if(v.richText)return v.richText.map(function(t){return t.text}).join('');if(v.text!=null)return v.text;return null}return v}
+    function tx(c){var v=cv(c);return v==null?'':(v instanceof Date?A.fd(v):String(v)).trim()}
+    function iso(c){var v=cv(c);if(v==null||v==='')return '';if(v instanceof Date)return A.fd(new Date(Date.UTC(v.getUTCFullYear(),v.getUTCMonth(),v.getUTCDate())));return pdate(v)}
+    var pick={},co='';
+    wb.eachSheet(function(ws){var m=/(\d{4})\s*년/.exec(ws.name);if(!m)return;var Y=+m[1],hr=0,r,c;
+      for(r=1;r<=15&&!hr;r++)for(c=1;c<=6;c++)if(tx(ws.getCell(r,c))==='사원명'){hr=r;break}
+      if(!hr)return;var plain=ws.name.indexOf('(')<0;if(pick[Y]&&(pick[Y].plain||!plain))return;pick[Y]={ws:ws,hr:hr,plain:plain}});
+    var Ys=Object.keys(pick).map(Number).sort();if(!Ys.length)throw new Error('연차관리대장 시트를 찾지 못했습니다. 시트 이름에 연도(예: 2026년)가 있고 「사원명」 머리글이 있어야 합니다.');
+    var map={},list=[],closes=[],bad=0;
+    Ys.forEach(function(Y){var ws=pick[Y].ws,hr=pick[Y].hr,C={mon:{}},c,r,last=Math.min(ws.columnCount||40,60);
+      for(c=1;c<=last;c++){var t=tx(ws.getCell(hr,c)).replace(/\s+/g,''),mm=/^(\d{1,2})월$/.exec(t);
+        if(t==='사원명')C.nm=c;else if(t==='부서')C.dept=c;else if(t==='직책'||t==='직위')C.title=c;else if(t==='입사일')C.hire=c;else if(t==='퇴사일')C.quit=c;else if(mm)C.mon[+mm[1]]=c;else if(t==='비고')C.note=c;else if(t.indexOf('재입사')>=0)C.re=c;
+        for(r=Math.max(1,hr-2);r<=hr;r++){var u=tx(ws.getCell(r,c)).replace(/\s+/g,'');if(u.indexOf('포괄')>=0&&u.indexOf('연차휴가일수')>=0)C.pg=c}}
+      if(!co)for(r=1;r<hr;r++)for(c=1;c<=last;c++){var s=tx(ws.getCell(r,c)),k=s.indexOf('—');if(k>=0&&s.slice(k+1).trim())co=s.slice(k+1).trim()}
+      if(!C.nm||!C.hire)return;var idx=0;
+      for(r=hr+1;r<=ws.rowCount;r++){var nm=tx(ws.getCell(r,C.nm));if(!nm)continue;if(nm.charAt(0)==='※')break;var hire=iso(ws.getCell(r,C.hire));if(!hire){bad++;continue}
+        var key=nm+'|'+hire,p=map[key];if(!p){p=map[key]={nm:nm,hire:hire,quit:'',wage:'',used:{},excl:{},ys:[],ord:{},dy:{},mu:{},pg:{}};list.push(p)}
+        var q=C.quit?iso(ws.getCell(r,C.quit)):'',mu=[];MON.forEach(function(m){var v=C.mon[m]?cv(ws.getCell(r,C.mon[m])):null;mu.push(typeof v==='number'?Math.round(v*10)/10:(v!=null&&v!==''&&!isNaN(+v)?+v:null))});
+        p.ys.push(Y);p.ord[Y]=idx++;p.dy[Y]={d:C.dept?tx(ws.getCell(r,C.dept)):'',t:C.title?tx(ws.getCell(r,C.title)):'',n:C.note?tx(ws.getCell(r,C.note)):'',q:q};p.mu[Y]=mu;if(q)p.quit=q;
+        p.dept=p.dy[Y].d;p.title=p.dy[Y].t;p.note=p.dy[Y].n;
+        if(C.pg){var g=cv(ws.getCell(r,C.pg));if(typeof g==='number')p.pg[Y]=g}
+        if(C.re){var re={},lab='';for(c=C.re;c<C.re+6;c++){var w=ws.getCell(r,c),tv=tx(w);if(!tv)continue;var d=iso(w);if(d&&lab){re[lab]=d;lab=''}else lab=tv}
+          if(re['입사']||re['재입사']){p.re=(re['입사']?'입사 '+re['입사']:'')+(re['퇴사']?' · 퇴사 '+re['퇴사']:'')+(re['재입사']?' · 재입사 '+re['재입사']:'');if(re['입사']&&re['퇴사'])closes.push([nm+'|'+re['입사'],re['퇴사']])}}}});
+    // 재입사 전 기록에 퇴사일이 비어 있으면 「재입사 관련」의 퇴사일로 닫습니다
+    closes.forEach(function(x){var p=map[x[0]];if(p&&!p.quit)p.quit=x[1]});
+    if(!list.length)throw new Error('읽은 사람이 없습니다. 사원명과 입사일 칸을 확인해 주세요.');
+    BK={key:null,rev:0,people:list,view:'yl',ly:Ys[Ys.length-1],lb:'fiscal',lr:'half',xly:Ys};
+    $('#bco').value=co;$('#bbasis').value='fiscal';$('#bfm').value=1;$('#bflt').value='all';var yo=$$('#by1 option').map(function(o){return +o.value});
+    $('#by1').value=Math.max(yo[0],Ys[0]);$('#by2').value=Math.min(yo[yo.length-1],Ys[Ys.length-1]);pplUI();bulkRender();bulkStat();
+    toast(Ys.map(function(y){return y+'년'}).join(' · ')+' 대장을 읽었습니다 — '+list.length+'명'+(bad?' ('+bad+'줄은 입사일이 없어 뺐습니다)':''))}
+  $('#xlIn').onchange=function(){var f=this.files&&this.files[0],me=this;if(!f)return;
+    if(BK.people.some(function(p){return p.nm||p.hire})&&!confirm('지금 넣어 둔 명단을 지우고 올린 대장 엑셀로 바꿉니다. 계속할까요?')){me.value='';return}
+    toast('대장 엑셀을 읽는 중입니다…');ylImport(f).catch(function(e){toast(e.message||'엑셀을 읽지 못했습니다.')}).then(function(){me.value=''})};
+  var LEDK=['dept','title','note','re','ys','ord','dy','mu','pg'];
   function bulkStat(){$('#bulkStat').innerHTML=BK.key?'<b>저장됨</b> · '+esc(stamp(BK.at,BK.by))+' <span style="color:var(--sub)">— 고친 뒤 [저장]을 누르면 이 이력에 덮어씁니다</span>':'아직 저장하지 않았습니다.';$('#bulkCopy').hidden=!BK.key}
-  function bulkLoad(d,cur){BK=Object.assign({key:null,rev:0},cur||{});BK.view=d.view||'mx';BK.people=(d.people&&d.people.length?d.people.map(function(p){return {nm:p.nm||'',hire:p.hire||'',quit:p.quit||'',wage:p.wage||'',used:p.used||{},excl:p.excl||{}}}):[{nm:'',hire:'',quit:''}]);
+  function bulkLoad(d,cur){BK=Object.assign({key:null,rev:0},cur||{});BK.view=d.view||'mx';BK.ly=d.ly||null;BK.lb=d.lb||'fiscal';BK.lr=d.lr||'half';BK.xly=d.xly||null;BK.people=(d.people&&d.people.length?d.people.map(function(p){var q={nm:p.nm||'',hire:p.hire||'',quit:p.quit||'',wage:p.wage||'',used:p.used||{},excl:p.excl||{}};LEDK.forEach(function(k){if(p[k]!=null)q[k]=p[k]});return q}):[{nm:'',hire:'',quit:''}]);
     $('#bco').value=d.co||'';$('#bbasis').value=d.basis==='fiscal'?'fiscal':'hire';$('#bfm').value=d.fm||1;$('#bresettle').checked=!!d.resettle;$('#bflt').value='all';$('#basof').value=A.fd(today());if(d.y1){$('#by1').value=d.y1;$('#by2').value=d.y2}pplUI();bulkRender();bulkStat()}
   async function bulkSave(copy){var ppl=BK.people.filter(function(p){return p.nm||p.hire});if(!ppl.some(function(p){return p.hire})){toast('이름과 입사일을 넣은 뒤 저장해 주세요.');return}
-    var d={type:'bulk',co:$('#bco').value.trim(),basis:$('#bbasis').value,fm:+$('#bfm').value||1,resettle:$('#bresettle').checked,view:BK.view||'mx',y1:+$('#by1').value,y2:+$('#by2').value,people:ppl.map(function(p){return {nm:p.nm,hire:p.hire,quit:p.quit,wage:p.wage||'',used:p.used||{},excl:p.excl||{}}})},cur=copy?{key:null,rev:0}:BK,b=$('#bulkSave');b.disabled=true;
+    var d={type:'bulk',co:$('#bco').value.trim(),basis:$('#bbasis').value,fm:+$('#bfm').value||1,resettle:$('#bresettle').checked,view:BK.view||'mx',ly:BK.ly||null,lb:BK.lb||'fiscal',lr:BK.lr||'half',xly:BK.xly||null,y1:+$('#by1').value,y2:+$('#by2').value,people:ppl.map(function(p){var q={nm:p.nm,hire:p.hire,quit:p.quit,wage:p.wage||'',used:p.used||{},excl:p.excl||{}};LEDK.forEach(function(k){if(p[k]!=null)q[k]=p[k]});return q})},cur=copy?{key:null,rev:0}:BK,b=$('#bulkSave');b.disabled=true;
     try{await put(cur,{t:'bulk',co:d.co,n:ppl.length,y1:d.y1,y2:d.y2,basis:d.basis,names:ppl.slice(0,3).map(function(p){return p.nm}).join(', ')},d);BK.key=cur.key;BK.rev=cur.rev;BK.at=cur.at;BK.by=cur.by;bulkStat();toast(copy?'새 이력으로 저장했습니다.':'저장했습니다.')}catch(e){toast(e.message||'저장하지 못했습니다.')}
     b.disabled=false}
   $('#bulkSave').onclick=function(){bulkSave(false)};$('#bulkCopy').onclick=function(){bulkSave(true)};$('#bulkNew').onclick=function(){bulkLoad({},null)};
