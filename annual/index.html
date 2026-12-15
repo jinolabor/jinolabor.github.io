@@ -88,7 +88,7 @@ table.yl td.nm{font-weight:700;position:sticky;left:0;background:#fff;z-index:1;
 table.yl input.mu{width:42px;height:32px;padding:0;background:transparent;border-color:#d9d2b0}table.yl input.mu:focus{background:#fff}
 .ylfoot{margin:12px 0 0;color:#c00000;font-weight:700;font-size:14.5px}
 .st{display:inline-block;padding:1px 8px;border-radius:3px;font-size:13.5px;font-weight:700}.st.a{background:#e6f4ea;color:#1b6b3a}.st.b{background:var(--soft);color:#0e2f66}.st.c{background:#eef0f3;color:#6b7280}
-.btn.sm{height:36px;padding:0 12px;font-size:14px}.btn.del{color:var(--red);border-color:#d7b3ae}
+.tag.d{background:#fff3d6;color:#92600a;margin-left:4px}.btn.sm{height:36px;padding:0 12px;font-size:14px}.btn.del{color:var(--red);border-color:#d7b3ae}
 #toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 20px;border-radius:6px;font-size:15px;z-index:60;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
 #toast.on{opacity:1}
 @media print{.tabs,#toast,.seg{display:none!important}table.yl{font-size:7.5pt}table.yl th,table.yl td{padding:2px 3px}table.yl input.mu{width:22px;font-size:7.5pt}table.yl td.l{min-width:0}.ylfoot{font-size:8.5pt}.lg h3{font-size:10.5pt}.lg .ft{font-size:9pt}.st{padding:0;background:none!important}.mx td small{font-size:7.5pt}.mx th,.mx td{padding:3px 4px}}
@@ -125,7 +125,7 @@ table.yl input.mu{width:42px;height:32px;padding:0;background:transparent;border
     </div>
     <div class="opt" id="fiscalOpt" hidden><label><input type="checkbox" id="resettle"> 취업규칙에 「퇴직 시 입사일 기준으로 재정산」 규정 있음 <span style="color:var(--sub)">(회계연도 기준이 더 많아도 입사일 기준 일수로 정산)</span></label></div>
     <div class="vers" id="vers"></div>
-    <div class="acts"><span class="stat" id="oneStat">아직 저장하지 않았습니다.</span><button type="button" class="btn" id="oneNew">새 산정</button><button type="button" class="btn" id="oneCopy" hidden>새 이력으로 저장</button><button type="button" class="btn pri" id="oneSave">저장</button></div>
+    <div class="acts"><span class="stat" id="oneStat">아직 저장하지 않았습니다.</span><button type="button" class="btn" id="oneNew">새 산정</button><button type="button" class="btn" id="oneCopy" hidden>새 이력으로 저장</button><button type="button" class="btn" id="oneDraft" title="작성 중인 내용을 그대로 남겨 둡니다. 저장 이력에 「임시」로 표시됩니다">임시저장</button><button type="button" class="btn pri" id="oneSave">저장</button></div>
   </div>
   <div id="out"></div>
  </section>
@@ -146,14 +146,14 @@ table.yl input.mu{width:42px;height:32px;padding:0;background:transparent;border
     <details class="paste"><summary>엑셀에서 여러 명 한꺼번에 붙여넣기</summary>
       <textarea id="pasteBox" placeholder="엑셀에서 이름 · 입사일 · 퇴사일(없으면 비움) · 1일 통상임금(선택) 칸을 복사해 여기에 붙여 넣으세요.&#10;예)&#10;홍길동	2020-10-13&#10;김지노	2023.3.2	2026.12.31	96,000"></textarea>
       <button type="button" class="btn" id="pasteGo">표에 넣기</button> <span style="color:var(--sub);font-size:14px">날짜는 2020-10-13 · 2020.10.13 · 20201013 모두 읽습니다.</span></details>
-    <div class="acts"><span class="stat" id="bulkStat">아직 저장하지 않았습니다.</span><button type="button" class="btn" id="bulkNew">새 표</button><button type="button" class="btn" id="bulkCopy" hidden>새 이력으로 저장</button><button type="button" class="btn pri" id="bulkSave">저장</button></div>
+    <div class="acts"><span class="stat" id="bulkStat">아직 저장하지 않았습니다.</span><button type="button" class="btn" id="bulkNew">새 표</button><button type="button" class="btn" id="bulkCopy" hidden>새 이력으로 저장</button><button type="button" class="btn" id="bulkDraft" title="작성 중인 내용을 그대로 남겨 둡니다. 저장 이력에 「임시」로 표시됩니다">임시저장</button><button type="button" class="btn pri" id="bulkSave">저장</button></div>
   </div>
   <div id="bout"></div>
  </section>
  <section id="t-hist" hidden>
   <div class="card">
     <h2>저장 이력 <small>TEAM JINO가 저장한 산정 내역 — 누르면 그대로 다시 엽니다</small></h2>
-    <div style="display:flex;gap:10px;margin-bottom:12px"><input type="search" id="hq" placeholder="회사 이름 · 근로자 이름 · 저장한 사람 검색" style="flex:1;max-width:420px;height:44px;padding:0 12px;border:1px solid #b9c3cf;border-radius:5px;font:inherit"><button type="button" class="btn" id="hRe">↻ 새로 고침</button></div>
+    <div style="display:flex;gap:10px;margin-bottom:12px"><input type="search" id="hq" placeholder="회사 이름 · 근로자 이름 · 저장한 사람 검색" style="flex:1;max-width:420px;height:44px;padding:0 12px;border:1px solid #b9c3cf;border-radius:5px;font:inherit"><select id="hf" aria-label="저장 구분" style="height:44px;padding:0 10px;border:1px solid #b9c3cf;border-radius:5px;font:inherit"><option value="">전체</option><option value="s">저장한 것만</option><option value="d">임시저장만</option></select><button type="button" class="btn" id="hRe">↻ 새로 고침</button></div>
     <div id="hlist"><div class="empty">불러오는 중입니다…</div></div>
   </div>
  </section>
@@ -268,16 +268,20 @@ var AnnualCalc=(function(){
     later()})});
   // 칸을 옮겨 가는 도중에 표를 다시 그리면 누른 칸이 사라지므로, 다시 그리기는 한 박자 늦추고 누른 칸을 다시 잡아 줍니다
   var RT=0;function later(){clearTimeout(RT);RT=setTimeout(render,0)}
-  function oneStat(){$('#oneStat').innerHTML=ONE.key?'<b>저장됨</b> · '+esc(stamp(ONE.at,ONE.by))+' <span style="color:var(--sub)">— 고친 뒤 [저장]을 누르면 이 이력에 덮어씁니다</span>':'아직 저장하지 않았습니다.';$('#oneCopy').hidden=!ONE.key}
+  function oneStat(){$('#oneStat').innerHTML=ONE.key?(ONE.draft?'<b style="color:#92600a">임시저장됨</b> · '+esc(stamp(ONE.at,ONE.by))+' <span style="color:var(--sub)">— 이어서 쓴 뒤 [저장]을 누르면 정식 저장으로 바뀝니다</span>':'<b>저장됨</b> · '+esc(stamp(ONE.at,ONE.by))+' <span style="color:var(--sub)">— 고친 뒤 [저장]을 누르면 이 이력에 덮어씁니다</span>'):'아직 저장하지 않았습니다.';$('#oneCopy').hidden=!ONE.key}
   function oneDoc(){return {type:'one',co:$('#co').value.trim(),nm:$('#nm').value.trim(),hire:$('#hire').value,wage:String($('#wage').value).replace(/[^\d]/g,''),basis:$('#basis').value,fm:+$('#fm').value||1,resettle:$('#resettle').checked,vers:ST.vers.filter(Boolean),ov:ST.ov,used:ST.used,excl:ST.excl}}
   function oneLoad(d,cur){ONE=cur||{key:null,rev:0};$('#co').value=d.co||'';$('#nm').value=d.nm||'';$('#hire').value=d.hire||'';$('#wage').value=d.wage?(+d.wage).toLocaleString('ko-KR'):'';
     $('#basis').value=d.basis==='fiscal'?'fiscal':'hire';$('#fm').value=d.fm||1;$('#resettle').checked=!!d.resettle;$('#asof').value=A.fd(today());
     ST={vers:(d.vers&&d.vers.length?d.vers.slice(0,4):['']),ov:d.ov||{},used:d.used||{},excl:d.excl||{}};versUI();render();oneStat()}
-  async function oneSave(copy){var d=oneDoc();if(!d.hire){toast('입사일을 넣은 뒤 저장해 주세요.');return}
-    var cur=copy?{key:null,rev:0}:ONE,b=$('#oneSave');b.disabled=true;
-    try{await put(cur,{t:'one',co:d.co,nm:d.nm,hire:d.hire,vers:d.vers,basis:d.basis},d);ONE=cur;oneStat();toast(copy?'새 이력으로 저장했습니다.':'저장했습니다.')}catch(e){toast(e.message||'저장하지 못했습니다.')}
+  // 임시저장: 덜 채운 채로도 남길 수 있고 저장 이력에 「임시」로 보입니다. 이미 정식 저장한 내역에서 누르면 그 내역은 두고 임시 이력을 따로 만듭니다.
+  // 임시 이력을 열어 [저장]을 누르면 같은 이력이 정식 저장으로 바뀝니다.
+  async function oneSave(copy,draft){var d=oneDoc();
+    if(draft){if(!d.hire&&!d.nm&&!d.co){toast('회사 이름 · 근로자 이름 · 입사일 가운데 하나는 넣은 뒤 임시저장해 주세요.');return}}
+    else if(!d.hire){toast('입사일을 넣은 뒤 저장해 주세요. 덜 채웠으면 [임시저장]을 쓰세요.');return}
+    var cur=(copy||(draft&&ONE.key&&!ONE.draft))?{key:null,rev:0}:ONE,b=$(draft?'#oneDraft':'#oneSave'),m={t:'one',co:d.co,nm:d.nm,hire:d.hire,vers:d.vers,basis:d.basis};if(draft)m.draft=1;b.disabled=true;
+    try{await put(cur,m,d);cur.draft=!!draft;ONE=cur;oneStat();toast(draft?'임시저장했습니다. 「저장 이력」에서 다시 열 수 있습니다.':copy?'새 이력으로 저장했습니다.':'저장했습니다.')}catch(e){toast(e.message||'저장하지 못했습니다.')}
     b.disabled=false}
-  $('#oneSave').onclick=function(){oneSave(false)};$('#oneCopy').onclick=function(){oneSave(true)};
+  $('#oneSave').onclick=function(){oneSave(false)};$('#oneDraft').onclick=function(){oneSave(false,true)};$('#oneCopy').onclick=function(){oneSave(true)};
   $('#oneNew').onclick=function(){oneLoad({},null);$('#co').focus()};
   function render(){
     var fiscalSel=$('#basis').value==='fiscal';$('#fmBox').hidden=!fiscalSel;$('#fiscalOpt').hidden=!fiscalSel;
@@ -655,36 +659,39 @@ var AnnualCalc=(function(){
     if(BK.people.some(function(p){return p.nm||p.hire})&&!confirm('지금 넣어 둔 명단을 지우고 올린 대장 엑셀로 바꿉니다. 계속할까요?')){me.value='';return}
     toast('대장 엑셀을 읽는 중입니다…');ylImport(f).catch(function(e){toast(e.message||'엑셀을 읽지 못했습니다.')}).then(function(){me.value=''})};
   var LEDK=['dept','title','note','re','ys','ord','dy','mu','pg'];
-  function bulkStat(){$('#bulkStat').innerHTML=BK.key?'<b>저장됨</b> · '+esc(stamp(BK.at,BK.by))+' <span style="color:var(--sub)">— 고친 뒤 [저장]을 누르면 이 이력에 덮어씁니다</span>':'아직 저장하지 않았습니다.';$('#bulkCopy').hidden=!BK.key}
+  function bulkStat(){$('#bulkStat').innerHTML=BK.key?(BK.draft?'<b style="color:#92600a">임시저장됨</b> · '+esc(stamp(BK.at,BK.by))+' <span style="color:var(--sub)">— 이어서 쓴 뒤 [저장]을 누르면 정식 저장으로 바뀝니다</span>':'<b>저장됨</b> · '+esc(stamp(BK.at,BK.by))+' <span style="color:var(--sub)">— 고친 뒤 [저장]을 누르면 이 이력에 덮어씁니다</span>'):'아직 저장하지 않았습니다.';$('#bulkCopy').hidden=!BK.key}
   function bulkLoad(d,cur){BK=Object.assign({key:null,rev:0},cur||{});BK.view=d.view||'mx';BK.ly=d.ly||null;BK.lb=d.lb||'fiscal';BK.lr=d.lr||'half';BK.xly=d.xly||null;BK.people=(d.people&&d.people.length?d.people.map(function(p){var q={nm:p.nm||'',hire:p.hire||'',quit:p.quit||'',wage:p.wage||'',used:p.used||{},excl:p.excl||{}};LEDK.forEach(function(k){if(p[k]!=null)q[k]=p[k]});return q}):[{nm:'',hire:'',quit:''}]);
     $('#bco').value=d.co||'';$('#bbasis').value=d.basis==='fiscal'?'fiscal':'hire';$('#bfm').value=d.fm||1;$('#bresettle').checked=!!d.resettle;$('#bflt').value='all';$('#basof').value=A.fd(today());if(d.y1){$('#by1').value=d.y1;$('#by2').value=d.y2}pplUI();bulkRender();bulkStat()}
-  async function bulkSave(copy){var ppl=BK.people.filter(function(p){return p.nm||p.hire});if(!ppl.some(function(p){return p.hire})){toast('이름과 입사일을 넣은 뒤 저장해 주세요.');return}
-    var d={type:'bulk',co:$('#bco').value.trim(),basis:$('#bbasis').value,fm:+$('#bfm').value||1,resettle:$('#bresettle').checked,view:BK.view||'mx',ly:BK.ly||null,lb:BK.lb||'fiscal',lr:BK.lr||'half',xly:BK.xly||null,y1:+$('#by1').value,y2:+$('#by2').value,people:ppl.map(function(p){var q={nm:p.nm,hire:p.hire,quit:p.quit,wage:p.wage||'',used:p.used||{},excl:p.excl||{}};LEDK.forEach(function(k){if(p[k]!=null)q[k]=p[k]});return q})},cur=copy?{key:null,rev:0}:BK,b=$('#bulkSave');b.disabled=true;
-    try{await put(cur,{t:'bulk',co:d.co,n:ppl.length,y1:d.y1,y2:d.y2,basis:d.basis,names:ppl.slice(0,3).map(function(p){return p.nm}).join(', ')},d);BK.key=cur.key;BK.rev=cur.rev;BK.at=cur.at;BK.by=cur.by;bulkStat();toast(copy?'새 이력으로 저장했습니다.':'저장했습니다.')}catch(e){toast(e.message||'저장하지 못했습니다.')}
+  async function bulkSave(copy,draft){var ppl=BK.people.filter(function(p){return p.nm||p.hire});
+    if(draft){if(!ppl.length&&!$('#bco').value.trim()){toast('회사 이름이나 명단을 넣은 뒤 임시저장해 주세요.');return}}
+    else if(!ppl.some(function(p){return p.hire})){toast('이름과 입사일을 넣은 뒤 저장해 주세요. 덜 채웠으면 [임시저장]을 쓰세요.');return}
+    var d={type:'bulk',co:$('#bco').value.trim(),basis:$('#bbasis').value,fm:+$('#bfm').value||1,resettle:$('#bresettle').checked,view:BK.view||'mx',ly:BK.ly||null,lb:BK.lb||'fiscal',lr:BK.lr||'half',xly:BK.xly||null,y1:+$('#by1').value,y2:+$('#by2').value,people:ppl.map(function(p){var q={nm:p.nm,hire:p.hire,quit:p.quit,wage:p.wage||'',used:p.used||{},excl:p.excl||{}};LEDK.forEach(function(k){if(p[k]!=null)q[k]=p[k]});return q})},cur=(copy||(draft&&BK.key&&!BK.draft))?{key:null,rev:0}:BK,b=$(draft?'#bulkDraft':'#bulkSave');b.disabled=true;
+    try{var bm={t:'bulk',co:d.co,n:ppl.length,y1:d.y1,y2:d.y2,basis:d.basis,names:ppl.slice(0,3).map(function(p){return p.nm}).join(', ')};if(draft)bm.draft=1;
+      await put(cur,bm,d);BK.key=cur.key;BK.rev=cur.rev;BK.at=cur.at;BK.by=cur.by;BK.draft=!!draft;bulkStat();toast(draft?'임시저장했습니다. 「저장 이력」에서 다시 열 수 있습니다.':copy?'새 이력으로 저장했습니다.':'저장했습니다.')}catch(e){toast(e.message||'저장하지 못했습니다.')}
     b.disabled=false}
-  $('#bulkSave').onclick=function(){bulkSave(false)};$('#bulkCopy').onclick=function(){bulkSave(true)};$('#bulkNew').onclick=function(){bulkLoad({},null)};
+  $('#bulkSave').onclick=function(){bulkSave(false)};$('#bulkDraft').onclick=function(){bulkSave(false,true)};$('#bulkCopy').onclick=function(){bulkSave(true)};$('#bulkNew').onclick=function(){bulkLoad({},null)};
 
   /* ---------- 저장 이력 ---------- */
   async function histLoad(force){var box=$('#hlist');if(HIST&&!force){histRender();return}
     box.innerHTML='<div class="empty">불러오는 중입니다…</div>';
     try{var rows=await rpc('annual_list'),out=[];for(var i=0;i<rows.length;i++){try{out.push({key:rows[i].key,rev:rows[i].rev,at:rows[i].updated_at,by:rows[i].updated_by||'',m:await dec(rows[i].meta_iv,rows[i].meta)})}catch(e){}}
       HIST=out;histRender()}catch(e){box.innerHTML='<div class="empty" style="color:var(--red)">'+esc(e.message||'불러오지 못했습니다.')+'</div>'}}
-  function histRender(){var q=$('#hq').value.replace(/\s+/g,'').toLowerCase(),box=$('#hlist');
-    var L=(HIST||[]).filter(function(x){return !q||((x.m.co||'')+(x.m.nm||'')+(x.m.names||'')+x.by).replace(/\s+/g,'').toLowerCase().indexOf(q)>=0});
-    if(!HIST.length){box.innerHTML='<div class="empty">아직 저장한 산정 내역이 없습니다. 「한 명 산정」이나 「여러 명 · 연도별 표」에서 [저장]을 누르면 여기에 쌓입니다.</div>';return}
+  function histRender(){var q=$('#hq').value.replace(/\s+/g,'').toLowerCase(),box=$('#hlist'),hf=$('#hf').value;
+    var L=(HIST||[]).filter(function(x){return (!hf||(hf==='d')===!!x.m.draft)&&(!q||((x.m.co||'')+(x.m.nm||'')+(x.m.names||'')+x.by).replace(/\s+/g,'').toLowerCase().indexOf(q)>=0)});
+    if(!HIST.length){box.innerHTML='<div class="empty">아직 저장한 산정 내역이 없습니다. 「한 명 산정」이나 「여러 명 · 연차관리대장」에서 [저장]이나 [임시저장]을 누르면 여기에 쌓입니다.</div>';return}
     if(!L.length){box.innerHTML='<div class="empty">찾는 내역이 없습니다.</div>';return}
     box.innerHTML='<div class="scroll"><table class="hist"><thead><tr><th>구분</th><th>회사</th><th>대상</th><th>내용</th><th>저장한 사람</th><th>저장 일시</th><th></th></tr></thead><tbody>'+L.map(function(x){var m=x.m,one=m.t!=='bulk',d=new Date(x.at);
-      return '<tr><td>'+(one?'<span class="tag">한 명</span>':'<span class="tag b">여러 명</span>')+'</td><td class="l">'+esc(m.co||'—')+'</td><td class="l"><b>'+(one?esc(m.nm||'(이름 없음)'):esc(m.n+'명')+(m.names?' <span style="font-weight:400;color:var(--sub)">'+esc(m.names)+(m.n>3?' 외':'')+'</span>':''))+'</b></td>'
-        +'<td class="l">'+(one?'입사 '+esc(m.hire||'')+(m.vers&&m.vers.length?' · 퇴사 '+esc(m.vers.join(' / ')):''):esc(m.y1+'~'+m.y2+'년'))+' · '+(m.basis==='fiscal'?'회계연도':'입사일')+' 기준</td>'
+      return '<tr><td>'+(one?'<span class="tag">한 명</span>':'<span class="tag b">여러 명</span>')+(m.draft?'<span class="tag d">임시</span>':'')+'</td><td class="l">'+esc(m.co||'—')+'</td><td class="l"><b>'+(one?esc(m.nm||'(이름 없음)'):esc(m.n+'명')+(m.names?' <span style="font-weight:400;color:var(--sub)">'+esc(m.names)+(m.n>3?' 외':'')+'</span>':''))+'</b></td>'
+        +'<td class="l">'+(one?(m.hire?'입사 '+esc(m.hire):'입사일 미입력')+(m.vers&&m.vers.length?' · 퇴사 '+esc(m.vers.join(' / ')):''):esc(m.y1+'~'+m.y2+'년'))+' · '+(m.basis==='fiscal'?'회계연도':'입사일')+' 기준</td>'
         +'<td>'+esc(x.by)+'</td><td>'+d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'. '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+'</td>'
         +'<td><button type="button" class="btn sm pri" data-open="'+x.key+'">열기</button> <button type="button" class="btn sm del" data-del="'+x.key+'">삭제</button></td></tr>'}).join('')+'</tbody></table></div>'}
-  $('#hq').oninput=function(){if(HIST)histRender()};$('#hRe').onclick=function(){histLoad(true)};
+  $('#hq').oninput=function(){if(HIST)histRender()};$('#hf').onchange=function(){if(HIST)histRender()};$('#hRe').onclick=function(){histLoad(true)};
   $('#hlist').addEventListener('click',async function(e){var t=e.target,k=t.dataset.open||t.dataset.del;if(!k)return;var x=(HIST||[]).filter(function(h){return h.key===k})[0];if(!x)return;
     if(t.dataset.del){if(!confirm('이 저장 이력을 지울까요? TEAM JINO 모두의 목록에서 사라집니다.'))return;
       try{await put({key:x.key,rev:x.rev},x.m,null,true);if(ONE.key===k){ONE={key:null,rev:0};oneStat()}if(BK.key===k){BK.key=null;BK.rev=0;bulkStat()}toast('지웠습니다.');histLoad(true)}catch(err){toast(err.message||'지우지 못했습니다.');histLoad(true)}return}
     t.disabled=true;
     try{var r=(await rpc('annual_get',{p_key:k}))[0];if(!r||r.deleted){toast('이미 지워진 이력입니다.');histLoad(true);return}
-      var d=await dec(r.iv,r.data),cur={key:r.key,rev:r.rev,at:r.updated_at,by:r.updated_by||''};
+      var d=await dec(r.iv,r.data),cur={key:r.key,rev:r.rev,at:r.updated_at,by:r.updated_by||'',draft:!!x.m.draft};
       if(d.type==='bulk'){bulkLoad(d,cur);setTab('bulk')}else{oneLoad(d,cur);setTab('one')}window.scrollTo(0,0)}
     catch(err){toast(err.message||'열지 못했습니다.')}t.disabled=false});
 
