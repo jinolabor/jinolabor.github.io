@@ -1224,8 +1224,7 @@ async function lawSyncAll(){
   ov.querySelector('#lw-body').innerHTML=h;
   var ok=ov.querySelector('#lw-ok');if(!todo.length)return;ok.hidden=false;ok.textContent='회원사 사이트에 반영 ('+todo.length+'곳)';
   ok.onclick=async function(){ok.disabled=true;ok.textContent='반영하는 중…';
-    try{var keys={};todo.forEach(function(r){keys[r.key]=1});
-      await rpc('law_member_sync',{p_rows:pack.rows.filter(function(r){return keys[r.key]}),p_apply:true,p_full:false});closeModal();toast('회원사 사이트에 '+todo.length+'곳을 반영했습니다.')}
+    try{await rpc('law_member_sync',{p_rows:pack.rows,p_apply:true,p_full:false});closeModal();toast('회원사 사이트에 '+todo.length+'곳을 반영했습니다.')}
     catch(e){ok.disabled=false;ok.textContent='회원사 사이트에 반영 ('+todo.length+'곳)';toast('반영하지 못했습니다: '+((e&&e.message)||''))}};
 }
 $('#btn-law').onclick=lawSyncAll;
