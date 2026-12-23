@@ -539,13 +539,16 @@ async function load(){
     if(others.length){toast('다른 구성원이 방금 고쳤습니다 — '+others.slice(0,3).join(' / ')+(others.length>3?' 외 '+(others.length-3)+'건':''));refreshChgCount()}
   }catch(e){if(!ME)return;loaded=true;loadErr=(e&&e.message)||'';status('불러오지 못했습니다',true);renderAll()}
 }
-async function putDoc(key,body,deleted,msg){
-  if(busy)return;busy=true;status('저장 중…');
+async function putDoc(key,body,deleted,msg,base){
+  if(busy)return;
+  if(base&&!deleted&&(!docs[key]||docs[key].rev!==base.rev))return mergeFlow(key,body,msg,base);   // 창을 연 뒤 다른 구성원이 저장함 → 합치기
+  busy=true;status('저장 중…');
   document.querySelectorAll('.sheet .btn.primary').forEach(function(b){b.disabled=true});
   try{
     var cur=docs[key],e=await enc(body);
-    var r=await rpc('addr_put',{p_key:key,p_expected_rev:cur?cur.rev:0,p_iv:e.iv,p_data:e.data,p_deleted:!!deleted});
+    var r=await rpc('addr_put',{p_key:key,p_expected_rev:base?base.rev:(cur?cur.rev:0),p_iv:e.iv,p_data:e.data,p_deleted:!!deleted});
     busy=false;
+    if(r&&r.conflict&&base&&!deleted){await load();return mergeFlow(key,body,msg,base)}
     if(r&&r.conflict){closeModal();toast((r.updated_by||'다른 구성원')+' 님이 먼저 고쳤습니다. 최신 내용으로 다시 열어 고쳐 주세요.');await load();return}
     closeModal();toast(msg);await load();return true;
   }catch(e){
@@ -553,7 +556,66 @@ async function putDoc(key,body,deleted,msg){
     status('저장하지 못했습니다',true);if(ME)toast('저장하지 못했습니다: '+((e&&e.message)||''));
   }
 }
-function saveCompany(c,msg){var key=c.id||newKey(),body=clone(c);delete body.id;return putDoc(key,body,false,msg)}
+function saveCompany(c,msg,base){var key=c.id||newKey(),body=clone(c);delete body.id;return putDoc(key,body,false,msg,c.id?base:null)}
+/* ---------- 동시에 고쳤을 때 합치기 ----------
+   수정 창을 연 뒤 다른 구성원이 같은 회사를 저장했으면, 서로 다른 칸은 자동으로 합치고
+   같은 칸을 서로 다르게 고친 경우에만 어느 쪽을 남길지 묻습니다. (base=창을 열 때 내용, mine=내가 저장하려는 내용, theirs=지금 저장된 내용) */
+function mgN(v){return v==null||v===false?'':String(v)}
+function mgLabel(k){var f=FLD.find(function(x){return x[0]===k});return f?f[1]:({cpre:'계약 년월 「이전」 표시',cno:'계약 순번',chist:'이전 계약',cend:'종료 년월',cym:'자문계약 년월',bizno:'사업자번호'}[k]||k)}
+var MG_PF=[['title','직함'],['email','이메일'],['phone','휴대폰'],['role','담당업무'],['emailNote','이메일 메모'],['status','재직']];
+function mgCN(list){return JSON.stringify((list||[]).map(function(p){var o={};Object.keys(p).sort().forEach(function(k){if(mgN(p[k]))o[k]=mgN(p[k])});return o}))}
+function mgContacts(base,mine,theirs,note){
+  var keyer=function(list){var seen={};return (list||[]).map(function(p){var n=(p.name||'').trim()||'(이름 없음)';seen[n]=(seen[n]||0)+1;return {k:n+'#'+seen[n],p:p}})};
+  var B={},T={},M={},bl=keyer(base),ml=keyer(mine),tl=keyer(theirs);
+  bl.forEach(function(x){B[x.k]=x.p});tl.forEach(function(x){T[x.k]=x.p});ml.forEach(function(x){M[x.k]=x.p});
+  var same=function(a,b){return mgCN([a||{}])===mgCN([b||{}])},out=[];
+  ml.forEach(function(x){var m=x.p,t=T[x.k],b=B[x.k];
+    if(t){var r=clone(t);Object.keys(m).concat(Object.keys(t)).forEach(function(f){var mv=mgN(m[f]),tv=mgN(t[f]),bv=mgN(b?b[f]:'');
+        if(mv===tv)return;if(mv===bv){r[f]=t[f];return}
+        r[f]=m[f];if(tv!==bv){var lb=(MG_PF.find(function(q){return q[0]===f})||[0,f])[1];note.push('담당자 '+pname(m)+'의 '+lb+'은(는) 내가 고친 값으로 저장 (상대: '+short(tv||'비움')+')')}});
+      out.push(r);return}
+    if(b&&same(b,m))return;                 // 상대가 지운 담당자, 나는 손대지 않음 → 지움
+    if(b)note.push('담당자 '+pname(m)+': 상대는 지웠지만 내가 고쳐서 남김');
+    out.push(m)});
+  tl.forEach(function(x){if(M[x.k])return;var b=B[x.k];
+    if(!b){out.push(x.p);return}             // 상대가 새로 넣은 담당자
+    if(!same(b,x.p)){out.push(x.p);note.push('담당자 '+pname(x.p)+': 내가 지웠지만 상대가 고쳐서 남김')}});
+  return out}
+function merge3(base,mine,theirs){
+  var merged=clone(theirs),auto=[],clash=[],note=[];delete merged.id;
+  Object.keys(mine).forEach(function(k){if(k==='contacts'||k==='_why'||k==='id')return;
+    var m=mgN(mine[k]),t=mgN(theirs[k]),b=mgN(base?base[k]:'');
+    if(m===t)return;
+    if(m===b){if(auto.indexOf(mgLabel(k))<0&&k!=='cpre')auto.push(mgLabel(k));return}   // 상대만 고침 → 상대 값
+    if(t===b){merged[k]=mine[k];return}                                                    // 나만 고침 → 내 값
+    clash.push({k:k,label:mgLabel(k),mine:mine[k],theirs:theirs[k]});merged[k]=mine[k]});
+  var bc=mgCN((base&&base.contacts)||[]),mc=mgCN(mine.contacts||[]),tc=mgCN(theirs.contacts||[]);
+  if(mc===tc||tc===bc)merged.contacts=clone(mine.contacts||[]);
+  else if(mc===bc){merged.contacts=clone(theirs.contacts||[]);auto.push('실무 담당자')}
+  else{merged.contacts=mgContacts((base&&base.contacts)||[],mine.contacts||[],theirs.contacts||[],note);auto.push('실무 담당자')}
+  merged._why=mine._why||'';
+  return {merged:merged,auto:auto,clash:clash,note:note}}
+async function mergeFlow(key,body,msg,base){
+  var latest=docs[key];
+  if(!latest){closeModal();toast('다른 구성원이 이 거래처를 삭제했습니다. 저장하지 않았습니다. 휴지통에서 되살린 뒤 다시 고쳐 주세요.');return}
+  var who=latest.by||'다른 구성원',mg=merge3(base.c,body,latest.c),nb={c:clone(latest.c),rev:latest.rev};
+  var done=function(){return (mg.auto.length?who+' 님이 고친 내용('+mg.auto.join(', ')+')과 합쳐 저장했습니다.':msg)+(mg.note.length?' ※ '+mg.note.join(' / '):'')};
+  if(!mg.clash.length)return putDoc(key,mg.merged,false,done(),nb);
+  return new Promise(function(res){
+    var ov=modal('<h2>'+esc(body.name||'')+' — 같은 칸을 서로 다르게 고쳤습니다</h2>'+
+      '<p class="note-p" style="margin-bottom:10px">창을 열어 둔 사이 <b>'+esc(who)+'</b> 님이 이 회사를 저장했습니다. 서로 다른 칸은 자동으로 합쳤습니다'+(mg.auto.length?' ('+esc(mg.auto.join(', '))+' 칸은 '+esc(who)+' 님 내용 그대로)':'')+'. 아래 칸만 어느 쪽을 남길지 골라 주세요.</p>'+
+      mg.clash.map(function(c,i){var v=function(x){return mgN(x)?esc(mgN(x)):'<i>(비움)</i>'};
+        return '<fieldset style="border:1px solid var(--rule);margin:0 0 8px;padding:8px 12px"><legend style="font-weight:700;color:var(--navy);padding:0 6px">'+esc(c.label)+'</legend>'+
+          '<label style="display:flex;gap:8px;align-items:flex-start;padding:3px 0"><input type="radio" name="mg'+i+'" value="m" checked style="width:auto;min-height:0;margin-top:5px"><span><b>내가 고친 값</b> — '+v(c.mine)+'</span></label>'+
+          '<label style="display:flex;gap:8px;align-items:flex-start;padding:3px 0"><input type="radio" name="mg'+i+'" value="t" style="width:auto;min-height:0;margin-top:5px"><span><b>'+esc(who)+' 님이 고친 값</b> — '+v(c.theirs)+'</span></label></fieldset>'}).join('')+
+      (mg.note.length?'<p class="note-p">'+mg.note.map(esc).join('<br>')+'</p>':'')+
+      '<div class="act"><button class="btn" id="mg-no">저장하지 않고 닫기</button><button class="btn primary" id="mg-ok">고른 대로 저장</button></div>');
+    ov.querySelector('#mg-no').onclick=function(){closeModal();toast('저장하지 않았습니다. '+who+' 님이 저장한 내용이 그대로 남아 있습니다.');res()};
+    ov.querySelector('#mg-ok').onclick=function(){
+      mg.clash.forEach(function(c,i){var pick=ov.querySelector('input[name="mg'+i+'"]:checked').value;mg.merged[c.k]=pick==='t'?c.theirs:c.mine});
+      mg.merged.cpre=!!mg.merged.cym&&!!mg.merged.cpre;
+      res(putDoc(key,mg.merged,false,who+' 님이 고친 내용과 합쳐 저장했습니다.',nb))};
+  })}
 function deleteCompany(id,msg,why){var cur=docs[id];if(!cur)return;var body=clone(cur.c);delete body.id;body._why=why||'';return putDoc(id,body,true,msg)}
 $('#btn-refresh').onclick=function(){if(ME){status('불러오는 중…');load();if(window.JinoLeave)window.JinoLeave.reload();if(JC_ON&&window.JinoComm)window.JinoComm.reload()}};
 setInterval(function(){if(ME&&!document.hidden&&!$('#modal-root').firstChild)load()},60000);
@@ -892,7 +954,7 @@ function editStart(key,ov){
   editStop();EDITKEY=key;
   async function beat(){if(!ME||EDITKEY!==key)return;try{var r=await rpc('addr_edit_begin',{p_key:key});var o=(r&&r.others)||[];var box=ov.querySelector('#m-editwarn');
     if(!box){box=document.createElement('div');box.id='m-editwarn';var body=ov.querySelector('.body');body.insertBefore(box,body.firstChild)}
-    box.className=o.length?'edit-warn':'';box.innerHTML=o.length?'<b>⚠ '+esc(o.map(function(x){return x.name}).join(', '))+' 님이 지금 이 회사를 수정하고 있습니다</b> ('+esc(o.map(function(x){return ago(x.since)+' 시작'}).join(', '))+').<br>동시에 저장하면 먼저 저장한 내용만 남습니다. 끝난 뒤 고치시거나 먼저 연락해 주세요.':''}catch(e){}}
+    box.className=o.length?'edit-warn':'';box.innerHTML=o.length?'<b>⚠ '+esc(o.map(function(x){return x.name}).join(', '))+' 님이 지금 이 회사를 수정하고 있습니다</b> ('+esc(o.map(function(x){return ago(x.since)+' 시작'}).join(', '))+').<br>함께 고쳐도 됩니다. 서로 다른 칸은 저장할 때 자동으로 합쳐지고, 같은 칸을 다르게 고친 경우에만 어느 쪽을 남길지 묻습니다.':''}catch(e){}}
   beat();editBeat=setInterval(beat,30000);
 }
 function editStop(){if(editBeat){clearInterval(editBeat);editBeat=null}if(EDITKEY&&ME){var k=EDITKEY;EDITKEY='';rpc('addr_edit_end',{p_key:k}).then(pollEditing,function(){})}EDITKEY=''}
@@ -1104,6 +1166,7 @@ function contactRow(p){
 function openCompany(c){
   var isNew=!c;
   c=c?clone(c):{id:'',cym:today().slice(0,7),status:'자문중',owner:'',mailGroup:'',industry:'건설',name:'',ceo:'',tel:'',fax:'',address:'',note:'',memo:'',contacts:[{status:'재직'}]};
+  var base0=isNew||!docs[c.id]?null:{c:clone(c),rev:docs[c.id].rev};   // 창을 열 때 내용 — 동시에 고쳤을 때 합치는 기준
   var f=function(k,l,v,cls,ph){return '<label class="'+(cls||'')+'"><span>'+l+'</span><input id="m-'+k+'" value="'+esc(v)+'"'+(ph?' placeholder="'+ph+'"':'')+'></label>'};
   var opt=function(list,cur,blank){return list.map(function(s){return '<option value="'+s+'"'+(s===cur?' selected':'')+'>'+(s||blank)+'</option>'}).join('')};
   var ov=modal('<h2>'+(isNew?'거래처 추가':esc(c.name)+' 수정')+'</h2>'+
@@ -1167,7 +1230,7 @@ function openCompany(c){
     if(v('bizno')&&!bz){ov.querySelector('#m-bizno').focus();toast('사업자번호는 숫자 10자리입니다 (예: 123-45-67890).');return}
     if(bz&&!bizOk(bz))toast('사업자번호 검증 숫자가 맞지 않습니다. 저장은 하지만 번호를 한 번 더 확인해 주세요.');
     var out={id:c.id,name:v('name'),bizno:bz,status:v('status'),owner:v('owner'),mailGroup:v('mailGroup'),industry:v('industry'),ceo:v('ceo'),tel:v('tel'),fax:v('fax'),address:v('address'),note:v('note'),memo:v('memo'),cym:cym,cpre:!!cym&&/이전/.test(cymRaw),cend:cend,cno:cno?+cno:null,chist:v('chist'),contacts:contacts,_why:v('why')};
-    var sp=saveCompany(out,'저장했습니다. TEAM JINO 모두의 화면에 반영됩니다.');
+    var sp=saveCompany(out,'저장했습니다. TEAM JINO 모두의 화면에 반영됩니다.',base0);
     if(sp)sp.then(function(ok){if(!ok)return;
       if(bz)lawAfterSave(bz);
       else if(isNew&&out.status==='자문중')toast('저장했습니다. 사업자번호를 넣으면 회원사 사이트(jino-member.com)에도 등록할 수 있습니다.')});
