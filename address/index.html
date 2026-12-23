@@ -302,6 +302,7 @@ td.ctr{font-size:14px;color:#334155}
     <span style="flex:1"></span>
     <button class="btn" id="btn-xlsx" hidden>엑셀로 내보내기</button>
     <button class="btn" id="btn-mail">안내메일 주소 복사</button>
+    <button class="btn" id="btn-law" title="주소록의 자문중·종료 상태를 회원사 전용 사이트(jino-member.com) 로그인 명단에 맞춥니다">회원사 사이트 맞추기</button>
     <button class="btn primary" id="btn-add">회사 추가</button>
   </div>
   <div id="list"></div>
@@ -546,7 +547,7 @@ async function putDoc(key,body,deleted,msg){
     var r=await rpc('addr_put',{p_key:key,p_expected_rev:cur?cur.rev:0,p_iv:e.iv,p_data:e.data,p_deleted:!!deleted});
     busy=false;
     if(r&&r.conflict){closeModal();toast((r.updated_by||'다른 구성원')+' 님이 먼저 고쳤습니다. 최신 내용으로 다시 열어 고쳐 주세요.');await load();return}
-    closeModal();toast(msg);await load();
+    closeModal();toast(msg);await load();return true;
   }catch(e){
     busy=false;document.querySelectorAll('.sheet .btn.primary').forEach(function(b){b.disabled=false});
     status('저장하지 못했습니다',true);if(ME)toast('저장하지 못했습니다: '+((e&&e.message)||''));
@@ -1151,7 +1152,8 @@ function openCompany(c){
     var w=ov.querySelector('#m-delwrap');
     w.innerHTML='<span class="confirm">삭제할까요? <input id="m-delwhy" placeholder="삭제 사유 (예: 자문 종료, 중복 등록)" style="width:240px;min-height:0;padding:4px 6px"> <button class="btn danger sm" data-y>삭제</button><button class="btn sm" data-n>아니요</button></span>';
     w.querySelector('#m-delwhy').focus();
-    w.querySelector('[data-y]').onclick=function(){deleteCompany(c.id,'삭제했습니다. 휴지통에서 되살릴 수 있습니다.',w.querySelector('#m-delwhy').value.trim())};
+    w.querySelector('[data-y]').onclick=function(){var p=deleteCompany(c.id,'삭제했습니다. 휴지통에서 되살릴 수 있습니다.',w.querySelector('#m-delwhy').value.trim());
+      if(p&&lawDigits(c.bizno))p.then(function(ok){if(!ok)return;var d=lawDigits(c.bizno),rest=lawRows(data.companies.filter(function(x){return lawDigits(x.bizno)===d})).rows[0];lawAsk(rest||{key:c.id,name:c.name,biz:d,active:false})})};
     w.querySelector('[data-n]').onclick=function(){closeModal();openCompany(data.companies.find(function(x){return x.id===c.id}))};
   };
   ov.querySelector('#m-save').onclick=function(){
@@ -1165,10 +1167,68 @@ function openCompany(c){
     if(v('bizno')&&!bz){ov.querySelector('#m-bizno').focus();toast('사업자번호는 숫자 10자리입니다 (예: 123-45-67890).');return}
     if(bz&&!bizOk(bz))toast('사업자번호 검증 숫자가 맞지 않습니다. 저장은 하지만 번호를 한 번 더 확인해 주세요.');
     var out={id:c.id,name:v('name'),bizno:bz,status:v('status'),owner:v('owner'),mailGroup:v('mailGroup'),industry:v('industry'),ceo:v('ceo'),tel:v('tel'),fax:v('fax'),address:v('address'),note:v('note'),memo:v('memo'),cym:cym,cpre:!!cym&&/이전/.test(cymRaw),cend:cend,cno:cno?+cno:null,chist:v('chist'),contacts:contacts,_why:v('why')};
-    saveCompany(out,'저장했습니다. TEAM JINO 모두의 화면에 반영됩니다.');
+    var sp=saveCompany(out,'저장했습니다. TEAM JINO 모두의 화면에 반영됩니다.');
+    if(sp)sp.then(function(ok){if(!ok)return;
+      if(bz)lawAfterSave(bz);
+      else if(isNew&&out.status==='자문중')toast('저장했습니다. 사업자번호를 넣으면 회원사 사이트(jino-member.com)에도 등록할 수 있습니다.')});
   };
 }
 
+
+/* ---------- 회원사 사이트(jino-member.com) 맞추기 — 주소록이 기준 ----------
+   자문중 회사는 회원사로 등록(사업자번호로 로그인), 종료·해지·폐업은 로그인 막음. 서버 함수 law_member_sync.
+   사업자번호는 서버에서 바로 암호화된 값(해시)으로 바뀌어 저장됩니다. 주소록에 없는 회원사는 건드리지 않습니다. */
+function lawDigits(s){var d=String(s||'').replace(/\D/g,'');return d.length===10?d:''}
+function lawRows(list){var by={},nobiz=[];
+  (list||[]).forEach(function(c){var d=lawDigits(c.bizno),act=c.status==='자문중';
+    if(!d){if(act)nobiz.push(c);return}
+    var o=by[d];if(!o||(act&&!o.active))by[d]={key:c.id,name:c.name,biz:d,active:act}});
+  return {rows:Object.keys(by).map(function(k){return by[k]}),nobiz:nobiz}}
+var LAW_ACT={add:'새로 등록 — 사업자번호로 로그인할 수 있게 됩니다',off:'자문 종료 — 로그인이 막힙니다',on:'다시 자문중 — 로그인이 다시 열립니다',name:'회사명 변경',biz:'사업자번호 변경 — 새 번호로 로그인합니다',dup:'같은 사업자번호의 회원사가 이미 있어 바꾸지 못합니다 (jino-member.com 관리 화면에서 확인)'};
+function lawLine(r){var a=(r.acts||[]).filter(function(x){return x!=='nobiz'});
+  var td='style="padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top"';return '<tr><td '+td.replace('style="','style="width:46%;')+'><b>'+esc(r.name||r.old_name||'')+'</b>'+(a.indexOf('name')>=0&&r.old_name?'<br><span style="color:var(--muted);font-size:13.5px">회원사 사이트에는 「'+esc(r.old_name)+'」</span>':'')+'</td><td '+td+'>'+a.map(function(x){return esc(LAW_ACT[x]||x)}).join('<br>')+'</td></tr>'}
+function lawTable(rows){return '<div style="max-height:300px;overflow:auto;border:1px solid var(--rule)"><table style="width:100%;border-collapse:collapse;font-size:14.5px"><tbody>'+rows.map(lawLine).join('')+'</tbody></table></div>'}
+function lawDoable(rows){return (rows||[]).filter(function(r){return (r.acts||[]).some(function(a){return a!=='nobiz'&&a!=='dup'})})}
+/* 한 회사를 저장·삭제한 뒤: 회원사 사이트와 달라지는 것이 있을 때만 물어봄 */
+async function lawAsk(row){
+  if(!row||!lawDigits(row.biz))return;
+  var pv;try{pv=await rpc('law_member_sync',{p_rows:[row],p_apply:false,p_full:false})}catch(e){return}
+  var rows=(pv&&pv.rows)||[];if(!rows.length)return;
+  var can=lawDoable(rows).length>0;
+  var ov=modal('<h2>회원사 사이트에도 반영할까요?</h2>'+
+    '<p class="note-p" style="margin-bottom:10px">방금 고친 내용이 회원사 전용 사이트 <b>jino-member.com</b>의 회원사 명단과 다릅니다. 반영하면 아래처럼 바뀝니다.</p>'+lawTable(rows)+
+    '<div class="act"><button class="btn" id="lw-no">나중에</button>'+(can?'<button class="btn primary" id="lw-ok">회원사 사이트에도 반영</button>':'')+'</div>');
+  ov.querySelector('#lw-no').onclick=closeModal;
+  var ok=ov.querySelector('#lw-ok');if(ok)ok.onclick=async function(){ok.disabled=true;ok.textContent='반영하는 중…';
+    try{await rpc('law_member_sync',{p_rows:[row],p_apply:true,p_full:false});closeModal();toast('회원사 사이트에 반영했습니다.')}
+    catch(e){ok.disabled=false;ok.textContent='회원사 사이트에도 반영';toast('반영하지 못했습니다: '+((e&&e.message)||''))}};
+}
+/* 저장 뒤에 부름: 같은 사업자번호의 주소록 회사를 모아 한 줄로 만든 뒤 물어봄 */
+function lawAfterSave(biz){var d=lawDigits(biz);if(!d)return;var r=lawRows(data.companies.filter(function(c){return lawDigits(c.bizno)===d})).rows[0];if(r)lawAsk(r)}
+/* 주소록 전체와 회원사 명단 맞춰 보기 */
+async function lawSyncAll(){
+  var pack=lawRows(data.companies);
+  var ov=modal('<h2>회원사 사이트 맞추기</h2><div id="lw-body"><p class="note-p">회원사 전용 사이트(jino-member.com)의 회원사 명단과 맞춰 보는 중…</p></div><div class="act"><button class="btn" id="lw-no">닫기</button><button class="btn primary" id="lw-ok" hidden>회원사 사이트에 반영</button></div>');
+  ov.querySelector('#lw-no').onclick=closeModal;
+  var pv;try{pv=await rpc('law_member_sync',{p_rows:pack.rows,p_apply:false,p_full:true})}catch(e){ov.querySelector('#lw-body').innerHTML='<p class="note-p">맞춰 보지 못했습니다: '+esc((e&&e.message)||'')+'</p>';return}
+  var rows=pv.rows||[],todo=lawDoable(rows),dup=rows.filter(function(r){return (r.acts||[]).indexOf('dup')>=0}),extra=pv.extra||[];
+  var grp=function(k){return todo.filter(function(r){return r.acts.indexOf(k)>=0})};
+  var sec=function(t,list){return list.length?'<div class="subhead">'+t+' <b>'+list.length+'</b>곳</div>'+lawTable(list):''};
+  var names=function(list,f){return list.slice(0,60).map(f).join(', ')+(list.length>60?' 외 '+(list.length-60)+'곳':'')};
+  var h='<p class="note-p" style="margin-bottom:10px"><b>거래처 주소록이 기준</b>입니다. 주소록에서 <b>자문중</b>인 회사는 회원사 전용 사이트 <b>jino-member.com</b>에 사업자번호로 로그인할 수 있고, <b>종료·해지·폐업</b>인 회사는 로그인이 막힙니다. 지금 회원사 사이트에 로그인할 수 있는 회원사는 <b>'+(pv.active||0)+'</b>곳입니다.</p>';
+  if(!todo.length)h+='<p class="note-p"><b>주소록과 회원사 명단이 같습니다.</b> 반영할 내용이 없습니다.</p>';
+  else h+=sec('새로 등록할 회사',grp('add'))+sec('자문 종료로 로그인을 막을 회사',grp('off'))+sec('다시 로그인을 열 회사',grp('on'))+sec('회사명·사업자번호만 바뀌는 회사',todo.filter(function(r){return !/add|off|on/.test(r.acts.join(' '))}));
+  if(dup.length)h+=sec('바꾸지 못하는 회사 (같은 사업자번호가 이미 있음)',dup);
+  if(pack.nobiz.length)h+='<div class="subhead">사업자번호가 없어 등록하지 못하는 자문중 회사 <b>'+pack.nobiz.length+'</b>곳</div><p class="note-p">'+names(pack.nobiz,function(c){return esc(c.name)})+'<br>주소록에서 사업자번호를 넣은 뒤 다시 눌러 주세요.</p>';
+  if(extra.length)h+='<div class="subhead">주소록에 없는데 로그인할 수 있는 회원사 <b>'+extra.length+'</b>곳</div><p class="note-p">'+names(extra,function(x){return esc(x.name)+' ('+esc(x.biz_mask||'')+')'})+'<br>이 회사들은 바꾸지 않습니다. 주소록에 같은 사업자번호로 넣거나, 자문사가 아니면 jino-member.com 관리 화면의 「회원사 관리」에서 자문 종료로 바꿔 주세요.</p>';
+  ov.querySelector('#lw-body').innerHTML=h;
+  var ok=ov.querySelector('#lw-ok');if(!todo.length)return;ok.hidden=false;ok.textContent='회원사 사이트에 반영 ('+todo.length+'곳)';
+  ok.onclick=async function(){ok.disabled=true;ok.textContent='반영하는 중…';
+    try{var keys={};todo.forEach(function(r){keys[r.key]=1});
+      await rpc('law_member_sync',{p_rows:pack.rows.filter(function(r){return keys[r.key]}),p_apply:true,p_full:false});closeModal();toast('회원사 사이트에 '+todo.length+'곳을 반영했습니다.')}
+    catch(e){ok.disabled=false;ok.textContent='회원사 사이트에 반영 ('+todo.length+'곳)';toast('반영하지 못했습니다: '+((e&&e.message)||''))}};
+}
+$('#btn-law').onclick=lawSyncAll;
 
 /* ---------- 엑셀로 내보내기 ---------- */
 $('#btn-xlsx').onclick=function(){

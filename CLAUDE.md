@@ -5,7 +5,7 @@
 | 폴더 | 프로그램 | 예전 위치 (더 이상 고치지 않음) |
 |---|---|---|
 | (맨 앞) `index.html` | **TEAM JINO 업무 시스템 첫 화면** — 공용 로그인 + 프로그램 카드 (https://jinolabor.github.io/) | 없음 (새로 만듦) |
-| `address/` | 거래처 주소록 | dhkim0629-ops/dhkim0629-ops.github.io `address/` |
+| `address/` | 거래처 주소록 — **회원사 전용 사이트(jino-member.com) 로그인 명단의 기준**입니다. 「회원사 사이트 맞추기」 단추와 회사 저장·삭제 뒤의 「회원사 사이트에도 반영」(`lawRows`·`lawAsk`·`lawSyncAll`, 서버 함수 `law_member_sync` — 자문중은 등록, 종료·해지·폐업은 로그인 막음, 주소록에 없는 회원사는 건드리지 않음)을 지우지 않습니다 | dhkim0629-ops/dhkim0629-ops.github.io `address/` |
 | `law/` | **옮김 → https://jino-member.com** (저장소 `jinolabor/jino-member`). 여기에는 이동 화면만 둡니다 | dhkim0629-ops/dhkim0629-ops.github.io `law/` |
 | `contract/` | 근로계약서 작성 | dhkim0629-ops/config-files `contract/` |
 | `forms/` | 스마트지노 문서작성 | dhkim0629-ops/config-files `forms/` |
