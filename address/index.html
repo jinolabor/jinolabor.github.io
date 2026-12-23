@@ -302,7 +302,7 @@ td.ctr{font-size:14px;color:#334155}
     <span style="flex:1"></span>
     <button class="btn" id="btn-xlsx" hidden>엑셀로 내보내기</button>
     <button class="btn" id="btn-mail">안내메일 주소 복사</button>
-    <button class="btn" id="btn-law" title="주소록의 자문중·종료 상태를 회원사 전용 사이트(jino-member.com) 로그인 명단에 맞춥니다">회원사 사이트 맞추기</button>
+    <button class="btn" id="btn-law" title="주소록의 자문중·종료 상태를 회원사 전용 사이트(jino-member.com) 로그인 명단에 맞춥니다">주소록을 회원사 사이트에 반영</button>
     <button class="btn primary" id="btn-add">회사 추가</button>
   </div>
   <div id="list"></div>
@@ -1175,7 +1175,7 @@ function openCompany(c){
 }
 
 
-/* ---------- 회원사 사이트(jino-member.com) 맞추기 — 주소록이 기준 ----------
+/* ---------- 주소록을 회원사 사이트(jino-member.com)에 반영 — 주소록이 기준 ----------
    자문중 회사는 회원사로 등록(사업자번호로 로그인), 종료·해지·폐업은 로그인 막음. 서버 함수 law_member_sync.
    사업자번호는 서버에서 바로 암호화된 값(해시)으로 바뀌어 저장됩니다. 주소록에 없는 회원사는 건드리지 않습니다. */
 function lawDigits(s){var d=String(s||'').replace(/\D/g,'');return d.length===10?d:''}
@@ -1208,7 +1208,7 @@ function lawAfterSave(biz){var d=lawDigits(biz);if(!d)return;var r=lawRows(data.
 /* 주소록 전체와 회원사 명단 맞춰 보기 */
 async function lawSyncAll(){
   var pack=lawRows(data.companies);
-  var ov=modal('<h2>회원사 사이트 맞추기</h2><div id="lw-body"><p class="note-p">회원사 전용 사이트(jino-member.com)의 회원사 명단과 맞춰 보는 중…</p></div><div class="act"><button class="btn" id="lw-no">닫기</button><button class="btn primary" id="lw-ok" hidden>회원사 사이트에 반영</button></div>');
+  var ov=modal('<h2>주소록을 회원사 사이트에 반영</h2><div id="lw-body"><p class="note-p">회원사 전용 사이트(jino-member.com)의 회원사 명단과 맞춰 보는 중…</p></div><div class="act"><button class="btn" id="lw-no">닫기</button><button class="btn primary" id="lw-ok" hidden>회원사 사이트에 반영</button></div>');
   ov.querySelector('#lw-no').onclick=closeModal;
   var pv;try{pv=await rpc('law_member_sync',{p_rows:pack.rows,p_apply:false,p_full:true})}catch(e){ov.querySelector('#lw-body').innerHTML='<p class="note-p">맞춰 보지 못했습니다: '+esc((e&&e.message)||'')+'</p>';return}
   var rows=pv.rows||[],todo=lawDoable(rows),dup=rows.filter(function(r){return (r.acts||[]).indexOf('dup')>=0}),extra=pv.extra||[];
