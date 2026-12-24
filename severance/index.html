@@ -1149,7 +1149,7 @@ function parseNoimLong(A,fname,sheet){
     if(nameC<0&&(t==='성명'||t==='이름'))nameC=ci;
     if(rrnC<0&&/^주민/.test(t))rrnC=ci;
     if(yC<0&&/(년도|연도)$/.test(t))yC=ci;
-    if(mC<0&&/^(출역월|근로월|귀속월|지급월|근무월|년월|연월|월)$/.test(t))mC=ci;
+    if(mC<0&&/^(출역월|근로월|귀속월|지급월|근무월|년월|연월|근로연월|근로년월|근무연월|근무년월|귀속연월|귀속년월|출역연월|출역년월|월)$/.test(t))mC=ci;
     if(rateC<0&&(t==='일당'||/단가$/.test(t)))rateC=ci;
     if(payC<0&&(/총액$/.test(t)||t==='금액'||t==='노무비'))payC=ci;
     if(jobC<0&&/^직종/.test(t))jobC=ci});
