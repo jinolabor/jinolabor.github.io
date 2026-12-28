@@ -755,6 +755,17 @@
         .footer-notice .credit { display: block; margin-top: 8px; color: #5b6573; }
         .footer-notice .credit a { color: #0b3a75; }
         @media print { header.top, #login { display: none !important; } }
+
+        /* ===== 호증 도장 탭 (TEAM JINO 추가) ===== */
+        .ev-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .ev-row > .ev-col { flex: 1; min-width: 110px; }
+        .ev-row input[type="number"] { text-align: right; }
+        .ev-row .unit { color: #0b3a75; font-weight: bold; font-size: 13px; }
+        .ev-text { font-size: 20px; font-weight: bold; color: #0b3a75; letter-spacing: .5px; padding: 10px 14px; background: #fff; border: 1px solid #dfe4ea; border-radius: 8px; text-align: center; }
+        #evCanvas { width: 400px; max-width: 100%; aspect-ratio: 1 / 1; background: white; border: 2px solid #ddd; border-radius: 10px; margin-bottom: 8px; }
+        .ev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; width: 100%; margin-top: 8px; }
+        .ev-grid canvas { width: 100%; aspect-ratio: 1 / 2.2; background: #fff; border: 1px solid #e9ecef; border-radius: 6px; }
+        @media (max-width: 700px) { .tab-button { padding: 12px 4px; font-size: 13.5px; } }
     </style>
 </head>
 <body>
@@ -800,7 +811,7 @@
                     • 엑셀에서 저장한 CSV의 한글 깨짐 해결, 머리글 줄 자동 인식
                 </div>
 
-                <h3>🗂️ 4개 탭 구성</h3>
+                <h3>🗂️ 5개 탭 구성</h3>
                 <table>
                     <thead>
                         <tr><th style="width:120px;">탭</th><th>용도</th></tr>
@@ -810,6 +821,7 @@
                         <tr><td><strong>스타일 프리셋</strong></td><td>자주 쓰는 설정을 이름 붙여 저장·관리</td></tr>
                         <tr><td><strong>일괄 생성</strong></td><td>여러 명의 도장을 한 번에 만들어 ZIP으로 저장</td></tr>
                         <tr><td><strong>스캔 도장 보정</strong></td><td>종이에 찍은 실제 도장의 사진·스캔을 깨끗한 투명 PNG로 보정</td></tr>
+                        <tr><td><strong>호증 도장</strong></td><td>증거서류에 붙이는 「사 제○호증」「노 제○호증」 번호 도장 (TEAM JINO 추가)</td></tr>
                     </tbody>
                 </table>
 
@@ -932,6 +944,16 @@
                     • 사진은 이 브라우저 안에서만 처리되고 어디로도 보내지 않습니다
                 </div>
 
+                <h3>5️⃣ 호증 도장 탭 — 사 제○호증 / 노 제○호증</h3>
+                <p>노동위원회 등에 내는 증거서류의 번호 도장을 만듭니다. (TEAM JINO에서 추가한 기능)</p>
+                <ol>
+                    <li><strong>구분</strong>: 사(사용자) · 노(근로자) · 직접 입력(갑, 을 등)</li>
+                    <li><strong>번호</strong>와 필요하면 <strong>가지번호</strong>(제1호증의 2)를 넣습니다</li>
+                    <li>세로쓰기/가로쓰기, 크기(mm), 테두리, 색, 글꼴을 정합니다. 세로쓰기에서 두 자리 번호는 한 칸에 나란히 들어갑니다</li>
+                    <li><strong>PNG 다운로드</strong> 또는 <strong>클립보드 복사</strong></li>
+                    <li>여러 호증은 <strong>시작·끝 번호</strong>를 넣고 <strong>ZIP 한 파일로 저장</strong> (파일명 예: 사제01호증.png)</li>
+                </ol>
+
                 <h3>🎨 편의 기능</h3>
                 <ul>
                     <li><strong>최근 사용 이름</strong>: 최근에 만든 이름 10개가 저장되어 클릭 한 번에 재사용</li>
@@ -981,6 +1003,7 @@
             <button class="tab-button" data-tab="preset">스타일 프리셋</button>
             <button class="tab-button" data-tab="batch">일괄 생성</button>
             <button class="tab-button" data-tab="seal">스캔 도장 보정</button>
+            <button class="tab-button" data-tab="evid">호증 도장</button>
         </div>
 
         <!-- 탭 1: 단일 생성 -->
@@ -1383,6 +1406,169 @@
                         • 원본에 거의 찍히지 않은 부분은 새로 그려 넣지 않습니다(도장 모양 보존)<br>
                         • <strong>본인 도장 또는 사용을 허락받은 도장만</strong> 보정하고, 보정한 파일은 인감처럼 관리하세요<br>
                         • 사진은 이 PC 브라우저 안에서만 처리되며 어디로도 전송되지 않습니다
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 탭 5: 호증 도장 (TEAM JINO 추가) — 사 제○호증 / 노 제○호증 -->
+        <div class="tab-panel" id="tab-evid">
+            <div class="main-content">
+                <div class="control-panel">
+                    <div class="section-title">1. 호증 내용</div>
+
+                    <div class="form-group">
+                        <label>구분</label>
+                        <div class="option-row">
+                            <input type="radio" id="evP-sa" name="evPrefix" value="사" checked>
+                            <label for="evP-sa">사 (사용자)</label>
+                            <input type="radio" id="evP-no" name="evPrefix" value="노">
+                            <label for="evP-no">노 (근로자)</label>
+                            <input type="radio" id="evP-custom" name="evPrefix" value="custom">
+                            <label for="evP-custom">직접 입력</label>
+                        </div>
+                        <input type="text" id="evPrefixText" maxlength="6" placeholder="예: 갑, 을, 소갑" aria-label="구분 직접 입력" style="display:none;">
+                    </div>
+
+                    <div class="form-group">
+                        <div class="ev-row">
+                            <div class="ev-col">
+                                <label for="evNo">번호</label>
+                                <input type="number" id="evNo" min="1" max="999" step="1" value="1">
+                            </div>
+                            <div class="ev-col">
+                                <label for="evSub">가지번호 (선택)</label>
+                                <input type="number" id="evSub" min="1" max="99" step="1" placeholder="없음">
+                            </div>
+                            <div class="ev-col">
+                                <label for="evPad">번호 자릿수</label>
+                                <select id="evPad">
+                                    <option value="0" selected>그대로 (1, 2, 3)</option>
+                                    <option value="2">두 자리 (01, 02)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="hint">가지번호를 넣으면 「제1호증의 2」처럼 됩니다.</div>
+                    </div>
+
+                    <div class="ev-text" id="evText" aria-live="polite"></div>
+
+                    <div class="section-title" style="margin-top:20px;">2. 모양</div>
+
+                    <div class="form-group">
+                        <label>글자 방향</label>
+                        <div class="option-row">
+                            <input type="radio" id="evDir-v" name="evDir" value="vertical" checked>
+                            <label for="evDir-v">세로쓰기</label>
+                            <input type="radio" id="evDir-h" name="evDir" value="horizontal">
+                            <label for="evDir-h">가로쓰기</label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="ev-row">
+                            <div class="ev-col">
+                                <label for="evW">가로 크기</label>
+                                <div class="ev-row"><input type="number" id="evW" min="5" max="80" step="0.5" value="12" style="flex:1;"><span class="unit">mm</span></div>
+                            </div>
+                            <div class="ev-col">
+                                <label for="evH">세로 크기</label>
+                                <div class="ev-row"><input type="number" id="evH" min="5" max="80" step="0.5" value="32" style="flex:1;"><span class="unit">mm</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="evBorder">테두리 두께 (0 = 테두리 없음)</label>
+                        <input type="range" id="evBorder" min="0" max="15" value="6">
+                        <span class="range-value" id="evBorder-value">0.6mm</span>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="evColor">색상</label>
+                        <input type="color" id="evColor" value="#e60012">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="evFont">글꼴</label>
+                        <select id="evFont"></select>
+                    </div>
+
+                    <div class="check-row">
+                        <input type="checkbox" id="evBold">
+                        <label for="evBold">글자 굵게</label>
+                    </div>
+                    <div class="check-row" id="evGapRow">
+                        <input type="checkbox" id="evGap" checked>
+                        <label for="evGap">「증」 앞을 띄우기 (세로쓰기)</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>배경</label>
+                        <div class="option-row">
+                            <input type="radio" id="evBg-t" name="evBg" value="transparent" checked>
+                            <label for="evBg-t">투명</label>
+                            <input type="radio" id="evBg-w" name="evBg" value="white">
+                            <label for="evBg-w">흰색 (밑의 글자 가림)</label>
+                        </div>
+                    </div>
+
+                    <div class="section-title" style="margin-top:20px;">3. 저장</div>
+
+                    <div class="form-group">
+                        <label for="evDpi">해상도</label>
+                        <select id="evDpi" class="dpi-select">
+                            <option value="300">300dpi — 일반 문서</option>
+                            <option value="600" selected>600dpi — 권장 (인쇄해도 선명)</option>
+                            <option value="1200">1200dpi — 크게 확대할 때</option>
+                        </select>
+                    </div>
+
+                    <div class="export-info" id="evInfo"></div>
+
+                    <div class="button-group">
+                        <button class="btn-primary" id="evDownloadBtn" type="button">PNG 다운로드</button>
+                        <button class="btn-primary" id="evCopyBtn" type="button">클립보드 복사</button>
+                        <button class="btn-secondary" id="evResetBtn" type="button">초기화</button>
+                    </div>
+
+                    <div class="section-title" style="margin-top:24px;">4. 여러 번호 한 번에</div>
+                    <div class="form-group">
+                        <div class="ev-row">
+                            <div class="ev-col">
+                                <label for="evFrom">시작 번호</label>
+                                <input type="number" id="evFrom" min="1" max="999" step="1" value="1">
+                            </div>
+                            <div class="ev-col">
+                                <label for="evTo">끝 번호</label>
+                                <input type="number" id="evTo" min="1" max="999" step="1" value="10">
+                            </div>
+                        </div>
+                        <div class="hint">위에서 정한 구분·모양 그대로 번호만 바꿔 만듭니다. 한 번에 300개까지. 가지번호는 넣지 않습니다.</div>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn-secondary" id="evRangePreviewBtn" type="button">미리보기</button>
+                        <button class="btn-primary" id="evZipBtn" type="button">ZIP 한 파일로 저장</button>
+                    </div>
+                </div>
+
+                <div class="preview-panel">
+                    <h3 style="margin-bottom: 16px; color: #555;">미리보기</h3>
+                    <canvas id="evCanvas" width="400" height="400"></canvas>
+                    <div class="preview-note" id="evNote"></div>
+
+                    <div style="width:100%;">
+                        <div class="section-title" style="margin-top:16px;">여러 번호 미리보기 (<span id="evRangeCount">0</span>개)</div>
+                        <div class="ev-grid" id="evGrid"></div>
+                        <div class="empty-state" id="evGridEmpty" style="padding:12px;">시작·끝 번호를 넣고 「미리보기」를 누르세요.</div>
+                    </div>
+
+                    <div class="info-box" style="width:100%;">
+                        <strong>💡 사용 팁</strong><br>
+                        • 노동위원회 사건의 증거서류 번호 도장입니다. 사용자 측은 「사 제○호증」, 근로자 측은 「노 제○호증」<br>
+                        • PNG를 한글·워드·PDF에 그림으로 넣으면 설정한 mm 크기 그대로 들어갑니다. 보통 서류 오른쪽 위에 둡니다<br>
+                        • 민사·행정 사건의 「갑 제○호증」「을 제○호증」은 구분을 「직접 입력」으로 바꿔 만드세요<br>
+                        • 여러 호증은 「여러 번호 한 번에」로 ZIP 한 파일에 받아 차례로 넣으면 빠릅니다
                     </div>
                 </div>
             </div>
@@ -4050,9 +4236,260 @@
             drawStamp();
             renderRecent();
             const lastTab = store.get(STORAGE_LAST_TAB);
-            switchTab(['single', 'preset', 'batch', 'seal'].includes(lastTab) ? lastTab : 'single');
+            switchTab(['single', 'preset', 'batch', 'seal', 'evid'].includes(lastTab) ? lastTab : 'single');
         });
     </script>
+    <!-- ===== 호증 도장 탭 (TEAM JINO 추가) =====
+         원본의 도우미(pxToMm·setPngDpi·makeZip·saveBytes 등)를 빌려 쓰고, 원본 코드는 고치지 않는다. -->
+    <script>
+    (function () {
+        'use strict';
+        var EV_STORE = 'stamp_evid_opts';
+        var EV_DEFAULT = { prefix: '사', prefixText: '', no: 1, pad: 0, dir: 'vertical', w: 12, h: 32, border: 6,
+            color: '#e60012', font: "'Batang'", bold: false, gap: true, bg: 'transparent', from: 1, to: 10 };
+        var el = function (id) { return document.getElementById(id); };
+        var num = function (v, min, max, fb) { var n = parseFloat(v); return isFinite(n) ? Math.min(max, Math.max(min, n)) : fb; };
+
+        function prefixOf() {
+            var p = checkedValue('evPrefix');
+            if (p !== 'custom') return p || '사';
+            return el('evPrefixText').value.replace(/\s+/g, '').slice(0, 6);
+        }
+        function padNo(n, width) { var t = String(n); while (t.length < width) t = '0' + t; return t; }
+
+        // 화면 값을 읽어 그리기 설정으로. no·sub 를 주면 그 번호로(범위 생성용)
+        function spec(no, sub) {
+            var pad = parseInt(el('evPad').value, 10) || 0;
+            var n = no == null ? Math.round(num(el('evNo').value, 1, 999, 1)) : no;
+            var sv = sub === undefined ? el('evSub').value : sub;
+            var subNo = (sv === '' || sv == null) ? '' : String(Math.round(num(sv, 1, 99, 1)));
+            return {
+                prefix: prefixOf(), no: padNo(n, pad), sub: subNo,
+                dir: checkedValue('evDir') === 'horizontal' ? 'horizontal' : 'vertical',
+                w: mmToPx(num(el('evW').value, 5, 80, 12)), h: mmToPx(num(el('evH').value, 5, 80, 32)),
+                border: Math.round(num(el('evBorder').value, 0, 15, 6)),
+                color: /^#[0-9a-fA-F]{6}$/.test(el('evColor').value) ? el('evColor').value : '#e60012',
+                font: el('evFont').value + ", 'AppleMyungjo', 'Noto Serif KR', serif",
+                bold: el('evBold').checked, gap: el('evGap').checked, bg: checkedValue('evBg') === 'white' ? 'white' : 'transparent'
+            };
+        }
+        function labelText(sp) { return (sp.prefix ? sp.prefix + ' ' : '') + '제' + sp.no + '호증' + (sp.sub ? '의 ' + sp.sub : ''); }
+        function fileBase(sp, width) {
+            var n = padNo(parseInt(sp.no, 10), Math.max(sp.no.length, width || 2));
+            return safeFileName(sp.prefix + '제' + n + '호증' + (sp.sub ? '의' + sp.sub : ''));
+        }
+        function setFont(ctx, sp, fs) { ctx.font = (sp.bold ? 'bold ' : '') + fs + 'px ' + sp.font; }
+
+        // 도장 중심이 원점, 1 = 0.1mm 인 좌표에서 테두리와 글자를 그린다.
+        function drawLabel(ctx, sp) {
+            var w = sp.w, h = sp.h, b = sp.border;
+            ctx.strokeStyle = sp.color; ctx.fillStyle = sp.color;
+            if (b > 0) { ctx.lineWidth = b; ctx.strokeRect(-w / 2, -h / 2, w, h); }
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            var iw = w - b - Math.max(6, w * 0.10), ih = h - b - Math.max(6, h * 0.06);
+            if (iw <= 4 || ih <= 4) return;
+
+            if (sp.dir === 'horizontal') {
+                var text = labelText(sp), fs = ih * 0.72;
+                setFont(ctx, sp, fs);
+                var tw = ctx.measureText(text).width;
+                if (tw > iw * 0.94) { fs *= iw * 0.94 / tw; setFont(ctx, sp, fs); }
+                ctx.fillText(text, 0, fs * 0.04);
+                return;
+            }
+            // 세로쓰기: 글자는 한 칸씩, 번호는 한 칸에 나란히
+            var CH = 1.12, GAP = 0.55, items = [];
+            Array.from(sp.prefix).forEach(function (c) { items.push({ t: c, u: CH }); });
+            if (sp.prefix) items.push({ u: GAP });
+            items.push({ t: '제', u: CH }, { t: sp.no, u: CH, numeric: true }, { t: '호', u: CH });
+            if (sp.gap && !sp.sub) items.push({ u: GAP });
+            items.push({ t: '증', u: CH });
+            if (sp.sub) items.push({ t: '의', u: CH }, { t: sp.sub, u: CH, numeric: true });
+            var units = 0; items.forEach(function (it) { units += it.u; });
+            var fs2 = Math.min(ih * 0.94 / units, iw * 0.92);
+            // 세로로 남는 자리는 칸 사이를 벌려 채운다(최대 1.7배)
+            var stretch = Math.min(1.7, Math.max(1, ih * 0.90 / (units * fs2)));
+            var y = -(units * fs2 * stretch) / 2;
+            items.forEach(function (it) {
+                var hgt = it.u * fs2 * stretch;
+                if (it.t) {
+                    var f = fs2; setFont(ctx, sp, f);
+                    var tw2 = ctx.measureText(it.t).width;
+                    if (tw2 > iw * 0.96) { f *= iw * 0.96 / tw2; setFont(ctx, sp, f); }
+                    ctx.fillText(it.t, 0, y + hgt / 2 + f * 0.04);
+                }
+                y += hgt;
+            });
+        }
+        function marginOf(sp) { return Math.max(5, Math.ceil(sp.border / 2) + 1); }
+
+        // scale = 0.1mm 한 칸이 차지하는 화소 수. area 를 주면 그 안에만 배경을 칠한다.
+        function paint(canvas, sp, scale, area) {
+            var ctx = canvas.getContext('2d');
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (sp.bg === 'white') {
+                ctx.fillStyle = '#ffffff';
+                var r = area || { x: 0, y: 0, w: canvas.width, h: canvas.height };
+                ctx.fillRect(r.x, r.y, r.w, r.h);
+            }
+            ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2);
+            drawLabel(ctx, sp);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+        }
+        function exportSize(sp, dpi) {
+            var m = marginOf(sp), k = dpiToScale(dpi);
+            return { w: Math.max(1, Math.round((sp.w + 2 * m) * k)), h: Math.max(1, Math.round((sp.h + 2 * m) * k)), m: m };
+        }
+        async function pngBytes(sp, dpi) {
+            var size = exportSize(sp, dpi), c = document.createElement('canvas');
+            c.width = size.w; c.height = size.h;
+            paint(c, sp, dpiToScale(dpi));
+            var blob = await new Promise(function (res) { c.toBlob(res, 'image/png'); });
+            if (!blob) throw new Error('이미지를 만들지 못했습니다.');
+            return setPngDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
+        }
+
+        function draw() {
+            var sp = spec(), canvas = el('evCanvas'), BOX = 400;
+            var dpr = Math.max(1, window.devicePixelRatio || 1), side = Math.round(BOX * dpr);
+            if (canvas.width !== side) { canvas.width = side; canvas.height = side; }
+            var m = marginOf(sp);
+            var fit = Math.min(1, BOX / (sp.w + 2 * m), BOX / (sp.h + 2 * m)), scale = fit * dpr;
+            var aw = (sp.w + 2 * m) * scale, ah = (sp.h + 2 * m) * scale;
+            var area = { x: (side - aw) / 2, y: (side - ah) / 2, w: aw, h: ah };
+            paint(canvas, sp, scale, area);
+            var ctx = canvas.getContext('2d');
+            ctx.save(); ctx.setLineDash([4 * dpr, 4 * dpr]); ctx.strokeStyle = '#c5cbe0'; ctx.lineWidth = dpr;
+            ctx.strokeRect(area.x + dpr / 2, area.y + dpr / 2, area.w - dpr, area.h - dpr); ctx.restore();
+            el('evNote').textContent = fit < 1 ? '점선 = 저장되는 영역 · 화면에는 ' + Math.round(fit * 100) + '%로 줄여 표시' : '점선 = 저장되는 영역(여백 포함)';
+            el('evText').textContent = sp.prefix ? labelText(sp) : '구분을 입력해 주세요';
+            el('evBorder-value').textContent = sp.border ? pxToMm(sp.border).toFixed(1) + 'mm' : '없음';
+            var dpi = getExportOptions().dpi, size = exportSize(sp, dpi);
+            el('evInfo').innerHTML = '도장 크기 <strong>' + pxToMm(sp.w).toFixed(1) + ' × ' + pxToMm(sp.h).toFixed(1) + 'mm</strong> · 여백 포함 ' +
+                pxToMm(sp.w + 2 * size.m).toFixed(1) + ' × ' + pxToMm(sp.h + 2 * size.m).toFixed(1) + 'mm<br>저장 이미지 <strong>' + size.w + ' × ' + size.h + 'px</strong> (' + dpi + 'dpi)';
+            el('evPrefixText').style.display = checkedValue('evPrefix') === 'custom' ? 'block' : 'none';
+            el('evGapRow').style.display = sp.dir === 'vertical' ? 'flex' : 'none';
+        }
+
+        function save() {
+            store.set(EV_STORE, JSON.stringify({
+                prefix: checkedValue('evPrefix'), prefixText: el('evPrefixText').value, no: el('evNo').value, pad: el('evPad').value,
+                dir: checkedValue('evDir'), w: el('evW').value, h: el('evH').value, border: el('evBorder').value, color: el('evColor').value,
+                font: el('evFont').value, bold: el('evBold').checked, gap: el('evGap').checked, bg: checkedValue('evBg'),
+                from: el('evFrom').value, to: el('evTo').value
+            }));
+        }
+        function apply(o) {
+            setChecked('evPrefix', ['사', '노', 'custom'].indexOf(o.prefix) >= 0 ? o.prefix : '사');
+            el('evPrefixText').value = String(o.prefixText || '').slice(0, 6);
+            el('evNo').value = Math.round(num(o.no, 1, 999, 1));
+            el('evSub').value = '';
+            el('evPad').value = String(o.pad) === '2' ? '2' : '0';
+            setChecked('evDir', o.dir === 'horizontal' ? 'horizontal' : 'vertical');
+            el('evW').value = num(o.w, 5, 80, 12); el('evH').value = num(o.h, 5, 80, 32);
+            el('evBorder').value = Math.round(num(o.border, 0, 15, 6));
+            el('evColor').value = /^#[0-9a-fA-F]{6}$/.test(o.color || '') ? o.color : '#e60012';
+            el('evFont').value = o.font; if (el('evFont').selectedIndex < 0) el('evFont').value = "'Batang'";
+            el('evBold').checked = !!o.bold; el('evGap').checked = o.gap !== false;
+            setChecked('evBg', o.bg === 'white' ? 'white' : 'transparent');
+            el('evFrom').value = Math.round(num(o.from, 1, 999, 1)); el('evTo').value = Math.round(num(o.to, 1, 999, 10));
+        }
+        function ready() {
+            if (prefixOf()) return true;
+            showToast('구분(예: 갑, 을)을 입력해 주세요.', true); el('evPrefixText').focus(); return false;
+        }
+        function range() {
+            var a = Math.round(num(el('evFrom').value, 1, 999, NaN)), b = Math.round(num(el('evTo').value, 1, 999, NaN));
+            if (!isFinite(a) || !isFinite(b)) { showToast('시작 번호와 끝 번호를 넣어 주세요.', true); return null; }
+            if (a > b) { var t = a; a = b; b = t; }
+            if (b - a + 1 > 300) { showToast('한 번에 300개까지 만들 수 있습니다. 범위를 나눠 주세요.', true); return null; }
+            var list = []; for (var n = a; n <= b; n++) list.push(n);
+            return list;
+        }
+        function clearGrid() {
+            el('evGrid').innerHTML = ''; el('evRangeCount').textContent = '0'; el('evGridEmpty').hidden = false;
+        }
+        function renderGrid() {
+            if (!ready()) return;
+            var list = range(); if (!list) return;
+            var grid = el('evGrid'); grid.innerHTML = '';
+            list.forEach(function (n) {
+                var sp = spec(n, ''), c = document.createElement('canvas');
+                var k = 2 * 64 / Math.max(sp.w + 12, (sp.h + 12) / 2.2);
+                c.width = 128; c.height = Math.round(128 * 2.2); c.title = labelText(sp);
+                paint(c, sp, Math.min(k, c.height / (sp.h + 12)));
+                grid.appendChild(c);
+            });
+            el('evRangeCount').textContent = list.length; el('evGridEmpty').hidden = true;
+        }
+        async function download() {
+            if (!ready()) return;
+            try { var sp = spec(); saveBytes(await pngBytes(sp, getExportOptions().dpi), '호증도장_' + fileBase(sp) + '.png', 'image/png'); }
+            catch (e) { showToast('저장하지 못했습니다: ' + e.message, true); }
+        }
+        async function copy() {
+            if (!ready()) return;
+            if (!(navigator.clipboard && window.ClipboardItem)) { showToast('이 브라우저에서는 복사를 쓸 수 없습니다. PNG 다운로드를 이용하세요.', true); return; }
+            try {
+                var sp = spec();
+                var pending = pngBytes(sp, getExportOptions().dpi).then(function (b) { return new Blob([b], { type: 'image/png' }); });
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': pending })]);
+                showToast("'" + labelText(sp) + "' 도장을 복사했습니다. 문서에서 Ctrl+V로 붙이세요.");
+            } catch (e) { showToast('복사하지 못했습니다(' + e.message + '). PNG 다운로드를 이용하세요.', true); }
+        }
+        async function zip() {
+            if (!ready()) return;
+            var list = range(); if (!list) return;
+            var btn = el('evZipBtn'), label = btn.textContent, dpi = getExportOptions().dpi;
+            var width = Math.max(2, String(list[list.length - 1]).length);
+            btn.disabled = true;
+            try {
+                var names = [], datas = [];
+                for (var i = 0; i < list.length; i++) {
+                    var sp = spec(list[i], '');
+                    datas.push(await pngBytes(sp, dpi)); names.push(fileBase(sp, width) + '.png');
+                    if (i % 5 === 4 || i === list.length - 1) { btn.textContent = '만드는 중… ' + (i + 1) + '/' + list.length; await new Promise(function (r) { setTimeout(r, 0); }); }
+                }
+                var unique = uniqueFileNames(names);
+                var data = makeZip(unique.map(function (name, k) { return { name: name, data: datas[k] }; }), new Date());
+                saveBytes(data, '호증도장_' + safeFileName(prefixOf()) + '_' + padNo(list[0], width) + '-' + padNo(list[list.length - 1], width) + '_' + todayStamp() + '.zip', 'application/zip');
+                showToast('호증 도장 ' + list.length + '개를 ZIP 한 파일로 저장했습니다.');
+            } catch (e) { showToast('ZIP을 만들지 못했습니다: ' + e.message, true); }
+            finally { btn.disabled = false; btn.textContent = label; }
+        }
+
+        window.addEventListener('load', function () {
+            el('evFont').innerHTML = el('fontFamily').innerHTML;
+            var saved = null;
+            try { saved = JSON.parse(store.get(EV_STORE) || 'null'); } catch (e) {}
+            apply(Object.assign({}, EV_DEFAULT, saved && typeof saved === 'object' ? saved : {}));
+            var redraw = function () { save(); clearGrid(); draw(); };
+            ['evPrefixText', 'evNo', 'evSub', 'evPad', 'evW', 'evH', 'evBorder', 'evColor', 'evFont', 'evBold', 'evGap', 'evFrom', 'evTo'].forEach(function (id) {
+                el(id).addEventListener('input', redraw); el(id).addEventListener('change', redraw);
+            });
+            document.querySelectorAll('input[name="evPrefix"], input[name="evBg"]').forEach(function (r) { r.addEventListener('change', redraw); });
+            // 방향을 바꾸면 가로·세로 크기를 맞바꾼다
+            document.querySelectorAll('input[name="evDir"]').forEach(function (r) {
+                r.addEventListener('change', function () {
+                    var w = num(el('evW').value, 5, 80, 12), h = num(el('evH').value, 5, 80, 32);
+                    if ((r.value === 'horizontal') === (h > w)) { el('evW').value = h; el('evH').value = w; }
+                    redraw();
+                });
+            });
+            el('evDpi').addEventListener('change', draw);
+            document.querySelectorAll('.dpi-select').forEach(function (s) { s.addEventListener('change', function () { setTimeout(draw, 0); }); });
+            el('evDownloadBtn').addEventListener('click', download);
+            el('evCopyBtn').addEventListener('click', copy);
+            el('evZipBtn').addEventListener('click', zip);
+            el('evRangePreviewBtn').addEventListener('click', renderGrid);
+            el('evResetBtn').addEventListener('click', function () { apply(EV_DEFAULT); redraw(); });
+            draw();
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+        });
+    })();
+    </script>
+
     <!-- ===== TEAM JINO 공용 로그인 (첫 화면과 같은 방식) =====
          이 파일에는 비밀번호도 고객사 정보도 없습니다. 도장 이미지는 브라우저 안에서만 만들고 어디로도 보내지 않습니다.
          한 곳에서 로그인하면 12시간 동안 다른 TEAM JINO 프로그램과 함께 열립니다(localStorage 의 jinoPortal).
