@@ -78,8 +78,18 @@
     + '.rail.xmas{background:#0f4a36;box-shadow:1px 0 0 #0a3526}.rail.xmas .mark{color:#b3202c}.rail.xmas .bt span,.rail.xmas .h,.rail.xmas a.it .ex{color:#a9d3bf}'
     + '.rail.xmas a.it.on{color:#0f4a36}.rail.xmas a.it.on::before{background:#d62839}.rail.xmas:not(:hover):not(.open) .h{color:transparent}'
     + '.brand{position:relative}.hat{display:none;position:absolute;left:9px;top:3px;width:30px;height:22px;transform:rotate(-14deg);pointer-events:none}.rail.xmas .hat{display:block}'
-    + '.fab.xmas{background:#0f4a36}';
-  var XMAS = (function () { try { var d = new Date(); return d.getMonth() === 11 && localStorage.getItem('jino-season-off') !== String(d.getFullYear()); } catch (e) { return new Date().getMonth() === 11; } })();
+    + '.fab.xmas{background:#0f4a36}'
+    // 새해 꾸밈 (12월 26일~1월 31일): 짙은 남색 + 금빛
+    + '.rail.ny{background:linear-gradient(180deg,#071c3d 0,#0b3a75 70%,#14509c 100%);box-shadow:1px 0 0 #061630}.rail.ny .mark{background:#f6c945;color:#0b3a75}.rail.ny .bt span{color:#f3d98a}'
+    + '.rail.ny a.it.on::before{background:#f6c945}'
+    + '.spk{display:none;position:absolute;left:38px;top:9px;width:16px;height:16px;pointer-events:none}.rail.ny .spk{display:block}'
+    + '.fab.ny{background:#071c3d;box-shadow:0 0 0 2px #f6c945,0 4px 12px rgba(0,0,0,.3)}';
+  // 계절: 12/1~25 크리스마스(xmas), 12/26~1/31 새해(ny) — jino-season.js 와 같은 기준
+  var SEASON = (function () { var d = new Date(), m = d.getMonth(), t = (m === 11 && d.getDate() <= 25) ? 'xmas' : ((m === 11 || m === 0) ? 'ny' : ''); if (!t) return '';
+    var key = t === 'ny' ? 'ny' + (d.getFullYear() + (m === 11 ? 1 : 0)) : String(d.getFullYear());
+    try { return localStorage.getItem('jino-season-off') === key ? '' : t; } catch (e) { return t; } })();
+  var IN_SEASON = (function () { var m = new Date().getMonth(); return m === 11 || m === 0; })();
+  var SPK = '<svg class="spk" viewBox="-9 -9 18 18" aria-hidden="true"><path d="M0 -8 C.8 -2.4 2.4 -.8 8 0 C2.4 .8 .8 2.4 0 8 C-.8 2.4 -2.4 .8 -8 0 C-2.4 -.8 -.8 -2.4 0 -8Z" fill="#fff3c4" stroke="#f6c945" stroke-width=".8"/></svg>';
   var HAT = '<svg class="hat" viewBox="0 0 30 22" aria-hidden="true"><path d="M4 17 C6 6 14 1 22 4 c3 1 5 4 6 8 l-3 1 c-1-3-3-5-6-5 -3 4-4 7-4 9z" fill="#d62839"/><rect x="2" y="15" width="18" height="6" rx="3" fill="#fff" stroke="#e3e8ef" stroke-width=".6"/><circle cx="27" cy="13" r="3" fill="#fff" stroke="#e3e8ef" stroke-width=".6"/></svg>';
   function build() {
     if (!document.body || document.getElementById('jino-nav-host')) return;
@@ -87,7 +97,7 @@
     var host = document.createElement('div'); host.id = 'jino-nav-host';
     var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
     var html = '<style>' + css + '</style><nav class="rail" aria-label="TEAM JINO 업무 이동">'
-      + '<a class="brand" href="/" title="첫 화면"><div class="mark">J</div>' + HAT + '<div class="bt"><b>노무그룹지노</b><span>TEAM JINO 업무 시스템</span></div></a><div class="list">';
+      + '<a class="brand" href="/" title="첫 화면"><div class="mark">J</div>' + HAT + SPK + '<div class="bt"><b>노무그룹지노</b><span>TEAM JINO 업무 시스템</span></div></a><div class="list">';
     GROUPS.forEach(function (g) {
       if (g.h) html += '<div class="h">' + g.h + '</div>';
       g.items.forEach(function (it) {
@@ -99,11 +109,12 @@
     root.innerHTML = html;
     document.body.appendChild(host);
     var rail = root.querySelector('.rail'), fab = root.querySelector('.fab');
-    // 12월: 크리스마스 색 + 눈·장식 파일 불러오기 (꾸밈을 끄면 색도 원래대로)
-    var season = function (on) { rail.classList.toggle('xmas', !!on); fab.classList.toggle('xmas', !!on); };
-    season(XMAS);
-    window.addEventListener('jino-season', function (e) { season(e && e.detail && e.detail.on); });
-    if (new Date().getMonth() === 11 && !window.__jinoSeason && !document.querySelector('script[src*="jino-season.js"]')) {
+    // 12월·1월: 계절 색(크리스마스·새해) + 꾸밈 파일 불러오기 (꾸밈을 끄면 색도 원래대로)
+    var season = function (x, ny) { rail.classList.toggle('xmas', !!x); fab.classList.toggle('xmas', !!x); rail.classList.toggle('ny', !!ny); fab.classList.toggle('ny', !!ny); };
+    var st0 = window.__jinoSeasonState;
+    if (st0) season(st0.on, st0.ny); else season(SEASON === 'xmas', SEASON === 'ny');
+    window.addEventListener('jino-season', function (e) { var d = (e && e.detail) || {}; season(d.on, d.ny); });
+    if (IN_SEASON && !window.__jinoSeason && !document.querySelector('script[src*="jino-season.js"]')) {
       var ss = document.createElement('script'); ss.src = '/jino-season.js'; ss.defer = true; (document.head || document.documentElement).appendChild(ss);
     }
     fab.onclick = function () { rail.classList.toggle('open'); };

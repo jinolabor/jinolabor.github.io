@@ -40,5 +40,9 @@
    - 로그인 포장본(contract, forms, settlement, payroll)은 로더 스크립트에서 풀린 본문 끝에 `<script src="/jino-nav.js">` 를 넣습니다. 넣는 코드: 근로계약서 원본 저장소 `tools/sso.py` 의 `nav(html)` — 포장본을 다시 만들 때 `sso.nav(sso.patch(html, SK))` 로 함께 넣습니다.
    - 주소록·중처법·퇴직금 산정·막도장 생성기·연차 산정(`address/`, `safety/`, `severance/`, `stamp/`, `annual/`)은 맨 끝 `</body>` 앞에 `<script src="/jino-nav.js"></script>` 한 줄을 둡니다.
    - 프로그램을 새로 추가하면 `jino-nav.js` 의 목록에도 넣습니다.
-8. **계절 꾸밈(`/jino-season.js`)** — 12월 한 달만 크리스마스 꾸밈(눈 내림·아래 눈 언덕·트리, 왼쪽 막대 초록색·산타 모자)이 켜지고 1월 1일부터 스스로 꺼집니다. `jino-nav.js` 가 12월에 이 파일을 불러오고(막대 색은 `.rail.xmas`), 첫 화면은 `<script src="jino-season.js">` 로 직접 부릅니다. 구성원이 [꾸밈 끄기]를 누르면 그 컴퓨터에서 그해 동안 꺼집니다(`localStorage` 의 `jino-season-off`). 화면을 가리거나 누르기를 막지 않게(pointer-events:none) 유지합니다.
-9. **산타가 된 TEAM JINO(`santa.enc`)** — 12월 꾸밈이 켜져 있고 로그인한 구성원에게만, 첫 화면 「산정 프로그램」 카드 줄 바로 아래에 구성원 얼굴 산타가 한 줄로 나옵니다(`index.html` 의 `santa()`·`santaOff()`, 화면 이름 `.jsb`). 얼굴 사진은 팀 열쇠에서 만든 열쇠(HKDF, `jino-santa`·`jino-santa-v1`)로 잠근 `santa.enc` 에만 둡니다. **풀린 사진·산타 그림을 이 공개 저장소에 올리지 않습니다.** 로그인 화면(비밀번호 넣기 전)에는 넣지 않습니다.
+8. **계절 꾸밈(`/jino-season.js`)** — 날짜를 보고 스스로 켜지고 꺼집니다. `jino-nav.js` 가 12월·1월에 이 파일을 불러오고, 첫 화면은 `<script src="jino-season.js">` 로 직접 부릅니다. 화면을 가리거나 누르기를 막지 않게(pointer-events:none) 유지합니다.
+   - **12월 1일~25일: 크리스마스 꾸밈** — 눈 내림·아래 눈 언덕·트리, 왼쪽 막대 초록색·산타 모자(`.rail.xmas`), 첫 화면은 `html.jino-xmas`.
+   - **12월 26일~다음 해 1월 31일: 새해 꾸밈** — 금빛 반짝임·해돋이·연도 메달, 왼쪽 막대 짙은 남색·금빛(`.rail.ny`), 첫 화면은 `html.jino-ny`(제목 띠의 문구 `.ny-msg`, 빈 칸 그림 `.nyc`). 문구는 「모든 순간이 빛날 2027, TEAM JINO / May every moment shine in 2027, TEAM JINO.」 — 연도는 날짜에 맞춰 스스로 바뀌고(`NYY`, 첫 화면의 `.ny-y`), 문구를 바꾸려면 `jino-season.js` 의 `NY_MSG` 와 `index.html` 의 `.ny-msg` 를 함께 고칩니다.
+   - 두 꾸밈의 날짜 기준은 `jino-season.js`(`THEME`)와 `jino-nav.js`(`SEASON`) 두 곳에 같게 둡니다. 켜짐 상태는 `window.__jinoSeasonState` = {on(크리스마스), ny(새해), year} 와 `jino-season` 이벤트로 알립니다.
+   - 구성원이 [꾸밈 끄기]를 누르면 그 컴퓨터에서 그 꾸밈 기간 동안 꺼집니다(`localStorage` 의 `jino-season-off` — 크리스마스는 그해 연도, 새해는 `ny2027` 꼴).
+9. **산타가 된 TEAM JINO(`santa.enc`)** — 12월 크리스마스 꾸밈(1일~25일)이 켜져 있고 로그인한 구성원에게만, 첫 화면 「산정 프로그램」 카드 줄 바로 아래에 구성원 얼굴 산타가 한 줄로 나옵니다(`index.html` 의 `santa()`·`santaOff()`, 화면 이름 `.jsb`). 얼굴 사진은 팀 열쇠에서 만든 열쇠(HKDF, `jino-santa`·`jino-santa-v1`)로 잠근 `santa.enc` 에만 둡니다. **풀린 사진·산타 그림을 이 공개 저장소에 올리지 않습니다.** 로그인 화면(비밀번호 넣기 전)에는 넣지 않습니다.

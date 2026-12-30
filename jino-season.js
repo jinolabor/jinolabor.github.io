@@ -1,15 +1,21 @@
 /* TEAM JINO 업무 시스템 — 계절 꾸밈 (모든 프로그램 공용)
- * 12월 한 달 동안만 크리스마스 분위기를 냅니다: 눈 내림 · 아래쪽 눈 언덕 · 트리.
- * 1월 1일부터는 아무것도 하지 않습니다(날짜를 보고 스스로 꺼짐).
- * /jino-nav.js 가 12월에 이 파일을 불러옵니다. 첫 화면은 <script src="/jino-season.js"> 로 직접 부릅니다.
+ * ① 12월 1일~25일: 크리스마스 꾸밈 — 눈 내림 · 아래쪽 눈 언덕 · 트리.
+ * ② 12월 26일~다음 해 1월 31일: 새해 꾸밈 — 금빛 반짝임 · 해돋이 · 새해 문구
+ *    「모든 순간이 빛날 2027, TEAM JINO」(연도는 날짜를 보고 스스로 바뀜. 문구는 아래 NY_MSG).
+ * 2월 1일부터는 아무것도 하지 않습니다(날짜를 보고 스스로 꺼짐).
+ * /jino-nav.js 가 12월·1월에 이 파일을 불러옵니다. 첫 화면은 <script src="/jino-season.js"> 로 직접 부릅니다.
  * 화면 위에 얹기만 하고 누르기·입력은 막지 않습니다(pointer-events:none). 인쇄할 때는 숨깁니다.
- * 구성원이 오른쪽 아래 [꾸밈 끄기]를 누르면 그 컴퓨터에서는 그해 동안 꺼집니다. */
+ * 구성원이 오른쪽 아래 [꾸밈 끄기]를 누르면 그 컴퓨터에서는 그 꾸밈 기간 동안 꺼집니다. */
 (function () {
   if (window.__jinoSeason || window.top !== window.self) return;
   var now = new Date();
-  if (now.getMonth() !== 11) return;                // 12월에만
+  var MON = now.getMonth(), DAY = now.getDate();
+  var THEME = (MON === 11 && DAY <= 25) ? 'xmas' : ((MON === 11 || MON === 0) ? 'ny' : '');   // 12/1~25 크리스마스, 12/26~1/31 새해
+  if (!THEME) return;
+  var NY = THEME === 'ny', NYY = now.getFullYear() + (MON === 11 ? 1 : 0);                      // 새해 꾸밈이 가리키는 해
+  var NY_MSG = '모든 순간이 빛날 ' + NYY + ', <b>TEAM JINO</b>';
   window.__jinoSeason = 1;
-  var KEY = 'jino-season-off', YR = String(now.getFullYear());
+  var KEY = 'jino-season-off', YR = NY ? 'ny' + NYY : String(now.getFullYear());
   var isOff = function () { try { return localStorage.getItem(KEY) === YR; } catch (e) { return false; } };
   var setOff = function (v) { try { if (v) localStorage.setItem(KEY, YR); else localStorage.removeItem(KEY); } catch (e) {} };
   var calm = false; try { calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
@@ -26,7 +32,11 @@
     + '.tg:hover{opacity:1;border-color:#9aa7b8}.tg:focus-visible{outline:3px solid #7fb0ec;outline-offset:2px}'
     + '.side{position:absolute;top:0;height:470px;overflow:visible}.side.l{left:0}.side.r{right:0}'
     + '.snowman{position:absolute;bottom:6px;width:74px;height:96px;filter:drop-shadow(0 2px 3px rgba(20,40,60,.16))}'
+    + '.sun{position:absolute;right:16px;bottom:0;width:92px;height:62px}'
+    + '.ny .hello{right:118px;color:#0b3a75;border-color:#e6cf8a;background:rgba(255,255,255,.9);box-shadow:0 1px 4px rgba(11,58,117,.10)}.ny .hello b{color:#a87900}'
+    + '.ny .tg{bottom:82px}'
     + '.off .layer{display:none}.off .tg{bottom:14px}'
+    + '@media (max-width:760px){.sun{width:64px;height:43px;right:8px}.ny .tg{bottom:56px}}'
     + '@media (max-width:760px){.tree{width:54px;height:72px;right:10px}.hello{display:none}.tg{bottom:84px}}'
     + '@media print{.layer,.tg{display:none!important}}';
 
@@ -45,6 +55,26 @@
 
   // 양옆 여백(첫 화면처럼 본문이 가운데 모인 화면)에 다는 장식: 천장에서 내려온 방울·별·눈꽃
   var COL = ['#e63946', '#f5b400', '#2a9d8f', '#6ec1ff', '#d62839', '#1c7a54'];
+  // 새해: 왼쪽에는 2·0·2·7 금빛 메달, 오른쪽에는 별·반짝임
+  var SPK = 'M0 -17 C1.6 -5 5 -1.6 17 0 C5 1.6 1.6 5 0 17 C-1.6 5 -5 1.6 -17 0 C-5 -1.6 -1.6 -5 0 -17Z';
+  function hangNY(w, flip) {
+    var xs = [0.16, 0.38, 0.6, 0.82], ln = flip ? [240, 150, 320, 200] : [150, 190, 230, 270], dg = String(NYY).split(''), kind = ['star', 'spark', 'star', 'spark'], o = '';
+    for (var i = 0; i < xs.length; i++) {
+      var x = Math.round(w * xs[i]), y = ln[i];
+      o += '<line x1="' + x + '" y1="0" x2="' + x + '" y2="' + y + '" stroke="#c3cfdf" stroke-width="1.2"/>';
+      if (!flip) o += '<circle cx="' + x + '" cy="' + (y + 21) + '" r="21" fill="#f6c945" stroke="#d9a520" stroke-width="2"/><circle cx="' + x + '" cy="' + (y + 21) + '" r="16.5" fill="none" stroke="#fff" stroke-width="1.2" opacity=".75"/>'
+        + '<text x="' + x + '" y="' + (y + 30) + '" text-anchor="middle" font-family="Pretendard,Malgun Gothic,system-ui,sans-serif" font-size="25" font-weight="800" fill="#0b3a75">' + (dg[i] || '') + '</text>';
+      else if (kind[i] === 'star') o += '<path transform="translate(' + x + ' ' + (y + 16) + ')" d="M0 -17 l4.6 10.6 11.4 1 -8.6 7.6 2.6 11.2 -10 -6 -10 6 2.6 -11.2 -8.6 -7.6 11.4 -1z" fill="#f5b400" stroke="#e09f00" stroke-width="1"/>';
+      else o += '<path transform="translate(' + x + ' ' + (y + 17) + ')" d="' + SPK + '" fill="' + (i === 1 ? '#5b9be6' : '#1d5fb4') + '"/>';
+    }
+    return '<svg width="' + w + '" height="470" viewBox="0 0 ' + w + ' 470" aria-hidden="true">' + o + '</svg>';
+  }
+  // 새해: 오른쪽 아래 해돋이
+  var SUN = '<svg class="sun" viewBox="0 0 92 62" aria-hidden="true">'
+    + '<g stroke="#f5b400" stroke-width="3" stroke-linecap="round"><path d="M46 6v9M17 18l6.5 6.5M75 18l-6.5 6.5M4 44h9M79 44h9M28 9.5l3.4 8M64 9.5l-3.4 8"/></g>'
+    + '<path d="M18 56 a28 28 0 0 1 56 0z" fill="#ffd24d" stroke="#eda900" stroke-width="1.6"/>'
+    + '<path d="M0 62 V55 C16 49 30 57 46 53 S76 49 92 55 V62Z" fill="#0b3a75"/>'
+    + '<path d="M0 62 V58.5 C18 54 34 60 52 57 S80 55 92 58.5 V62Z" fill="#1d5fb4"/></svg>';
   function hang(w, flip) {
     var xs = [0.16, 0.38, 0.6, 0.82], ln = flip ? [250, 150, 330, 200] : [210, 340, 160, 280], kind = flip ? ['ball', 'star', 'ball', 'flake'] : ['star', 'ball', 'flake', 'ball'], o = '';
     for (var i = 0; i < xs.length; i++) {
@@ -69,8 +99,8 @@
     if (!document.body || document.getElementById('jino-season-host')) return;
     var host = document.createElement('div'); host.id = 'jino-season-host';
     var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
-    root.innerHTML = '<style>' + css + '</style><div class="wrap">'
-      + '<div class="layer"><canvas></canvas>' + DRIFT + '<div class="hello">Merry Christmas · <b>TEAM JINO</b></div>' + TREE + '<div class="side l"></div><div class="side r"></div></div>'
+    root.innerHTML = '<style>' + css + '</style><div class="wrap' + (NY ? ' ny' : '') + '">'
+      + '<div class="layer"><canvas></canvas>' + (NY ? '<div class="hello">' + NY_MSG + '</div>' + SUN : DRIFT + '<div class="hello">Merry Christmas · <b>TEAM JINO</b></div>' + TREE) + '<div class="side l"></div><div class="side r"></div></div>'
       + '<button class="tg" type="button"></button></div>';
     document.body.appendChild(host);
     var wrap = root.querySelector('.wrap'), tg = root.querySelector('.tg'), cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -79,10 +109,21 @@
     function size() { var r = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; cv.width = W * r; cv.height = H * r; ctx.setTransform(r, 0, 0, r, 0, 0); }
     function seed() {
       var n = Math.max(24, Math.min(70, Math.round(W / 26))); flakes = [];
+      if (NY) { n = Math.max(14, Math.min(40, Math.round(W / 46))); for (var j = 0; j < n; j++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 3.5 + Math.random() * 5.5, v: 0.10 + Math.random() * 0.22, s: Math.random() * 6.28, w: 0.012 + Math.random() * 0.02, g: Math.random() < 0.68 }); return; }
       for (var i = 0; i < n; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 1.4 + Math.random() * 2.8, v: 0.35 + Math.random() * 0.9, s: Math.random() * 6.28, w: 0.4 + Math.random() * 0.8, a: 0.45 + Math.random() * 0.4 });
     }
     function draw(move) {
       ctx.clearRect(0, 0, W, H);
+      if (NY) {   // 새해: 금빛·푸른빛 반짝임이 천천히 내려오며 깜빡임
+        for (var k = 0; k < flakes.length; k++) { var q = flakes[k];
+          if (move) { q.y += q.v; q.s += q.w; if (q.y > H + 10) { q.y = -10; q.x = Math.random() * W; } }
+          var al = 0.22 + 0.5 * (0.5 + 0.5 * Math.sin(q.s)), R = q.r * (0.8 + 0.2 * Math.sin(q.s)), c = R * 0.16;
+          ctx.beginPath(); ctx.moveTo(q.x, q.y - R); ctx.quadraticCurveTo(q.x + c, q.y - c, q.x + R, q.y); ctx.quadraticCurveTo(q.x + c, q.y + c, q.x, q.y + R);
+          ctx.quadraticCurveTo(q.x - c, q.y + c, q.x - R, q.y); ctx.quadraticCurveTo(q.x - c, q.y - c, q.x, q.y - R); ctx.closePath();
+          ctx.fillStyle = (q.g ? 'rgba(226,166,0,' : 'rgba(64,132,214,') + al.toFixed(3) + ')'; ctx.fill();
+        }
+        return;
+      }
       for (var i = 0; i < flakes.length; i++) { var f = flakes[i];
         if (move) { f.y += f.v; f.s += 0.012; f.x += Math.sin(f.s) * f.w * 0.5; if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; } if (f.x < -6) f.x = W + 6; else if (f.x > W + 6) f.x = -6; }
         ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832);
@@ -99,16 +140,19 @@
       if (g < 150) { L.innerHTML = ''; Rr.innerHTML = ''; return; }
       var sw = Math.min(g - 16, 300);
       L.style.width = Rr.style.width = sw + 'px';
+      if (NY) { L.innerHTML = hangNY(sw, false); Rr.innerHTML = hangNY(sw, true); return; }
       L.innerHTML = hang(sw, false) + SNOWMAN; Rr.innerHTML = hang(sw, true);
       var sm = L.querySelector('.snowman'); sm.style.position = 'fixed'; sm.style.left = Math.max(12, Math.round(g / 2 - 37)) + 'px';
     }
     function apply() {
       var off = isOff();
       wrap.classList.toggle('off', off);
-      tg.textContent = off ? '🎄 꾸밈 켜기' : '꾸밈 끄기';
-      tg.title = off ? '12월 크리스마스 꾸밈을 다시 켭니다' : '눈 내림과 장식을 이 컴퓨터에서 끕니다 (12월 동안)';
-      try { document.documentElement.classList.toggle('jino-xmas', !off); } catch (e) {}
-      try { window.dispatchEvent(new CustomEvent('jino-season', { detail: { on: !off } })); } catch (e) {}
+      tg.textContent = off ? (NY ? '✨ 꾸밈 켜기' : '🎄 꾸밈 켜기') : '꾸밈 끄기';
+      tg.title = NY ? (off ? '새해 꾸밈을 다시 켭니다' : '새해 꾸밈을 이 컴퓨터에서 끕니다 (1월 말까지)') : (off ? '12월 크리스마스 꾸밈을 다시 켭니다' : '눈 내림과 장식을 이 컴퓨터에서 끕니다 (크리스마스까지)');
+      // on = 크리스마스 꾸밈이 켜짐, ny = 새해 꾸밈이 켜짐 (왼쪽 막대·첫 화면이 이 값을 봄)
+      window.__jinoSeasonState = { on: !NY && !off, ny: NY && !off, year: NYY };
+      try { var de = document.documentElement; de.classList.toggle('jino-xmas', !NY && !off); de.classList.toggle('jino-ny', NY && !off); } catch (e) {}
+      try { window.dispatchEvent(new CustomEvent('jino-season', { detail: window.__jinoSeasonState })); } catch (e) {}
       if (off) { cancelAnimationFrame(raf); raf = 0; } else { start(); sides(); }
     }
     tg.addEventListener('click', function () { setOff(!isOff()); apply(); });
