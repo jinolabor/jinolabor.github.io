@@ -1675,23 +1675,66 @@ function getCurTbmSiteId() {
     return id;
 }
 
-// 현재 현장·선택 일자의 일지 (없으면 null)
-function tbmRec() {
+// 현재 현장·선택 일자의 일지 묶음 (없으면 null). 같은 날 TBM을 여러 번 하면 첫 회는 이 객체 자체, 둘째 회부터는 extra[] 에 둔다.
+let tbmSess = 0, tbmSessKey = '';   // 화면에서 보고 있는 회차 (0 = 첫 회)
+function tbmDay() {
     const id = getCurTbmSiteId();
     return tbmDataBySite[id].records[tbmSelectedDate] || null;
 }
+function tbmSessions(day) { return day ? [day].concat(day.extra || []) : []; }
+// 현재 보고 있는 회차의 일지 (없으면 null)
+function tbmRec() {
+    const all = tbmSessions(tbmDay());
+    if (!all.length) return null;
+    if (tbmSess >= all.length || tbmSess < 0) tbmSess = 0;
+    return all[tbmSess];
+}
+function tbmAllPhotos(day) { return tbmSessions(day).reduce((a, x) => a.concat(x.photos), []); }
+function tbmSessName(x, i) { return (i + 1) + '회' + (x.time ? ' ' + x.time : '') + (x.label.trim() ? ' · ' + x.label.trim() : ''); }
+function tbmSessGo(i) { tbmSess = i; renderActiveModule(); }
+function tbmSessBlank(base) {
+    return { label: '', time: '', timeEnd: '', people: '', presenter: base ? base.presenter : '', checks: [false, false, false, false, false, false], note: TBM_NOTE_DEFAULT + '\n', photos: [],
+        trades: [], tradeEtc: '', work: '', hz: TBM_HZ.map(() => false), ms: TBM_HZ.map(() => false), focus: '', focusMeas: '' };
+}
+// 같은 날 TBM을 한 번 더 한 경우 (작업조·공종·시각이 다른 TBM)
+function tbmSessAdd() {
+    const day = tbmDay(); if (!day) return;
+    if (!day.extra) day.extra = [];
+    if (day.extra.length >= 9) return alert('하루에 10회까지 작성할 수 있습니다.');
+    day.extra.push(tbmSessBlank(day));
+    tbmSess = day.extra.length;
+    tbmSave(getCurTbmSiteId(), tbmSelectedDate);
+    renderActiveModule();
+}
+// 보고 있는 회차만 삭제 (다른 회차는 남김)
+function tbmSessDel() {
+    const id = getCurTbmSiteId(), date = tbmSelectedDate, day = tbmDay(), all = tbmSessions(day);
+    if (all.length < 2) return tbmDeleteRecord();
+    const cur = all[tbmSess];
+    if (!confirm(tbmDateLabel(date) + ' ' + tbmSessName(cur, tbmSess) + ' TBM 일지와 그 사진을 삭제하시겠습니까?\n같은 날의 다른 회차는 그대로 남습니다.')) return;
+    const paths = cur.photos.map(p => p.path);
+    const rest = all.filter(x => x !== cur).map(x => { const c = Object.assign({}, x); delete c.extra; return c; });
+    Object.keys(day).forEach(k => delete day[k]);
+    Object.assign(day, rest[0]); day.extra = rest.slice(1);
+    tbmSess = 0;
+    tbmSave(id, date).then(ok => { if (ok) srvRemovePhotos(paths); });
+    renderActiveModule();
+}
 
-function tbmNormalize(d) {
+function tbmNormalize(d, sub) {
     d = d || {};
     const checks = Array.isArray(d.checks) ? d.checks.slice(0, 6) : [];
     while (checks.length < 6) checks.push(false);
     const flags = a => TBM_HZ.map((x, i) => !!(Array.isArray(a) && a[i]));
-    return {
-        time: d.time || '', timeEnd: d.timeEnd || '', people: d.people || '', presenter: d.presenter || '', checks: checks.map(Boolean), note: d.note || '',
+    const extra = sub ? null : (Array.isArray(d.extra) ? d.extra : []).filter(x => x && typeof x === 'object').slice(0, 9).map(x => tbmNormalize(x, true));
+    const out = {
+        label: d.label || '', time: d.time || '', timeEnd: d.timeEnd || '', people: d.people || '', presenter: d.presenter || '', checks: checks.map(Boolean), note: d.note || '',
         trades: (Array.isArray(d.trades) ? d.trades : []).filter(t => TBM_TRADES.indexOf(t) >= 0), tradeEtc: d.tradeEtc || '', work: d.work || '',
         hz: flags(d.hz), ms: flags(d.ms), focus: d.focus || '', focusMeas: d.focusMeas || '',
         photos: (Array.isArray(d.photos) ? d.photos : []).filter(p => p && p.path).map(p => ({ path: p.path, caption: p.caption || '' }))
     };
+    if (!sub) out.extra = extra;
+    return out;
 }
 
 // 해당 월의 일지를 서버에서 한 번 불러옴 (이미 불러왔으면 그대로 사용)
@@ -1707,7 +1750,7 @@ function tbmEnsureMonth(siteId, month) {
         rows.forEach(r => {
             const rec = tbmNormalize(r.data);
             box.records[r.record_date] = rec;
-            rec.photos.forEach(ph => paths.push(ph.path));
+            tbmAllPhotos(rec).forEach(ph => paths.push(ph.path));
         });
         await srvSignPhotos(paths);
         box.months[month] = 'ready';
@@ -1929,7 +1972,7 @@ window.addEventListener('beforeunload', (e) => {
 });
 function tbmSetCaption(idx, value) { const rec = tbmRec(); if (!rec || !rec.photos[idx]) return; rec.photos[idx].caption = value; tbmSave(getCurTbmSiteId(), tbmSelectedDate); }
 
-function tbmSelectDate(date) { tbmSelectedDate = date; tbmCalMonth = date.slice(0, 7); renderActiveModule(); }
+function tbmSelectDate(date) { if (date !== tbmSelectedDate) tbmSess = 0; tbmSelectedDate = date; tbmCalMonth = date.slice(0, 7); renderActiveModule(); }
 function tbmGoToday() { tbmSelectDate(tbmToday()); }
 function tbmMoveMonth(delta) {
     const p = tbmCalMonth.split('-').map(Number);
@@ -1949,8 +1992,9 @@ function tbmCreateRecord() {
         time: last ? last.time : '08:00', timeEnd: last ? (last.timeEnd || '') : '', people: '',
         presenter: last ? last.presenter : sObj.boss,
         checks: [false, false, false, false, false, false], note: TBM_NOTE_DEFAULT + '\n', photos: [],
-        trades: [], tradeEtc: '', work: '', hz: TBM_HZ.map(() => false), ms: TBM_HZ.map(() => false), focus: '', focusMeas: ''
+        trades: [], tradeEtc: '', work: '', hz: TBM_HZ.map(() => false), ms: TBM_HZ.map(() => false), focus: '', focusMeas: '', label: '', extra: []
     };
+    tbmSess = 0;
     tbmSave(id, tbmSelectedDate);
     renderActiveModule();
 }
@@ -1960,8 +2004,10 @@ function tbmDeleteRecord() {
     const date = tbmSelectedDate;
     const rec = tbmDataBySite[id].records[date];
     if (!rec) return;
-    if (!confirm(tbmDateLabel(date) + ' TBM 일지와 사진을 삭제하시겠습니까?\n삭제하면 본사와 현장 모두에서 사라집니다.')) return;
-    const paths = rec.photos.map(p => p.path);
+    const cnt = tbmSessions(rec).length;
+    if (!confirm(tbmDateLabel(date) + ' TBM 일지' + (cnt > 1 ? ' ' + cnt + '회분 전부' : '') + '와 사진을 삭제하시겠습니까?\n삭제하면 본사와 현장 모두에서 사라집니다.')) return;
+    const paths = tbmAllPhotos(rec).map(p => p.path);
+    tbmSess = 0;
     delete tbmDataBySite[id].records[date];
     const key = id + '|' + date;
     delete tbmDirty[key];
@@ -2053,13 +2099,15 @@ async function tbmUploadFiles(files, siteId) {
     const date = tbmSelectedDate;
     if (!files.length) return;
     if (!(tbmDataBySite[siteId] && tbmDataBySite[siteId].records[date])) return;   // 일지가 없는 날짜에는 올리지 않음
+    const sessIdx = tbmSess;   // 올리기 시작할 때 보고 있던 회차
     tbmUploading += files.length;
     renderActiveModule();
     for (const file of files) {
         try {
             const blob = await tbmCompressImage(file);
             const path = await srvUploadPhoto('tbm', siteId, date, blob);
-            const rec = tbmDataBySite[siteId] && tbmDataBySite[siteId].records[date];
+            const dayRec = tbmDataBySite[siteId] && tbmDataBySite[siteId].records[date];
+            const rec = dayRec ? (tbmSessions(dayRec)[sessIdx] || dayRec) : null;
             if (path && rec) {
                 await srvSignPhotos([path]);
                 rec.photos.push({ path: path, caption: file.name.replace(/\.[^/.]+$/, '') });
@@ -2091,13 +2139,12 @@ async function openMod3Print() {
     const siteId = getCurTbmSiteId();
     const rec = tbmRec();
     if (!rec) return alert(tbmDateLabel(tbmSelectedDate) + '에 작성된 TBM 일지가 없습니다.');
-    const date = tbmSelectedDate, chk = (i) => (rec.checks[i] ? '☑' : '☐') + ' ' + TBM_LABELS[i];
+    const date = tbmSelectedDate;
     const risk = await tbmRiskItems(siteId, date);
     if (tbmSelectedDate !== date || !tbmRec()) return;
     const kn = (k) => (typeof RA_KN !== 'undefined' && RA_KN[k]) || '';
     const mLabel = Number(String(date).slice(0, 4)) + '년 ' + Number(String(date).slice(5, 7)) + '월';
     const MAX = 10, shown = (risk || []).slice(0, MAX);
-    const hzRows = TBM_HZ.map((x, i) => i).filter(i => rec.hz[i] || rec.ms[i]);
     const riskHtml = `
         <table class="a4-table">
             <thead><tr><th colspan="6">${mLabel} 중점관리 위험요인 (위험성평가 등록 내용 · TBM 전달 대상)</th></tr>
@@ -2108,8 +2155,9 @@ async function openMod3Print() {
         </table>
         ${risk && risk.length > MAX ? `<div style="font-size:11px; margin:-6px 0 10px;">※ 상·중 등급 위험요인 총 ${risk.length}건 중 ${MAX}건을 표시했습니다. 전체는 위험성평가 회의록에서 확인합니다.</div>` : ''}`;
     document.getElementById('printModalTitle').innerText = '3. 일일 안전점검회의(TBM) 실시 일지 (공식 A4)';
-    document.getElementById('printSheetContent').innerHTML = `
-        <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:12px; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
+    const all = tbmSessions(tbmDay());
+    const sheet = (rec, si) => { const chk = (i) => (rec.checks[i] ? '☑' : '☐') + ' ' + TBM_LABELS[i], hzRows = TBM_HZ.map((x, i) => i).filter(i => rec.hz[i] || rec.ms[i]); return `
+        <div style="${si ? 'page-break-before:always; break-before:page; margin-top:18px; ' : ''}display:flex; align-items:flex-end; justify-content:space-between; gap:12px; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:14px;">
             <h1 style="font-size:20px; font-weight:900; flex:1; text-align:center;">일일 안전점검회의(TBM) 실시 결과 보고서</h1>
             <table class="a4-table" style="width:150px; margin:0; flex:none;">
                 <tr><th style="width:50%; padding:3px;">작성</th><th style="padding:3px;">확인</th></tr>
@@ -2119,6 +2167,7 @@ async function openMod3Print() {
         <table class="a4-table">
             <tr><th style="width:18%;">현장 명칭</th><td style="width:32%; font-weight:800;">${tbmEsc(getSiteLabelById(siteId))}</td><th style="width:18%;">실시 일자</th><td style="width:32%; font-weight:800;">${tbmDateLabel(date)}</td></tr>
             <tr><th>실시 시간 / 인원</th><td>${tbmTimeLabel(rec)} ${rec.people ? '(' + tbmEsc(rec.people) + ')' : ''}</td><th>진행자</th><td>${tbmEsc(rec.presenter)}</td></tr>
+            ${all.length > 1 || rec.label.trim() ? `<tr><th>회차 · 구분</th><td colspan="3">${all.length > 1 ? (si + 1) + '회차 (이 날 총 ' + all.length + '회 실시)' : ''}${all.length > 1 && rec.label.trim() ? ' · ' : ''}${tbmEsc(rec.label.trim())}</td></tr>` : ''}
             <tr><th>작업 공종</th><td colspan="3">${tbmEsc(rec.trades.concat(rec.tradeEtc.trim() ? [rec.tradeEtc.trim()] : []).join(', '))}</td></tr>
             <tr><th>작업 내용</th><td colspan="3">${tbmEsc(rec.work)}</td></tr>
         </table>
@@ -2145,7 +2194,8 @@ async function openMod3Print() {
             <thead><tr><th colspan="2">당일 TBM 현장 사진</th></tr></thead>
             <tbody>${rec.photos.length ? rec.photos.reduce((acc, p, i) => { if (i % 2 === 0) acc.push([]); acc[acc.length - 1].push(p); return acc; }, []).map(pair => `<tr>${[0, 1].map(j => pair[j] ? `<td style="width:50%; text-align:center; padding:6px;"><img src="${photoUrl(pair[j].path)}" style="width:100%; height:210px; object-fit:cover; display:block;"><div style="font-size:11px; margin-top:4px; font-weight:700;">${tbmEsc(pair[j].caption)}</div></td>` : '<td style="width:50%;"></td>').join('')}</tr>`).join('') : '<tr><td colspan="2" style="text-align:center; height:60px;">등록된 사진이 없습니다.</td></tr>'}</tbody>
         </table>
-    `;
+    `; };
+    document.getElementById('printSheetContent').innerHTML = all.map(sheet).join('');
     document.getElementById('printModal').classList.remove('hidden');
 }
 
@@ -2168,13 +2218,14 @@ function tbmCalendarHtml(siteId, status) {
         const numColor = dow === 0 ? 'var(--red-600)' : (dow === 6 ? 'var(--blue-600)' : 'var(--slate-800)');
         cells += `<button type="button" onclick="tbmSelectDate('${date}')" style="min-height:58px; padding:5px 6px; border:${border}; background:${bg}; border-radius:7px; cursor:pointer; text-align:left; font-family:inherit; display:flex; flex-direction:column; gap:2px;${sel ? ' box-shadow:0 0 0 2px var(--emerald-200);' : ''}">
             <span style="font-size:12.5px; font-weight:800; color:${numColor};">${d}${date === today ? ' <span style="font-size:9.5px; color:var(--blue-600);">오늘</span>' : ''}</span>
-            ${rec ? `<span style="font-size:10.5px; font-weight:800; color:var(--emerald-700);">✓ 작성</span><span style="font-size:10px; color:var(--slate-600);">${rec.photos.length}장</span>` : ''}
+            ${rec ? `<span style="font-size:10.5px; font-weight:800; color:var(--emerald-700);">✓ 작성${tbmSessions(rec).length > 1 ? ' ' + tbmSessions(rec).length + '회' : ''}</span><span style="font-size:10px; color:var(--slate-600);">${tbmAllPhotos(rec).length}장</span>` : ''}
         </button>`;
     }
     const monthDates = Object.keys(recs).filter(k => k.slice(0, 7) === tbmCalMonth).sort();
-    const monthPhotos = monthDates.reduce((a, k) => a + recs[k].photos.length, 0);
+    const monthPhotos = monthDates.reduce((a, k) => a + tbmAllPhotos(recs[k]).length, 0);
+    const monthSess = monthDates.reduce((a, k) => a + tbmSessions(recs[k]).length, 0);
     const summary = status === 'loading' ? '서버에서 불러오는 중…'
-        : (status === 'error' ? '<span style="color:var(--red-700);">⚠ 불러오지 못했습니다</span>' : `이번 달 작성 ${monthDates.length}일 · 사진 ${monthPhotos}장`);
+        : (status === 'error' ? '<span style="color:var(--red-700);">⚠ 불러오지 못했습니다</span>' : `이번 달 작성 ${monthDates.length}일${monthSess > monthDates.length ? ' (TBM ' + monthSess + '회)' : ''} · 사진 ${monthPhotos}장`);
     return `
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -2197,9 +2248,10 @@ function tbmCalendarHtml(siteId, status) {
 function renderModule3() {
     const siteId = getCurTbmSiteId();
     tbmFlushDirty(siteId + '|' + tbmSelectedDate);   // 다른 날짜·현장에서 저장하지 않고 넘어온 내용은 자동 저장
+    if (siteId + '|' + tbmSelectedDate !== tbmSessKey) { tbmSessKey = siteId + '|' + tbmSelectedDate; tbmSess = 0; }   // 현장·날짜가 바뀌면 첫 회부터
     const status = tbmEnsureMonth(siteId, tbmCalMonth);
     const selStatus = tbmEnsureMonth(siteId, tbmSelectedDate.slice(0, 7));
-    const rec = tbmRec();
+    const rec = tbmRec(), sessAll = tbmSessions(tbmDay());
     const head = `
         <div class="card">
             <div class="section-title">
@@ -2227,8 +2279,15 @@ function renderModule3() {
     const title = `
             <div class="section-title" style="margin:4px 0 12px;">
                 <span style="font-size:15px;">${tbmDateLabel(tbmSelectedDate)} 일지 ${rec ? '<span style="font-size:11px; background:var(--emerald-100); color:var(--emerald-800); padding:2px 7px; border-radius:4px;">작성됨</span>' : '<span style="font-size:11px; background:var(--red-100); color:var(--red-700); padding:2px 7px; border-radius:4px;">미작성</span>'}</span>
-                ${rec ? '<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="tbmDeleteRecord()">이 날짜 일지 삭제</button>' : ''}
-            </div>`;
+                ${rec ? `<button class="btn btn-outline btn-sm" style="color:var(--red-700);" onclick="tbmDeleteRecord()">이 날짜 일지 ${sessAll.length > 1 ? '전부 ' : ''}삭제</button>` : ''}
+            </div>
+            ${rec ? `<div id="tbmSessBar" style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:0 0 10px; padding:8px 10px; background:var(--slate-50); border:1px solid var(--slate-200);">
+                <span style="font-size:12.5px; font-weight:800; color:var(--slate-700);">이 날의 TBM</span>
+                ${sessAll.map((x, i) => `<button type="button" class="btn btn-sm ${i === tbmSess ? 'btn-blue' : 'btn-outline'}" onclick="tbmSessGo(${i})">${tbmEsc(tbmSessName(x, i))}</button>`).join('')}
+                <button type="button" class="btn btn-sm btn-emerald" onclick="tbmSessAdd()">+ 같은 날 TBM 추가</button>
+                ${sessAll.length > 1 ? `<button type="button" class="btn btn-sm btn-outline" style="color:var(--red-700); margin-left:auto;" onclick="tbmSessDel()">보고 있는 ${tbmSess + 1}회만 삭제</button>` : ''}
+                <div style="flex-basis:100%; font-size:11.5px; color:var(--slate-500);">같은 날 작업조·공종·시각이 다른 TBM을 따로 했으면 [+ 같은 날 TBM 추가]를 눌러 회차별로 적습니다. 사진은 보고 있는 회차에 올라갑니다.</div>
+            </div>` : ''}`;
     if (!rec) {
         return head + title + `
             <div class="section-box" style="text-align:center; padding:28px 16px; border:2px dashed var(--slate-300); background:#fff;">
@@ -2245,7 +2304,8 @@ function renderModule3() {
                         <div class="form-label">실시 시간 (시작 ~ 종료)</div>
                         <div id="tbmTimeBox">${tbmTimeBoxInner(rec)}</div>
                     </div>
-                    <div><div class="form-label">참석 인원</div><input type="text" class="form-input" placeholder="예: 총 14명" value="${tbmEsc(rec.people)}" onchange="tbmSet('people', this.value)"></div>
+                    <div><div class="form-label">참석 인원</div><input type="text" class="form-input" placeholder="예: 총 14명" value="${tbmEsc(rec.people)}" onchange="tbmSet('people', this.value)">
+                        <div class="form-label" style="margin-top:8px;">구분 (작업조 · 업체 — 선택)</div><input type="text" class="form-input" placeholder="예: 직영, 펌프카·신호수, 야간조" value="${tbmEsc(rec.label)}" onchange="tbmSet('label', this.value); renderActiveModule();"></div>
                     <div><div class="form-label">진행자</div><input type="text" class="form-input" value="${tbmEsc(rec.presenter)}" onchange="tbmSet('presenter', this.value)"></div>
                 </div>
             </div>
