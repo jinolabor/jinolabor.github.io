@@ -1639,6 +1639,9 @@ const TBM_HZ = [
     ['형틀·철근·해체·콘크리트 타설 및 기타 작업 시 추락·낙하·충돌 위험', '단부 작업 시 안전발판 사용, 단부 안전난간대 또는 수평 생명줄 설치와 안전고리 체결 준수, 개구부 덮개 확인, 무전기 사용으로 원활한 신호 유지'],
     ['유해·위험 화학물질에 의한 신체 손상 위험', '유해·위험물질 취급 시 규정에 맞는 화학물질용 보호장비 착용 준수']
 ];
+// 새 일지를 만들 때 처음부터 체크해 두는 항목: 잠재 위험요인·대책 앞의 네 쌍, 작업 전 확인사항 여섯 가지 전부. 해당하지 않으면 작성자가 체크를 풉니다.
+const TBM_HZ_DEFAULT = 4;
+function tbmHzDefault() { return TBM_HZ.map((x, i) => i < TBM_HZ_DEFAULT); }
 const TBM_WEEK = ['일', '월', '화', '수', '목', '금', '토'];
 // 특이사항 칸의 고정 문구: 새 일지를 만들면 먼저 들어가고, 그 아래에 당일 공종별 내용을 이어 적음 (TBM 단계별 활동 내용 요약 기준)
 const TBM_NOTE_DEFAULT = [
@@ -1693,8 +1696,8 @@ function tbmAllPhotos(day) { return tbmSessions(day).reduce((a, x) => a.concat(x
 function tbmSessName(x, i) { return (i + 1) + '회' + (x.time ? ' ' + x.time : '') + (x.label.trim() ? ' · ' + x.label.trim() : ''); }
 function tbmSessGo(i) { tbmSess = i; renderActiveModule(); }
 function tbmSessBlank(base) {
-    return { label: '', time: '', timeEnd: '', people: '', presenter: base ? base.presenter : '', checks: [false, false, false, false, false, false], note: TBM_NOTE_DEFAULT + '\n', photos: [],
-        trades: [], tradeEtc: '', work: '', hz: TBM_HZ.map(() => false), ms: TBM_HZ.map(() => false), focus: '', focusMeas: '' };
+    return { label: '', time: '', timeEnd: '', people: '', presenter: base ? base.presenter : '', checks: [true, true, true, true, true, true], note: TBM_NOTE_DEFAULT + '\n', photos: [],
+        trades: [], tradeEtc: '', work: '', hz: tbmHzDefault(), ms: tbmHzDefault(), focus: '', focusMeas: '' };
 }
 // 같은 날 TBM을 한 번 더 한 경우 (작업조·공종·시각이 다른 TBM)
 function tbmSessAdd() {
@@ -1991,8 +1994,8 @@ function tbmCreateRecord() {
     recs[tbmSelectedDate] = {
         time: last ? last.time : '08:00', timeEnd: last ? (last.timeEnd || '') : '', people: '',
         presenter: last ? last.presenter : sObj.boss,
-        checks: [false, false, false, false, false, false], note: TBM_NOTE_DEFAULT + '\n', photos: [],
-        trades: [], tradeEtc: '', work: '', hz: TBM_HZ.map(() => false), ms: TBM_HZ.map(() => false), focus: '', focusMeas: '', label: '', extra: []
+        checks: [true, true, true, true, true, true], note: TBM_NOTE_DEFAULT + '\n', photos: [],
+        trades: [], tradeEtc: '', work: '', hz: tbmHzDefault(), ms: tbmHzDefault(), focus: '', focusMeas: '', label: '', extra: []
     };
     tbmSess = 0;
     tbmSave(id, tbmSelectedDate);
@@ -2324,6 +2327,7 @@ function renderModule3() {
                     <tr><th style="width:50%; text-align:center; background:var(--slate-100); padding:6px;">잠재 위험요인</th><th style="text-align:center; background:var(--slate-100); padding:6px;">위험 대책</th></tr>
                     ${TBM_HZ.map((x, i) => `<tr><td><label style="display:flex; gap:7px; align-items:flex-start; cursor:pointer;"><input type="checkbox" style="width:18px; height:18px; flex:none; margin-top:2px;" ${rec.hz[i] ? 'checked' : ''} onchange="tbmHz('hz', ${i}, this.checked)"><span>${x[0]}</span></label></td><td><label style="display:flex; gap:7px; align-items:flex-start; cursor:pointer;"><input type="checkbox" style="width:18px; height:18px; flex:none; margin-top:2px;" ${rec.ms[i] ? 'checked' : ''} onchange="tbmHz('ms', ${i}, this.checked)"><span>${x[1]}</span></label></td></tr>`).join('')}
                 </table></div>
+                <div style="font-size:12px; color:var(--slate-500); margin-top:6px;">※ 새 일지는 앞의 네 쌍과 아래 「작업 전 확인사항」 여섯 가지가 체크된 상태로 시작합니다. 오늘 작업에 해당하지 않는 것은 체크를 풀고, 더 해당하는 것은 추가로 체크해 주세요.</div>
             </div>
             <div class="section-box" style="border-left:4px solid var(--amber-500);">
                 <div class="section-title"><span>중점 위험요인 (오늘 가장 조심할 것)</span><button class="btn btn-blue btn-sm" onclick="tbmPickOpen()">위험성평가에서 고르기</button></div>
